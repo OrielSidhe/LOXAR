@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { SyntaxCanvas as SyntaxCanvasType, SyntaxNode, SyntaxConnection } from '../types';
+import type { SyntaxCanvas as SyntaxCanvasType, SyntaxNode, SyntaxConnection } from '../types';
 import { callAi, extractJson, cleanseJson } from '../services/geminiService';
+import { parseAiGraphPayload } from '../utils/aiMapperModel';
+import { getErrorMessage } from '../utils/entryEditorModel';
 
 export interface AiMapperModalProps {
     canvas: SyntaxCanvasType;
@@ -30,8 +32,8 @@ JSON Árbol:
 ${JSON.stringify({ nodes: canvas.nodes, connections: canvas.connections }, null, 2)}`;
             const res = await callAi(prompt);
             setText(res);
-        } catch (e: any) {
-            setError("Error en la llamada a la IA: " + (e?.message || e));
+        } catch (e: unknown) {
+            setError("Error en la llamada a la IA: " + getErrorMessage(e));
         } finally {
             setLoading(false);
         }
@@ -55,23 +57,24 @@ Prosa gramatical:
 ${text}`;
             const res = await callAi(prompt);
             // Parse tolerante: extrae el JSON real y, si falla, usa cleanseJson como respaldo.
-            let data: any = null;
+            let data: unknown = null;
             try {
                 const extracted = extractJson(res);
-                if (extracted) data = JSON.parse(extracted);
+                if (extracted) data = JSON.parse(extracted) as unknown;
             } catch { /* retry below */ }
             if (!data) {
                 const cleaned = await cleanseJson(res);
-                data = JSON.parse(cleaned);
+                data = JSON.parse(cleaned) as unknown;
             }
-            if (data && Array.isArray(data.nodes) && data.nodes.length > 0) {
-                setPendingGraph({ nodes: data.nodes, conns: data.connections || [] });
+            const graph = parseAiGraphPayload(data);
+            if (graph) {
+                setPendingGraph({ nodes: graph.nodes, conns: graph.connections });
             } else {
                 setError("La IA respondió, pero el JSON no contiene una lista 'nodes' válida.");
             }
-        } catch (e: any) {
+        } catch (e: unknown) {
             // Distinguir claramente fallo de llamada vs. JSON inválido.
-            setError("No se pudo generar el árbol: " + (e?.message || e));
+            setError("No se pudo generar el árbol: " + getErrorMessage(e));
         } finally {
             setLoading(false);
         }
