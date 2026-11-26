@@ -4937,3 +4937,28 @@ Sin cambio de modelo: `tencent/hy4-flash:free` responde y no hay señal de cuota
 **Próximo bloque ejecutable:** FASE T (botón «Probar» sin guardar + hints accionables y
 reasoning ON/OFF por proveedor). Push + CI verde de `4443f88`/`7701fc8`, FASE D (demo del
 usuario) y FASE R siguen pendientes. El push requiere autorización explícita.
+## [2026-11-26] Checkpoint: CLN — bridge de Tauri sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar, `origin/master` al día (`4e3f444`), CI tip
+`45816750895` success. Sincronizado con el cron de release de las 06:00.
+
+**Bloque avanzado:** el frente CLN/P1 `main.tsx` (6 `any`) se cerró junto con la frontera
+`LoxarBridge.send/on` de `types.ts` (2 `any`): `send` recibe `unknown`, `on` entrega un
+`payload: unknown` tipado, los cuatro `catch` usan `unknown` y los dos mensajes de
+exportación/backup pasan por `getErrorMessage` (helper ya cubierto por
+`entryEditorModel.test.ts`). Sin cambios de comportamiento en los adapters ni en el bridge web.
+
+**Cambio:** commit `eeda187` (`auto: bridge de Tauri sin any (main.tsx y LoxarBridge)`),
+2 archivos, 11 insertiones / 10 borrados. 0 `any` en `src/main.tsx`; quedan 3 `any` en
+`types.ts` (`extraData` ×2 y la frontera F4 del widget), más `GrammarPragmaticPanel.tsx` (9)
+como siguiente frente CLN/P1.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK ·
+build OK (10.84 s) · vitest 918/918 (114 archivos, 31.38 s) · `git diff --stat` mínimo.
+Sin push: `git rev-list --count origin/master..master` = 1, queda para autorización según
+la regla del skill; no hay número de run para este commit.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R (reporte final)
+depende de esa demo: siguen pendientes, no se marcan como cerradas. Sin cambio de modelo:
+`tencent/hy4-flash:free` responde y no hay señal de cuota.
+
