@@ -11,6 +11,7 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 `SESSION_CACHE.json`.
 
 ## Estado actual
+- **2026-11-26 17:00 (CLN/P1):** `NeographyText.tsx` 1 `as any` → 0; modelo puro `neographyTextModel.ts` con `resolveTextLayout` (`ttb` → `writing-mode: vertical-rl` en vez de un `direction` inválido) y 8 tests. Commit `18ecd14` (sin push). Verificado: typecheck 0, lint OK, build OK (13.28 s), vitest 983/983 (129 archivos, árbol combinado con `736beca`). FASE D (demo) y R pendientes.
 - **2026-11-26 17:00 (CLN/P1):** `ImportMappingModal.tsx` 1 `as any` → 0 con el modelo puro `src/utils/importMappingModel.ts` (`isImportMappingValue`, `parseImportMappingValue` con fallback `extra` y `buildInitialMapping` extraída sin cambiar alias ni comportamiento) y 6 tests. Commit `736beca` (sin push). Verificado: typecheck 0, lint OK, build OK (17.90 s), vitest 983/983 (129 archivos, árbol combinado con el WIP ajeno de `NeographyText`), 0 anotaciones `any` en los archivos tocados. FASE D (demo) y R pendientes.
 - **2026-11-26 16:00 (CLN/P1):** `GraphCanvas.tsx` 2 `any` → 0 con guard de frontera `isDeletableEdgeData` en `graphCanvasModel.ts` y 4 tests. Commit `b1e0908` (sin push). Verificado: typecheck 0, lint OK, build OK (18.07 s), vitest 969/969 (127 archivos, árbol combinado con `360ab8e`), tests de grafo 19/19. FASE D y R pendientes.
 - **2026-11-26 15:10 (CLN/P1):** `GrammarImporterModal.tsx` 3 `any` → 0; modelo puro `grammarImporterModel.ts` con conversión declarativa → flexible tipada y 6 tests. Commit `9a2a41a` (sin push). Verificado: typecheck 0, lint OK, build OK (13.54 s), vitest 963/963 (125 archivos), test:gui 8/8 con 1 worker, audit:orphans 13. FASE D (demo) y R siguen pendientes.
@@ -262,6 +263,10 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
+**[x] CLN — `NeographyText` sin `any` (P1, 2026-11-26, commit `18ecd14`).** 1 `as any` → 0: `resolveTextLayout` en `src/utils/neographyTextModel.ts` convierte `ltr`/`rtl`/`ttb` en estilos CSS válidos (el valor `ttb` ahora es escritura vertical real). 8 tests. Typecheck 0, lint OK, build OK, vitest 983/983 (129 archivos).
+
+**[ ] CLN — `LexiconAuditPanel.tsx` (P1, siguiente frente verificado por grep).** 1 `as any` en `category: editableCategory as any` (`:78`): tipar la categoría editable con el tipo canónico y validar en la frontera antes de persistir. Después queda `NeographyImageTracer.tsx` (1 `as any` sobre librería sin tipos) y `normalize.ts` (2 casts justificados). FASE D (demo del usuario) y FASE R siguen pendientes; commits locales sin push (requiere autorización del dueño).
+
 **[x] CLN — `GrammarTabModals` sin `any` (P1, 2026-11-26, commit `168a96b`).** 2 `any` → 0: callbacks de gramática flexible y manifiesto tipados con los tipos canónicos; 3 tests de cableado. Typecheck 0, lint OK, build OK, vitest 954/954 (123 archivos), GUI 8/8.
 
 **[x] CLN — `AiMapperModal` sin `any` (P1, 2026-11-26, commit `78b16d2`).** 3 `any` → 0: dos `catch` con `unknown` + `getErrorMessage` y payload de IA como `unknown`. Nuevo `src/utils/aiMapperModel.ts` valida nodos/conexiones en la frontera, normaliza geometría no finita, catálogos e ids ausentes, y conserva campos opcionales; 4 tests. Typecheck 0, lint OK, build OK, vitest 922/922 (115 archivos), audit:orphans 13.

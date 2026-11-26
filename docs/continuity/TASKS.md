@@ -3,6 +3,20 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 17:00] Checkpoint: CLN — NeographyText sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar en `9a40c12`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `NeographyText.tsx` 1 `as any` → 0. Toda la lógica presentacional pura pasó a `src/utils/neographyTextModel.ts`: `resolveTextLayout` traduce `writingDirection` (`ltr`/`rtl`/`ttb`) a un objeto tipado `NeographyTextLayout` (`direction` + `writingMode`), de modo que `ttb` deja de inyectar un valor CSS inválido y pasa a `writing-mode: vertical-rl`. `applyLigatures`/`mapToGlyphIds` se movieron sin cambio de comportamiento y se re-exportan desde el componente. Tests nuevos `neographyTextModel.test.ts` (8).
+
+**Cambio:** commit `18ecd14` (`auto: NeographyText sin any y layout de escritura`), 3 archivos, 142 inserciones / 24 borrados. Cron paralelo cerró `736beca` (ImportMappingModal sin `any`) y `eba0b26` (su checkpoint) durante esta corrida: no se tocó su trabajo y la suite final se verificó sobre el árbol combinado.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (13.28 s) · vitest 983/983 (129 archivos, 42.29 s, árbol combinado con `736beca`) · test puntual `neographyTextModel` 8/8 · 0 `any` en los archivos tocados · `git diff --stat` mínimo. Sin push por diseño del skill.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo: siguen pendientes, no se marcan como cerradas.
+
+**Próximo frente CLN/P1:** `LexiconAuditPanel.tsx` (1 `as any`), `NeographyImageTracer.tsx` (1 `as any` sobre un módulo sin tipos), `services/normalize.ts` (2 casts justificados en `.default()`, no retirar). `SyntaxFlowline.tsx` es falso positivo (variable local llamada `any`, no anotación).
+
 ## [2026-11-26 17:00] Checkpoint: CLN — `ImportMappingModal` sin `any` (P1)
 
 **Rama:** `master`, árbol limpio al arrancar en `9a40c12` (typecheck 0, CI sin
