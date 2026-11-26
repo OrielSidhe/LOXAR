@@ -7,6 +7,15 @@ import TrashIcon from './icons/TrashIcon';
 import { STRATEGY_TYPE_HELP } from '../data/markingStrategies';
 import { displayOfStrategyType, displayOfAffixPosition, STRATEGY_TYPE_LABELS as TAX_STRATEGY_LABELS } from '../data/taxonomy';
 
+/** Posiciones canónicas derivadas del dominio; el `<select>` entrega `string`. */
+export type AffixPosition = NonNullable<MorphosyntacticStrategy['affixRule']>['position'];
+
+export const AFFIX_POSITIONS: readonly AffixPosition[] = ['prefix', 'suffix', 'infix', 'circumfix'];
+
+/** Valores inesperados degradan a `prefix` en vez de colar un `any` en el modelo. */
+export const parseAffixPosition = (value: string): AffixPosition =>
+  AFFIX_POSITIONS.find((position) => position === value) ?? 'prefix';
+
 export interface GrammarStrategiesPanelProps {
   strategies: MorphosyntacticStrategy[];
   roles: SyntacticRole[];
@@ -100,16 +109,16 @@ const GrammarStrategiesPanel = ({
                         onUpdateStrategy(strategy.id, {
                           affixRule: {
                             ...strategy.affixRule,
-                            position: e.target.value as any,
+                            position: parseAffixPosition(e.target.value),
                             form: strategy.affixRule?.form || '',
                           },
                         })
                       }
                       className="w-full bg-background border border-border-dark rounded px-3 py-2 text-white text-sm focus:border-primary focus:outline-none"
                     >
-                      {['prefix', 'suffix', 'infix', 'circumfix'].map((t) => (
-                        <option key={t} value={t}>
-                          {displayOfAffixPosition(t)}
+                      {AFFIX_POSITIONS.map((position) => (
+                        <option key={position} value={position}>
+                          {displayOfAffixPosition(position)}
                         </option>
                       ))}
                     </select>
