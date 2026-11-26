@@ -11,6 +11,7 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 `SESSION_CACHE.json`.
 
 ## Estado actual
+- **2026-11-26 12:00 (CLN/P1):** `GenerativeProfileEditor.tsx` 0 `any` — `catch` con `unknown` y `<select>` validado por `parseAffixType` en `src/utils/affixTypeModel.ts` (4 tests). Commit `5f2028f` (sin push). Verificado: typecheck 0, lint OK, build OK, vitest 939/939 (120 archivos), audit:orphans 13. 20 commits locales sin publicar; FASE D (demo) y R siguen pendientes.
 - **2026-11-26 11:05 (CLN/P1):** `src/types.ts` 0 `any` — `LexiconExtraData = Record<string, unknown>` en `extraData` de `LexiconEntry`/`LexiconFormSubmitData` y del bridge, `searchLexiconDirect: Promise<LexiconEntry[]>`; guard `getExtraStringArray` en `ftsSearch`/`interlinearGlossService` + 4 tests. Commit `6a07c64` (sin push). Verificado: typecheck 0, lint OK, build OK, vitest 935/935 (119 archivos) sobre el árbol combinado con `fb60929`. 17 commits locales sin publicar; FASE D (demo) y R siguen pendientes.
 - Repo limpio; build/typecheck/lint verdes; vitest 927/927 (117 archivos) y `npm run test:gui`
   (6 specs / 8 tests): 8/8 en 2.4 min con 1 worker (en paralelo sigue
@@ -260,7 +261,9 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 
 **[x] CLN — `NeographyView.tsx` sin `any` (P1, 2026-11-26, commit `fb60929`).** 2 `any` → 0: la migración de glifos heredados salió al módulo puro `neographyMigration.ts` (`LegacyGlyph`/`migrateLegacyGlyph`, `svgPath` → `svgPathMain`, defaults `''`/250) y el `catch` usa `unknown` + `getErrorMessage`. 4 tests nuevos. Typecheck 0, lint OK, build OK, vitest 935/935 (119 archivos), audit:orphans 13. Nota: `GrammarStrategiesPanel.tsx` ya se cerró en `4677224`; esta entrada sustituye la deuda obsoleta.
 
-**[ ] CLN — `GenerativeProfileEditor.tsx` (P1, siguiente frente verificado por grep).** 2 `any`: `catch (error: any)` en `:87` y `e.target.value as any` en el `<select>` de `:257`. Después queda `normalize.ts` (16 `z.any()`) como frontera Zod aparte. FASE D (demo del usuario) y FASE R siguen pendientes; commits locales sin push (requiere autorización del dueño).
+**[x] CLN — `GenerativeProfileEditor.tsx` sin `any` (P1, 2026-11-26, commit `5f2028f`).** 2 `any` → 0: `catch` con `unknown` y mensaje acotado a `Error`, y `parseAffixType` en el módulo puro `src/utils/affixTypeModel.ts` para el `<select>` de afijos (4 tests). Typecheck 0, lint OK, build OK, vitest 939/939 (120 archivos), audit:orphans 13.
+
+**[ ] CLN — `RuleEditor.tsx` (P1, siguiente frente verificado por grep).** 5 `any`: `e.target.value as any` para `kind` en `:37`, tres casts de `s.realization` en `:41`/`:42` y el objeto `r`. Extraer guard/parser puro con tipos derivados del manifiesto antes de tocar el componente. Después quedan `SyntaxFlowline.tsx` (4) y `NeographyEditor.tsx` (3); `normalize.ts` (2 `z.any()`) es frontera Zod aparte. FASE D (demo del usuario) y FASE R siguen pendientes; commits locales sin push (requiere autorización del dueño).
 
 **[x] CLN — `InflectionModal` sin `any` (P1, 2026-11-26, commit `436dc9b`).** 6 `any` → 0 con tipos derivados de `InflectionRule` para el draft y parsers acotados para los `<select>`. Typecheck 0, lint OK, build OK, vitest 918/918 (114 archivos).
 

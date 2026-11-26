@@ -3,6 +3,28 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 12:00] Checkpoint: CLN — `GenerativeProfileEditor.tsx` sin `any`
+
+**Rama:** `master`, árbol limpio al arrancar en `012019d` (typecheck 0).
+**Commit local:** `5f2028f` (`auto: GenerativeProfileEditor sin any y catalogo de afijos tipado`), sin push.
+
+**Cambio:** los 2 `any` de `src/components/GenerativeProfileEditor.tsx` → 0. El `catch (error: any)`
+pasa a `unknown` con mensaje acotado a `Error` y el mismo fallback «No se pudieron analizar los fonemas.»;
+el `e.target.value as any` del `<select>` de afijos pasa por `parseAffixType` en el módulo puro
+`src/utils/affixTypeModel.ts` (`AffixType` derivado de `DerivationalAffix['type']`, `AFFIX_TYPES`,
+`isAffixType`, `parseAffixType` con fallback `sufijo`). Test nuevo `affixTypeModel.test.ts` (4).
+Sin cambios de comportamiento sobre valores válidos; 0 `any` en el archivo tocado.
+
+**Verificación real:** typecheck 0 · lint (`check:esc`) OK · build OK (12.68 s) · vitest 939/939
+(120 archivos, 33.51 s) · `audit:orphans` 13 (baseline). Sin push: `git rev-list --count
+origin/master..master` = 20 (19 al arrancar + 1 de esta corrida), queda para autorización del dueño.
+Sin señal de cuota: `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo:
+siguen pendientes. **Siguiente frente CLN/P1:** `RuleEditor.tsx` (5 `any`: `kind` y tres casts de
+`realization`), `SyntaxFlowline.tsx` (4) y `NeographyEditor.tsx` (3).
+
+---
 ## [2026-11-26 11:05] Checkpoint: CLN — `types.ts` sin `any` y contrato del bridge tipado
 
 **Rama:** `master`. **Commit local:** `6a07c64` (`auto: extraData y bridge del widget sin any en types.ts`), sin push. Arranqué con árbol limpio en `2c1df4c`; un cron paralelo commiteó `fb60929` (NeographyView) y su checkpoint durante esta corrida: no se tocó ese trabajo y la verificación se corrió sobre el árbol combinado.
