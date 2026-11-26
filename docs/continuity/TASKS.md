@@ -4,6 +4,18 @@
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
 ---
+## [2026-11-26 08:00] Checkpoint: CLN — tipado estricto de `GrammarPragmaticPanel` sin `any`
+
+**Rama:** `master`. **Commit local:** `fb83923` (sin push; el supervisor no hace push automático). **Estado al arrancar:** árbol limpio, CI sin `in_progress`, typecheck 0.
+
+**Cambio:** `src/components/GrammarPragmaticPanel.tsx` pasa de 9 `any` a 0: catálogos tipados (`PragmaticClauseType`, `GrammaticalFunction`, `PragmaticBlock`), bloques del constructor con `PragmaticBlockId`/`PragmaticBlock`, slots vía `PragmaticSlotState` genérico en `updateSlot`, participantes y lexemas con `BuildParticipant`/`BuildLexeme` de `ast-builder`, resultado de «Realizar» con `SyntaxNode`/`SyntaxConnection` de `types.ts` y `saveClauseType` sin `as any` (cast documentado del id personalizado). Se conservan `Raíz`/`Categoría` en el lexema; el resto de campos no los consume el builder.
+
+**Verificación:** typecheck 0 · lint OK (`check:esc`) · build OK · vitest 918/918 (114 archivos) · diff de 1 archivo (43+/30-). Sin señal de cuota: `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Pendiente:** push + CI de los 3 commits locales (`eeda187`, `720a333`, `fb83923`; requiere autorización del dueño), FASE D (demo del usuario) y FASE R (reporte final). Siguiente frente CLN/P1: `InflectionModal.tsx` (6 `any`); `normalize.ts` (16) es frontera de validación Zod y requiere criterio aparte.
+
+---
+
 ## [2026-11-26 06:00] Checkpoint: verificación beta y cierre formal de FASE T
 
 **Rama:** `master`. **Estado al arrancar:** árbol sucio con el checkpoint documental de la sesión

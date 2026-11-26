@@ -15,7 +15,7 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
   (6 specs / 8 tests): 8/8 en 2.0 min con 1 worker (en paralelo sigue
   sensible a la contencion del chunk lazy del importador)
 - Gauntlet v3.13: FASE U, E, M, G y T cerradas; push `86f3e42..d6e653d` verificado, CI `45808270226` success (attempt 1, head `d6e653d`). FASE D (demo del usuario) y R final pendientes.
-- Últimos bloques: `eeda187` (CLN/P1: bridge de Tauri sin `any`), `d6e653d` (Dropdown cierra al elegir opción, teclado y 0 `any`), `11ae2c9` (FASE T: probar sin guardar + hints), `3429a8d` y `6b54cb3` (CLN/P1).
+- Últimos bloques: `fb83923` (CLN/P1: `GrammarPragmaticPanel` 9 `any` → 0), `eeda187` (CLN/P1: bridge de Tauri sin `any`), `d6e653d` (Dropdown cierra al elegir opción, teclado y 0 `any`), `11ae2c9` (FASE T: probar sin guardar + hints), `3429a8d` y `6b54cb3` (CLN/P1).
 - CI fijada a Node 24.15.0 (`d1a8e8e`): verificado en local contra el fallo previo de Node 20 (`undici@8.12.3` en 3 suites jsdom); typecheck/lint/build y vitest 865/865 en verde.
 - Gauntlet v3.14: fases EX/CMP/NAV/FX/MY/FLU cerradas y publicadas; pendientes D (demo del
   usuario) y R (reporte final). Push al día: 0 commits locales sin publicar.
@@ -253,7 +253,9 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
-**[ ] CLN — bridge de Tauri sin `any` (P1, 2026-11-26, commit `eeda187`).** `main.tsx` pasa de 6 `any` a 0 y `LoxarBridge.send/on` de `types.ts` de 2 a 0: payloads `unknown`, cuatro `catch (error: unknown)` y mensajes de exportación/backup vía `getErrorMessage`. Typecheck 0, lint OK, build OK, vitest 918/918 (114 archivos). Siguiente frente CLN/P1: `GrammarPragmaticPanel.tsx` (9 `any`). FASE D (demo del usuario) y FASE R siguen pendientes; push local pendiente de autorización.
+**[ ] CLN — `InflectionModal.tsx` (P1, siguiente frente tras `fb83923`).** 6 `any` pendientes en el modal de inflexión; `normalize.ts` (16) queda como frontera de validación Zod que requiere criterio aparte. FASE D (demo del usuario) y FASE R siguen pendientes; 3 commits locales sin push (`eeda187`, `720a333`, `fb83923`).
+
+**[x] CLN — `GrammarPragmaticPanel` sin `any` (P1, 2026-11-26, commit `fb83923`).** 9 `any` → 0: catálogos y bloques tipados, slots genéricos, `BuildParticipant`/`BuildLexeme` para `buildClauseAST`, nodos/conexiones del canvas tipados y `saveClauseType` sin `as any`. Typecheck 0, lint OK, build OK, vitest 918/918 (114 archivos).
 
 **[x] v3.13 T — probar conexión sin guardar + hints accionables (2026-11-26, commit `11ae2c9`).** Nuevo `src/services/connectionTestHints.ts`: `classifyConnectionError` cubre 400 con missing tag (añade tags en extraBody), 401/403 (key inválida), 404 (usa «Obtener modelos»), 429 (cuota/rate limit) y timeout/AbortError (sube `requestTimeoutMs`); `resolveTestReasoning` fuerza `medium` en OpenRouter free y `off` en Nous, también por nombre; `buildTestProviderConfig` devuelve una copia desacoplada del formulario, sin tocar `providers`. `AiSettingsModal.tsx` añade «Probar sin guardar» dentro del formulario (`:500`) y aplica los hints tanto a esa prueba como a la del proveedor activo. Tests nuevos: `connectionTestHints.test.ts` (21). Validaciones: typecheck 0, lint OK, build OK, vitest 918/918 (114 archivos), audit:orphans 13. CI verde: run `45808270226` `success` (head `d6e653d`, incluye `11ae2c9`); siguiente bloque: FASE D (demo runtime, la ejecuta el usuario).
 
