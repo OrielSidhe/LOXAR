@@ -7,6 +7,14 @@ import TrashIcon from '../icons/TrashIcon';
 import { getFreehandPath, Point } from './pathUtils';
 import NeographyImageTracer from './NeographyImageTracer';
 import { flipPathHorizontal, flipPathVertical, rotatePath90 } from './neographyUtils';
+import {
+    appendHistorySnapshot,
+    getPathKeyForLayer,
+    glyphPathUpdate,
+    historyUpdatesFromGlyphUpdate,
+    pickLayerPaths,
+} from './neographyEditorModel';
+import type { DrawingLayer, GlyphLayerPaths } from './neographyEditorModel';
 
 interface NeographyEditorProps {
     glyph: Glyph;
@@ -18,7 +26,6 @@ interface NeographyEditorProps {
 const CANVAS_WIDTH = 250;
 const CANVAS_HEIGHT = 250;
 
-type DrawingLayer = 'main' | 'upper' | 'lower';
 
 const Tooltip = ({ text, children }: { text: string, children: ReactNode }) => (
     <div className="group relative flex items-center">
@@ -77,18 +84,18 @@ const NeographyEditor: FC<NeographyEditorProps> = ({ glyph, profile, onUpdateGly
 
     const svgCanvasRef = useRef<SVGSVGElement>(null);
 
-    const getPathKeyForLayer = (layer: DrawingLayer) => `svgPath${layer.charAt(0).toUpperCase() + layer.slice(1)}` as 'svgPathMain' | 'svgPathUpper' | 'svgPathLower';
-
-    const addToHistory = (updates: any) => {
-        const currentState = history[historyIndex] || { main: glyph.svgPathMain, upper: glyph.svgPathUpper, lower: glyph.svgPathLower };
-        const nextState = { ...currentState, ...updates };
-        const nextHistory = history.slice(0, historyIndex + 1);
-        nextHistory.push(nextState);
+    const addToHistory = (updates: Partial<GlyphLayerPaths>) => {
+        const nextHistory = appendHistorySnapshot(
+            history,
+            historyIndex,
+            pickLayerPaths(glyph),
+            updates,
+        );
         setHistory(nextHistory);
         setHistoryIndex(nextHistory.length - 1);
     };
 
-    const updateGlyphState = (updates: any, saveToHistory = false) => {
+    const updateGlyphState = (updates: Partial<Glyph>, saveToHistory = false) => {
         if (updates.anchors) {
             onUpdateGlyph(glyph.id, { ...updates, anchors: updates.anchors });
             return;
@@ -96,11 +103,7 @@ const NeographyEditor: FC<NeographyEditorProps> = ({ glyph, profile, onUpdateGly
 
         onUpdateGlyph(glyph.id, updates);
         if (saveToHistory) {
-            const historyUpdates: any = {};
-            if (updates.svgPathMain !== undefined) historyUpdates.main = updates.svgPathMain;
-            if (updates.svgPathUpper !== undefined) historyUpdates.upper = updates.svgPathUpper;
-            if (updates.svgPathLower !== undefined) historyUpdates.lower = updates.svgPathLower;
-            addToHistory(historyUpdates);
+            addToHistory(historyUpdatesFromGlyphUpdate(updates));
         }
     };
 
@@ -238,7 +241,7 @@ const NeographyEditor: FC<NeographyEditorProps> = ({ glyph, profile, onUpdateGly
             const pathKey = getPathKeyForLayer(activeLayer);
             const currentPath = glyph[pathKey] || '';
             const updatedPath = currentPath ? `${currentPath} ${finalPath}` : finalPath;
-            updateGlyphState({ [pathKey]: updatedPath }, true);
+            updateGlyphState(glyphPathUpdate(pathKey, updatedPath), true);
         }
         setCurrentStroke([]);
     };
@@ -246,7 +249,7 @@ const NeographyEditor: FC<NeographyEditorProps> = ({ glyph, profile, onUpdateGly
     const handleClearLayer = () => {
         if (window.confirm("¿Limpiar capa activa?")) {
             const pathKey = getPathKeyForLayer(activeLayer);
-            updateGlyphState({ [pathKey]: '' }, true);
+            updateGlyphState(glyphPathUpdate(pathKey, ''), true);
         }
     };
 
@@ -272,7 +275,7 @@ const NeographyEditor: FC<NeographyEditorProps> = ({ glyph, profile, onUpdateGly
         if (type === 'flipV') newPath = flipPathVertical(currentPath);
         if (type === 'rotate90') newPath = rotatePath90(currentPath);
 
-        updateGlyphState({ [pathKey]: newPath }, true);
+        updateGlyphState(glyphPathUpdate(pathKey, newPath), true);
     };
 
     return (
@@ -282,7 +285,7 @@ const NeographyEditor: FC<NeographyEditorProps> = ({ glyph, profile, onUpdateGly
                     onCancel={() => setShowTracer(false)}
                     onTraceComplete={(path) => {
                         const pathKey = getPathKeyForLayer(activeLayer);
-                        updateGlyphState({ [pathKey]: path }, true);
+                        updateGlyphState(glyphPathUpdate(pathKey, path), true);
                         setShowTracer(false);
                     }}
                 />

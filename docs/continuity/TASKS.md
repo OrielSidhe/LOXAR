@@ -3,6 +3,37 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 14:00] Checkpoint: CLN — `NeographyEditor.tsx` sin `any`
+
+**Rama:** `master`, árbol limpio al arrancar en `b0557cd` (typecheck 0), CI sin
+`in_progress` (último run `45818130442` success). **Commit local:** `auto: NeographyEditor sin any y modelo puro de historia de capas`, sin push.
+
+**Cambio:** los 3 `any` reales de `src/components/neography/NeographyEditor.tsx` → 0. El fragmento
+que construía el historial y el payload de actualización sale al módulo puro
+`src/components/neography/neographyEditorModel.ts`: `getPathKeyForLayer`, `glyphPathUpdate`
+(mapeo exhaustivo sin casts), `pickLayerPaths`, `historyUpdatesFromGlyphUpdate`,
+`appendHistorySnapshot` (inmutable, descarta el futuro tras deshacer) y `hasLayerPathUpdate`.
+Los 4 call sites usan `glyphPathUpdate(pathKey, valor)`; el componente pasa a
+`Partial<GlyphLayerPaths>` / `Partial<Glyph>`. 7 tests nuevos en
+`__tests__/neographyEditorModel.test.ts`. Sin cambio de comportamiento en rutas válidas.
+
+**Corrección documental verificada:** `SyntaxFlowline.tsx` NO era el siguiente frente: las 4
+coincidencias de `any` son una variable local (`const any = shuffled[idx % ...]` en `:205`), no
+anotaciones de tipo. Siguiente frente real confirmado por grep: `GrammarTabModals.tsx` (2),
+`CompletionDashboard.tsx` (1), `ToolsDashboard.tsx` (1) y los `as any` de
+`GrammarImporterModal.tsx`/`GraphCanvas.tsx`/`ImportMappingModal.tsx`/`LexiconAuditPanel.tsx`.
+`normalize.ts` sigue siendo frontera Zod aparte.
+
+**Verificación real:** typecheck 0 · lint (`check:esc`) OK · build OK (9.16 s) · vitest 951/951
+(122 archivos, 28.82 s) · `audit:orphans` 13 (baseline) · grep de `any` en los archivos tocados:
+0 anotaciones (sólo una mención en comentario). Commit local sin push, queda para autorización
+del dueño. Sin señal de cuota: `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo:
+siguen pendientes.
+
+---
+
 ## [2026-11-26 12:00] Checkpoint: CLN — `GenerativeProfileEditor.tsx` sin `any`
 
 **Rama:** `master`, árbol limpio al arrancar en `012019d` (typecheck 0).
