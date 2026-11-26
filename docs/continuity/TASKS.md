@@ -3,6 +3,33 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 14:10] Checkpoint: CLN — GrammarTabModals sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar en `c3412f9` (checkpoint paralelo de
+`NeographyEditor.tsx` documentado por el cron hermano), typecheck 0. Sin señal de cuota;
+`tencent/hy4-flash:free` responde, sin cambio de modelo. Conflicto de frente evitado: el modelo
+`src/utils/neographyEditorModel.ts` creado al inicio de esta corrida se retiró al detectar que el
+otro proceso ya trabajaba ese archivo con su propio modelo en `src/components/neography/`.
+
+**Bloque avanzado:** `GrammarTabModals.tsx` pasa de 2 `any` a 0 en el contrato puente:
+`onSaveFlexibleGrammar` usa `FlexibleGrammar` y `onApplyWizard` usa `GrammarManifest`, los mismos
+tipos que consumen `GrammarImporterModal`, `GrammarWizard` y `GrammarTab`. Sin cambios de
+comportamiento: solo se hizo explícito el contrato que ya existía en los handlers.
+
+**Cambio:** commit `168a96b` (`auto: GrammarTabModals sin any en props puente y test de cableado`),
+2 archivos, 153 inserciones / 2 borrados. Test nuevo `GrammarTabModals.test.tsx` (3): entrega de la
+gramática flexible, propagación de notificaciones/notas/ajustes y entrega del manifiesto del wizard.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK
+(8.47 s) · vitest 954/954 (123 archivos, 27.02 s) · `npm run test:gui -- --workers=1 --reporter=line`
+8/8 (1.4 min) · `audit:orphans` 13 (baseline). Sin push: ver `git rev-list --count
+origin/master..master` para el número exacto de commits locales; queda para autorización según la
+regla del skill; último CI verificado `45818130442` success (attempt 1).
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R (reporte final) depende de
+esa demo: siguen pendientes. **Próximo frente CLN/P1:** `GrammarImporterModal.tsx` (3 `any`),
+`GraphCanvas.tsx` (2), `services/normalize.ts` (2).
+
 ## [2026-11-26 14:00] Checkpoint: CLN — `NeographyEditor.tsx` sin `any`
 
 **Rama:** `master`, árbol limpio al arrancar en `b0557cd` (typecheck 0), CI sin

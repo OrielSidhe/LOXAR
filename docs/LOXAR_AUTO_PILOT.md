@@ -11,6 +11,7 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 `SESSION_CACHE.json`.
 
 ## Estado actual
+- **2026-11-26 14:10 (CLN/P1):** `GrammarTabModals.tsx` 2 `any` → 0 en props puente (`FlexibleGrammar` / `GrammarManifest`) con test de cableado (3). Commit `168a96b` (sin push). Verificado: typecheck 0, lint OK, build OK (8.47 s), vitest 954/954 (123 archivos), test:gui 8/8 con 1 worker, audit:orphans 13. FASE D (demo) y R siguen pendientes.
 - **2026-11-26 14:00 (CLN/P1):** `src/components/neography/NeographyEditor.tsx` 3 `any` → 0 — modelo puro `neographyEditorModel.ts` (path keys exhaustivos, snapshots inmutables de historia) y 7 tests. Commit local pendiente de push. Verificado: typecheck 0, lint OK, build OK (9.16 s), vitest 951/951 (122 archivos), audit:orphans 13. 24 commits locales sin publicar; FASE D (demo) y R siguen pendientes. `SyntaxFlowline.tsx` era un falso positivo documentado: sus 4 `any` son una variable local, no anotaciones.
 - **2026-11-26 13:00 (CLN/P1):** `RuleEditor.tsx` 3 `any` → 0 — modelo puro `src/utils/ruleEditorModel.ts` (guard `isSlotKind`, lectura/escritura por variante de `SlotRealization`, cambio de kind conservando el texto, `updateRealizationInParadigms` inmutable) y 5 tests. Commit `137648f` (sin push). Verificado: typecheck 0, lint OK, build OK (12.24 s), vitest 944/944 (121 archivos), test:gui 8/8 con 1 worker, audit:orphans 13. 23 commits locales sin publicar; FASE D (demo) y R siguen pendientes.
 - **2026-11-26 12:00 (CLN/P1):** `GenerativeProfileEditor.tsx` 0 `any` — `catch` con `unknown` y `<select>` validado por `parseAffixType` en `src/utils/affixTypeModel.ts` (4 tests). Commit `5f2028f` (sin push). Verificado: typecheck 0, lint OK, build OK, vitest 939/939 (120 archivos), audit:orphans 13. 20 commits locales sin publicar; FASE D (demo) y R siguen pendientes.
@@ -257,6 +258,8 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
+**[x] CLN — `GrammarTabModals` sin `any` (P1, 2026-11-26, commit `168a96b`).** 2 `any` → 0: callbacks de gramática flexible y manifiesto tipados con los tipos canónicos; 3 tests de cableado. Typecheck 0, lint OK, build OK, vitest 954/954 (123 archivos), GUI 8/8.
+
 **[x] CLN — `AiMapperModal` sin `any` (P1, 2026-11-26, commit `78b16d2`).** 3 `any` → 0: dos `catch` con `unknown` + `getErrorMessage` y payload de IA como `unknown`. Nuevo `src/utils/aiMapperModel.ts` valida nodos/conexiones en la frontera, normaliza geometría no finita, catálogos e ids ausentes, y conserva campos opcionales; 4 tests. Typecheck 0, lint OK, build OK, vitest 922/922 (115 archivos), audit:orphans 13.
 
 **[x] CLN — bridge del `widget` sin `any` (P1, 2026-11-26, commit `1ec1ab9`).** 4 `any` → 0 en `src/widget.tsx`: `WidgetLexiconData`/`WidgetInflectionRequest`, unión `WidgetOutgoingChannel`, `on<K>` con `WidgetIncomingPayloadMap` y `listen<K>` tipado; `LexiconData` reutiliza la forma canónica. Typecheck 0, lint OK, build OK, vitest 922/922 (115 archivos).
