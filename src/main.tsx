@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
 import { LoxarBridge } from './types';
+import { getErrorMessage } from './utils/entryEditorModel';
 
 // Tauri API imports
 import { getVersion } from '@tauri-apps/api/app';
@@ -35,8 +36,8 @@ if (isTauriContext) {
             try {
                 await writeTextFile(filePath, content);
                 return { success: true };
-            } catch (error: any) {
-                return { success: false, error: error.message || String(error) };
+            } catch (error: unknown) {
+                return { success: false, error: getErrorMessage(error) };
             }
         },
         saveBackup: async ({ backupPath, content }) => {
@@ -51,8 +52,8 @@ if (isTauriContext) {
                 }
                 await writeTextFile(backupPath, content);
                 return { success: true };
-            } catch (error: any) {
-                return { success: false, error: error.message || String(error) };
+            } catch (error: unknown) {
+                return { success: false, error: getErrorMessage(error) };
             }
         },
         listBackups: async (backupDir) => {
@@ -71,16 +72,16 @@ if (isTauriContext) {
         },
         openWidget: () => {
             // F1: Opens/Shows the always-on-top widget window
-            invoke('toggle_widget').catch((e: any) => console.error("Widget error:", e));
+            invoke('toggle_widget').catch((error: unknown) => console.error("Widget error:", error));
         },
         showMainApp: () => {
             // F2: Shows the main app window (for tray menu "Show app")
-            invoke('show_main_app').catch((e: any) => console.error("Show app error:", e));
+            invoke('show_main_app').catch((error: unknown) => console.error("Show app error:", error));
         },
-        send: (channel: string, data: any) => {
+        send: (channel: string, data: unknown) => {
             emit(channel, data);
         },
-        on: (channel: string, callback: (...args: any[]) => void) => {
+        on: (channel: string, callback: (payload: unknown) => void) => {
             // listen returns a promise resolving to an unlisten function
             let unlistenFn: (() => void) | undefined;
             listen(channel, (event) => {
