@@ -1,19 +1,23 @@
 
 import React, { useState, useMemo } from 'react';
-import { NewLexiconEntry } from '../types';
 import AlertTriangleIcon from './icons/AlertTriangleIcon';
 import XCircleIcon from './icons/XCircleIcon';
+import {
+    buildInitialMapping,
+    IMPORT_MAPPING_FIELDS,
+    parseImportMappingValue,
+    type ImportMappingField,
+    type ImportMappingValue,
+} from '../utils/importMappingModel';
 
 interface ImportMappingModalProps {
     headers: string[];
     warnings?: string[];
-    onConfirm: (mapping: { [key: string]: keyof NewLexiconEntry | 'extra' | '' }) => void;
+    onConfirm: (mapping: Record<string, ImportMappingValue>) => void;
     onCancel: () => void;
 }
 
-const CORE_FIELDS: (keyof NewLexiconEntry)[] = ['Significado', 'Léxema', 'Categoría', 'Raíz', 'externalID'];
-
-const fieldDisplayNames: Record<string, string> = {
+const fieldDisplayNames: Record<ImportMappingField, string> = {
     Significado: 'Significado',
     Léxema: 'Léxema',
     Categoría: 'Categoría',
@@ -22,46 +26,13 @@ const fieldDisplayNames: Record<string, string> = {
 };
 
 const ImportMappingModal = ({ headers, warnings, onConfirm, onCancel }: ImportMappingModalProps) => {
-    const [mapping, setMapping] = useState<{ [key: string]: keyof NewLexiconEntry | 'extra' | '' }>({});
+    const [mapping, setMapping] = useState<Record<string, ImportMappingValue>>({});
     const [showWarnings, setShowWarnings] = useState(true);
 
-    // Pre-populate mapping based on common header names
-    useMemo(() => {
-        const initialMapping: { [key: string]: keyof NewLexiconEntry | 'extra' | '' } = {};
-        const usedFields = new Set<string>();
+    // La heurística pura vive en importMappingModel; el componente solo orquesta estado.
+    useMemo(() => setMapping(buildInitialMapping(headers)), [headers]);
 
-        const mapHeader = (header: string, field: keyof NewLexiconEntry) => {
-            if (!usedFields.has(field)) {
-                initialMapping[header] = field;
-                usedFields.add(field);
-                return true;
-            }
-            return false;
-        };
-
-        headers.forEach(header => {
-            const lowerHeader = header.toLowerCase().replace(/[\s_-]/g, '');
-            if (['significado', 'meaning', 'native', 'translation'].includes(lowerHeader)) {
-                if(mapHeader(header, 'Significado')) return;
-            }
-            if (['léxema', 'lexema', 'word', 'conlang', 'headword'].includes(lowerHeader)) {
-                if(mapHeader(header, 'Léxema')) return;
-            }
-            if (['categoría', 'category', 'type', 'pos', 'partofspeech'].includes(lowerHeader)) {
-                if(mapHeader(header, 'Categoría')) return;
-            }
-            if (['raíz', 'raiz', 'root'].includes(lowerHeader)) {
-                if(mapHeader(header, 'Raíz')) return;
-            }
-            if (['id', 'extid', 'externalid'].includes(lowerHeader)) {
-                if(mapHeader(header, 'externalID')) return;
-            }
-            initialMapping[header] = 'extra';
-        });
-        setMapping(initialMapping);
-    }, [headers]);
-
-    const handleSelectChange = (header: string, value: keyof NewLexiconEntry | 'extra' | '') => {
+    const handleSelectChange = (header: string, value: ImportMappingValue) => {
         setMapping(prev => ({ ...prev, [header]: value }));
     };
 
@@ -111,12 +82,12 @@ const ImportMappingModal = ({ headers, warnings, onConfirm, onCancel }: ImportMa
                                 <span className="font-semibold text-text-primary truncate" title={header}>{header}</span>
                                 <select
                                     value={mapping[header] || ''}
-                                    onChange={e => handleSelectChange(header, e.target.value as any)}
+                                    onChange={e => handleSelectChange(header, parseImportMappingValue(e.target.value))}
                                     className="w-full bg-background border border-subtle rounded-md shadow-sm py-2 px-3 text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
                                 >
                                     <option value="extra">Guardar como Dato Extra</option>
                                     <option value="" disabled>--- Campos Principales ---</option>
-                                    {CORE_FIELDS.map(field => (
+                                    {IMPORT_MAPPING_FIELDS.map(field => (
                                         <option key={field} value={field} className="capitalize">{fieldDisplayNames[field] || field}</option>
                                     ))}
                                 </select>
