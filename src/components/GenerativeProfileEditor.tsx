@@ -11,6 +11,7 @@ import { analyzePhonemes } from '../services/geminiService';
 import { phonologyFromManifest } from '../services/grammar/phonologySync';
 import { lintPhonotactics } from '../services/phonology/linter';
 import PhonotacticLinterFeedback from './PhonotacticLinterFeedback';
+import { parseAffixType } from '../utils/affixTypeModel';
 
 export type PhonologySyncPayload = {
     consonants: string[];
@@ -84,8 +85,9 @@ const GenerativeProfileEditor = ({ profile, lexicon, showNotification, onSave, o
             const results = await analyzePhonemes(lexicon);
             setFormData(prev => ({ ...prev, ...results }));
             showNotification("Se analizaron correctamente los fonemas y estructuras del léxico.", "success");
-        } catch (error: any) {
-            showNotification(error.message || "No se pudieron analizar los fonemas.", "error");
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : '';
+            showNotification(message || "No se pudieron analizar los fonemas.", "error");
         } finally {
             setIsAnalyzing(false);
         }
@@ -254,7 +256,7 @@ const GenerativeProfileEditor = ({ profile, lexicon, showNotification, onSave, o
                         </div>
                         <div className="w-full sm:w-auto">
                             <label className="block text-xs font-medium text-text-secondary mb-1">Tipo</label>
-                            <select value={newAffix.type} onChange={e => setNewAffix(p => ({ ...p, type: e.target.value as any }))} className="w-full bg-background border border-subtle rounded py-1 px-2 text-sm">
+                            <select value={newAffix.type} onChange={e => setNewAffix(p => ({ ...p, type: parseAffixType(e.target.value) }))} className="w-full bg-background border border-subtle rounded py-1 px-2 text-sm">
                                 <option value="sufijo">Sufijo</option>
                                 <option value="prefijo">Prefijo</option>
                                 <option value="infijo">Infijo</option>
