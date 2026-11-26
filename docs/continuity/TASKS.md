@@ -3,6 +3,36 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 17:00] Checkpoint: CLN — `ImportMappingModal` sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar en `9a40c12` (typecheck 0, CI sin
+`in_progress`, último run `45816750895` success). Sin señal de cuota;
+`tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `src/components/ImportMappingModal.tsx` pasa de 1 `as any` a 0
+en el `<select>` de mapeo de columnas. Nuevo módulo puro
+`src/utils/importMappingModel.ts`: `ImportMappingField` derivado de `NewLexiconEntry`,
+`IMPORT_MAPPING_FIELDS` como catálogo único (sustituye al `CORE_FIELDS` local),
+`isImportMappingValue`, `parseImportMappingValue` (valor inesperado → `'extra'`) y
+`buildInitialMapping` (heurística de alias extraída sin cambiar ningún alias ni la
+dedupe de campos canónicos). 6 tests nuevos. Sin cambio de comportamiento en rutas válidas.
+
+**Cambio:** commit `736beca` (`auto: ImportMappingModal sin any y modelo puro de mapeo de columnas`),
+3 archivos, 147 inserciones / 44 borrados. Staging explícito de esos 3 archivos.
+
+**Verificación real:** test puntual 6/6 · typecheck 0 · `check:esc` OK · build OK
+(17.90 s) · suite completa 983/983 (129 archivos, 55.63 s) sobre el árbol combinado
+con el WIP de un cron hermano en `NeographyText` (8 tests propios), NO stageado ni
+commiteado por esta corrida · grep de anotaciones `any` en 0 en los archivos tocados.
+Sin push (queda para autorización del dueño).
+
+**Próximo frente CLN/P1 verificado por grep:** `LexiconAuditPanel.tsx` (1 `as any`),
+`NeographyText.tsx` (1 `as any`, en manos del cron hermano), `normalize.ts` (2 casts
+justificados de Zod), `types/imagetracerjs.d.ts` (2 índices `any` de librería sin tipos).
+FASE D (demo del usuario) y FASE R siguen pendientes.
+
+---
+
 ## [2026-11-26 15:05] Checkpoint: CLN — `ToolsDashboard` sin `any` (P1)
 
 **Rama:** `master`, árbol limpio al arrancar en `39859ba` (typecheck 0, CI sin
