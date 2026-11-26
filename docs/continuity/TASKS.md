@@ -4,6 +4,17 @@
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
 ---
+## [2026-11-26 10:00] Checkpoint: CLN — posición de afijo tipada en `GrammarStrategiesPanel`
+
+**Rama:** `master`. **Commit local:** `4677224` (`auto: tipado estricto de la posicion de afijo en GrammarStrategiesPanel sin any`), sin push. **Concurrencia:** otro cron dejó `src/components/ModalManager.tsx` modificado en el árbol de trabajo; NO se tocó ni se incluyó en este commit. Al arrancar: árbol limpio, CI sin `in_progress`, typecheck 0.
+
+**Cambio:** `src/components/GrammarStrategiesPanel.tsx` pasa de 1 `as any` a 0: `AffixPosition` derivado de `MorphosyntacticStrategy['affixRule']`, catálogo único `AFFIX_POSITIONS` y `parseAffixPosition` que degrada valores inesperados del `<select>` a `prefix`; el mismo catálogo alimenta las opciones del selector, sin duplicar la lista. Test nuevo: `src/components/__tests__/grammarAffixPosition.test.ts` (2).
+
+**Verificación real:** typecheck 0 · lint (`check:esc`) OK · build OK (13.15 s) · vitest 924/924 (116 archivos, 37.72 s). Sin señal de cuota: `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Pendiente:** push + CI de 12 commits locales (requiere autorización del dueño), FASE D (demo del usuario) y FASE R. Siguiente frente CLN/P1 verificado por grep: `NeographyView.tsx` (2 `any`: parámetro `g` y `catch`), `GenerativeProfileEditor.tsx` (2 `any`: `catch` y `select`); `normalize.ts` (16 `z.any()`) es frontera Zod aparte.
+
+---
 ## [2026-11-26 09:00] Checkpoint: CLN — bridge del widget sin `any`
 
 **Rama:** `master`. **Commit local:** `1ec1ab9` (`auto: tipado estricto del bridge del widget sin any`), sin push. **Concurrencia:** el cron paralelo cerró `78b16d2` (`AiMapperModal`) y `bfd2583` (checkpoint) mientras este turno trabajaba; solo se tocó `src/widget.tsx` y la suite se ejecutó sobre el árbol combinado (922/922).
