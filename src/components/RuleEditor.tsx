@@ -1,10 +1,16 @@
-import type { GrammarManifest, CategoryParadigm, MutationRule, InflectionSlot, SlotRealization } from '../types';
+import type { GrammarManifest, CategoryParadigm, MutationRule } from '../types';
+import {
+  SLOT_REALIZATION_KINDS as kindOptions,
+  changeRealizationKind,
+  getRealizationValue,
+  isSlotKind,
+  setRealizationValue,
+  updateRealizationInParadigms,
+} from '../utils/ruleEditorModel';
 import PlusIcon from './icons/PlusIcon';
 import TrashIcon from './icons/TrashIcon';
 
 interface Props { manifest: GrammarManifest; onChange: (m: GrammarManifest) => void; }
-
-const kindOptions: SlotRealization['kind'][] = ['affix', 'mutation', 'stem', 'particle', 'tone'];
 
 const RuleEditor = ({ manifest, onChange }: Props) => {
   const update = (patch: Partial<GrammarManifest>) => onChange({ ...manifest, ...patch });
@@ -34,12 +40,21 @@ const RuleEditor = ({ manifest, onChange }: Props) => {
                 <input className="bg-surface border border-border-dark rounded px-2 py-1 text-white text-xs" value={s.feature}
                   onChange={e => { const slots = [...p.slots]; slots[i] = { ...s, feature: e.target.value }; setParadigms(manifest.paradigms.map(x => x.category === p.category ? { ...x, slots } : x)); }} />
                 <select className="bg-surface border border-border-dark rounded px-2 py-1 text-white text-xs" value={s.realization.kind}
-                  onChange={e => { const slots = [...p.slots]; slots[i] = { ...s, realization: { ...s.realization, kind: e.target.value as any } }; setParadigms(manifest.paradigms.map(x => x.category === p.category ? { ...x, slots } : x)); }}>
+                  onChange={e => {
+                    const value = e.target.value;
+                    if (!isSlotKind(value)) return;
+                    setParadigms(updateRealizationInParadigms(manifest.paradigms, p.category, i,
+                      realization => changeRealizationKind(realization, value)));
+                  }}>
                   {kindOptions.map(k => <option key={k} value={k}>{k}</option>)}
                 </select>
                 <input className="bg-surface border border-border-dark rounded px-2 py-1 text-white text-xs" placeholder="forma (-t) / reglaId"
-                  value={(s.realization as any).form ?? (s.realization as any).ruleId ?? (s.realization as any).replace ?? ''}
-                  onChange={e => { const slots = [...p.slots]; const r = s.realization as any; if ('form' in r) r.form = e.target.value; if ('ruleId' in r) r.ruleId = e.target.value; if ('replace' in r) r.replace = e.target.value; slots[i] = { ...s, realization: r }; setParadigms(manifest.paradigms.map(x => x.category === p.category ? { ...x, slots } : x)); }} />
+                  value={getRealizationValue(s.realization)}
+                  onChange={e => {
+                    const value = e.target.value;
+                    setParadigms(updateRealizationInParadigms(manifest.paradigms, p.category, i,
+                      realization => setRealizationValue(realization, value)));
+                  }} />
                 <button onClick={() => { const slots = p.slots.filter((_, j) => j !== i); setParadigms(manifest.paradigms.map(x => x.category === p.category ? { ...x, slots } : x)); }} className="text-text-secondary hover:text-red-400"><TrashIcon className="w-4 h-4" /></button>
               </div>
             ))}
