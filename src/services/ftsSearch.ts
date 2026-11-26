@@ -9,6 +9,7 @@
 import type { LexiconData, LexiconEntry } from '../types';
 import { normalizeText } from '../services/geminiService';
 import { isTauri } from './sqlStorage';
+import { getExtraStringArray } from '../utils/extraData';
 
 export interface SearchResult {
   entry: LexiconEntry;
@@ -37,7 +38,7 @@ function searchInMemory(data: LexiconData, query: string): SearchResult[] {
         ...(entry.Léxema || []),
         ...(entry.Significado || []),
         entry.Categoría,
-        ...(entry.extraData?.notes || []),
+        ...getExtraStringArray(entry.extraData, 'notes'),
       ]
         .filter(Boolean)
         .join(' ');

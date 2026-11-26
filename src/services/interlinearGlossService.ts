@@ -13,6 +13,7 @@
  * ----------------------------------------------------------------------------
  */
 import type { LexiconEntry } from '../types';
+import { getExtraStringArray } from '../utils/extraData';
 
 export interface GlossOptions {
   morphemeSeparator?: string;
@@ -83,7 +84,7 @@ function splitMorphemes(entry: LexiconEntry, word: string): string[] {
   const lowerWord = word.toLowerCase();
   const parts: string[] = [];
 
-  const affixes = (entry.extraData?.affixes || []) as string[];
+  const affixes = getExtraStringArray(entry.extraData, 'affixes');
   const sorted = affixes
     .map((a) => a.trim())
     .filter(Boolean)

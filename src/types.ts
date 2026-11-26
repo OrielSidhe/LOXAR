@@ -1,4 +1,7 @@
 
+/** Arbitrary per-entry metadata persisted with each lexicon entry. */
+export type LexiconExtraData = Record<string, unknown>;
+
 export interface LexiconEntry {
   ID: string; // Internal ID for UI and keying
   externalID?: string; // User-provided ID from import
@@ -6,7 +9,7 @@ export interface LexiconEntry {
   Léxema: string[];
   Categoría: string;
   Significado: string[];
-  extraData: { [key:string]: any };
+  extraData: LexiconExtraData;
   exceptions?: LexicalException[];
 }
 
@@ -17,7 +20,7 @@ export type LexiconFormSubmitData = {
   Léxema: string;
   Categoría: string;
   Significado: string;
-  extraData: { [key:string]: any };
+  extraData: LexiconExtraData;
 };
 
 export type LexiconFilter = 'all' | 'complete' | 'incomplete' | 'ai-generated' | 'synonyms';
@@ -423,6 +426,6 @@ export interface LoxarBridge {
     send: (channel: string, data: unknown) => void;
     on: (channel: string, func: (payload: unknown) => void) => (() => void);
     // F4: Direct lexicon operations from widget
-    addWordToLexicon: (wordData: { root: string; lexeme: string[]; categoria: string; significado: string[]; extraData?: any }) => Promise<boolean>;
-    searchLexiconDirect: (term: string) => Promise<any[]>;
+    addWordToLexicon: (wordData: { root: string; lexeme: string[]; categoria: string; significado: string[]; extraData?: LexiconExtraData }) => Promise<boolean>;
+    searchLexiconDirect: (term: string) => Promise<LexiconEntry[]>;
 }
