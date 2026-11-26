@@ -4,9 +4,20 @@
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
 ---
+## [2026-11-26 09:00] Checkpoint: CLN — bridge del widget sin `any`
+
+**Rama:** `master`. **Commit local:** `1ec1ab9` (`auto: tipado estricto del bridge del widget sin any`), sin push. **Concurrencia:** el cron paralelo cerró `78b16d2` (`AiMapperModal`) y `bfd2583` (checkpoint) mientras este turno trabajaba; solo se tocó `src/widget.tsx` y la suite se ejecutó sobre el árbol combinado (922/922).
+
+**Cambio:** `src/widget.tsx` pasa de 4 `any` a 0 en `WidgetAPI`: tipos `WidgetLexiconData`/`WidgetInflectionRequest`, unión `WidgetOutgoingChannel`, canales entrantes tipados y `WidgetIncomingPayloadMap` con `on<K>` genérico; `listen<K>` tipa el payload del evento y `LexiconData` reutiliza `WidgetLexiconData` sin duplicar la forma. Sin cambio de comportamiento: los mismos cuatro canales salientes y los dos entrantes.
+
+**Verificación real:** typecheck 0 · lint (`check:esc`) OK · build OK (11.38 s) · vitest 922/922 (115 archivos, 32.07 s). Sin señal de cuota: `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Pendiente:** push + CI de 10 commits locales (requiere autorización del dueño), FASE D (demo del usuario) y FASE R. Siguiente frente CLN/P1: `GrammarStrategiesPanel.tsx` (1 `as any`), `NeographyView.tsx` (2), `GenerativeProfileEditor.tsx` (2); `normalize.ts` (16) es frontera Zod aparte.
+
+---
 ## [2026-11-26 09:00] Checkpoint: CLN — mapper de IA sin `any` y payload validado
 
-**Rama:** `master`. **Commit local:** `78b16d2` (`auto: tipado estricto y validación del mapper de IA sin any`), sin push. **Concurrencia:** otro cron dejó `src/widget.tsx` modificado en el árbol de trabajo; no se tocó ni se incluyó en este commit. La suite completa se ejecutó sobre el árbol combinado.
+**Rama:** `master`. **Commit local:** `78b16d2` (`auto: tipado estricto y validación del mapper de IA sin any`), sin push. **Concurrencia:** otro cron dejó `src/widget.tsx` modificado en el árbol de trabajo; no se tocó ni se incluyó en este commit. Ese proceso lo cerró después en `1ec1ab9` (bridge del widget sin `any`, 39+/7-); la suite 922/922 y el typecheck se ejecutaron sobre ese contenido, aunque este turno no tocó el archivo.
 
 **Cambio:** `src/components/AiMapperModal.tsx` pasa de 3 `any` a 0: los dos `catch` usan `unknown` + `getErrorMessage`, y el JSON de la IA se lee como `unknown`. Nuevo `src/utils/aiMapperModel.ts` con `parseAiGraphPayload`: valida nodos/conexiones en la frontera, descarta entradas que no son objetos, normaliza geometría no finita, catálogos inválidos e ids ausentes, y conserva los campos opcionales. Tests nuevos: `src/utils/__tests__/aiMapperModel.test.ts` (4).
 
