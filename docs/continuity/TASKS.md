@@ -5091,3 +5091,29 @@ la regla del skill; último CI verificado `45818130442` success. Sin cambio de m
 depende de esa demo: siguen pendientes, no se marcan como cerradas.
 **Próximo frente CLN/P1:** `types.ts` (4 `any`: `extraData` ×2 y F4 del widget),
 `importStore.ts`/`RuleEditor.tsx`/`NeographyEditor.tsx` (3 cada uno).
+
+## [2026-11-26 13:00] Checkpoint: CLN — RuleEditor sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar en `b0a2142`, typecheck 0. Sin señal de cuota activa;
+`tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `RuleEditor.tsx` pasa de 3 `any` a 0. La lógica de la unión discriminada
+`SlotRealization` se extrajo al módulo puro `src/utils/ruleEditorModel.ts`: guard `isSlotKind`
+para el `<select>`, `getRealizationValue`/`setRealizationValue` para form/ruleId/replace según la
+variante, `changeRealizationKind` que conserva el texto al cambiar de kind (y preserva la posición
+del afijo) y `updateRealizationInParadigms` inmutable. Test nuevo `ruleEditorModel.test.ts` (5).
+
+**Cambio:** commit `137648f` (`auto: RuleEditor sin any y modelo puro de realizaciones de slot`),
+3 archivos, 153 inserciones / 6 borrados.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK ·
+build OK (12.24 s) · vitest 944/944 (121 archivos, 30.37 s) · `npm run test:gui -- --workers=1`
+8/8 (1.8 min) · `audit:orphans` 13 (baseline). Sin push: `git rev-list --count origin/master..master`
+= 23 (22 al cerrar el código; +1 por este checkpoint), queda para autorización según la regla del
+skill; último CI verificado `45818130442` success (attempt 1).
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R (reporte final)
+depende de esa demo: siguen pendientes. Sin cambio de modelo: `tencent/hy4-flash:free` responde.
+
+**Próximo frente CLN/P1:** `NeographyEditor.tsx` (3 `any`), `GrammarImporterModal.tsx` (3 `any`),
+`GrammarTabModals.tsx` (2), `GraphCanvas.tsx` (2), `services/normalize.ts` (2).
