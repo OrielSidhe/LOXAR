@@ -6,6 +6,8 @@ import NeographyEditor from './NeographyEditor';
 import NeographyLigatureEditor from './NeographyLigatureEditor';
 import NeographyPreview from './NeographyPreview';
 import { ensureUnicodeAssignments, getNextAvailablePUA } from './neographyUtils';
+import { migrateLegacyGlyph } from './neographyMigration';
+import { getErrorMessage } from '../../utils/entryEditorModel';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
 import { buildTtfFont } from '../../services/fontBuilderService';
@@ -32,13 +34,7 @@ const NeographyModal = ({ profile, onSave }: NeographyViewProps) => {
             guideLines: profile.guideLines || DEFAULT_GUIDELINES,
             ligatures: profile.ligatures || {},
             customCharacters: profile.customCharacters || [],
-            glyphs: (profile.glyphs || []).map((g: any) => ({
-                ...g,
-                svgPathMain: g.svgPathMain || g.svgPath || '',
-                svgPathUpper: g.svgPathUpper || '',
-                svgPathLower: g.svgPathLower || '',
-                width: g.width || 250
-            })),
+            glyphs: (profile.glyphs || []).map(migrateLegacyGlyph),
         };
 
         const safeProfile = ensureUnicodeAssignments(migratedProfile);
@@ -99,9 +95,9 @@ const NeographyModal = ({ profile, onSave }: NeographyViewProps) => {
             const ttfBuffer = buildTtfFont(exportProfile);
             await writeFile(path, ttfBuffer);
             alert("Fuente exportada correctamente a: " + path);
-        } catch (e: any) {
+        } catch (e: unknown) {
             console.error("Export error:", e);
-            alert("Error al exportar fuente: " + (e.message || e));
+            alert("Error al exportar fuente: " + (getErrorMessage(e) || String(e)));
         } finally {
             setIsExporting(false);
         }
