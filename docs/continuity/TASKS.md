@@ -4,6 +4,18 @@
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
 ---
+## [2026-11-26 09:00] Checkpoint: CLN — mapper de IA sin `any` y payload validado
+
+**Rama:** `master`. **Commit local:** `78b16d2` (`auto: tipado estricto y validación del mapper de IA sin any`), sin push. **Concurrencia:** otro cron dejó `src/widget.tsx` modificado en el árbol de trabajo; no se tocó ni se incluyó en este commit. La suite completa se ejecutó sobre el árbol combinado.
+
+**Cambio:** `src/components/AiMapperModal.tsx` pasa de 3 `any` a 0: los dos `catch` usan `unknown` + `getErrorMessage`, y el JSON de la IA se lee como `unknown`. Nuevo `src/utils/aiMapperModel.ts` con `parseAiGraphPayload`: valida nodos/conexiones en la frontera, descarta entradas que no son objetos, normaliza geometría no finita, catálogos inválidos e ids ausentes, y conserva los campos opcionales. Tests nuevos: `src/utils/__tests__/aiMapperModel.test.ts` (4).
+
+**Verificación real:** typecheck 0 · lint (`check:esc`) OK · build OK (11.11 s) · vitest 922/922 (115 archivos, 33.20 s) · audit:orphans 13 (baseline). Sin señal de cuota: `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Pendiente:** push + CI de 7 commits locales (requiere autorización del dueño), FASE D (demo del usuario) y FASE R. Siguiente frente CLN/P1 real: `GrammarStrategiesPanel.tsx` (1 `as any`); `SyntaxFlowline.tsx` era un falso positivo (0 anotaciones `any`). `normalize.ts` (16) sigue siendo frontera Zod aparte.
+
+---
+
 ## [2026-11-26 08:10] Checkpoint: CLN — tipado estricto de `InflectionModal` sin `any`
 
 **Rama:** `master`. **Commit local:** `436dc9b` (`auto: tipado estricto de InflectionModal sin any`), sin push. **Concurrencia:** otro cron cerró en paralelo `fb83923` (GrammarPragmaticPanel) y `9ce96c4` (checkpoint); este turno no tocó esos archivos y verificó el árbol combinado.

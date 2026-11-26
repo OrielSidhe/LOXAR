@@ -11,14 +11,14 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 `SESSION_CACHE.json`.
 
 ## Estado actual
-- Repo limpio, build/typecheck/lint verdes; vitest 918/918 (114 archivos) y `npm run test:gui`
+- Repo limpio, build/typecheck/lint verdes; vitest 922/922 (115 archivos) y `npm run test:gui`
   (6 specs / 8 tests): 8/8 en 2.0 min con 1 worker (en paralelo sigue
   sensible a la contencion del chunk lazy del importador)
 - Gauntlet v3.13: FASE U, E, M, G y T cerradas; push `86f3e42..d6e653d` verificado, CI `45808270226` success (attempt 1, head `d6e653d`). FASE D (demo del usuario) y R final pendientes.
-- Últimos bloques: `436dc9b` (CLN/P1: `InflectionModal` 6 `any` → 0), `fb83923` (CLN/P1: `GrammarPragmaticPanel` 9 `any` → 0), `eeda187` (CLN/P1: bridge de Tauri sin `any`), `d6e653d` (Dropdown cierra al elegir opción, teclado y 0 `any`), `11ae2c9` (FASE T: probar sin guardar + hints), `3429a8d` y `6b54cb3` (CLN/P1).
+- Últimos bloques: `78b16d2` (CLN/P1: `AiMapperModal` 3 `any` → 0 y payload de IA validado), `436dc9b` (CLN/P1: `InflectionModal` 6 `any` → 0), `fb83923` (CLN/P1: `GrammarPragmaticPanel` 9 `any` → 0), `eeda187` (CLN/P1: bridge de Tauri sin `any`), `d6e653d` (Dropdown cierra al elegir opción, teclado y 0 `any`), `11ae2c9` (FASE T: probar sin guardar + hints), `3429a8d` y `6b54cb3` (CLN/P1).
 - CI fijada a Node 24.15.0 (`d1a8e8e`): verificado en local contra el fallo previo de Node 20 (`undici@8.12.3` en 3 suites jsdom); typecheck/lint/build y vitest 865/865 en verde.
 - Gauntlet v3.14: fases EX/CMP/NAV/FX/MY/FLU cerradas y publicadas; pendientes D (demo del
-  usuario) y R (reporte final). Push al día: 0 commits locales sin publicar.
+  usuario) y R (reporte final). Push al día: 7 commits locales sin publicar (sin push automático; última CI verificada `45816750895` success en `0d6f443`).
 - `tauri:build` funcionando (Vite + Tauri 2.11.1 alineados)
 - Git inicializado y con commits; último commit de código `a3c3efc` (pathUtils 9 `any` → 0 + 6 tests); antes `e0ac5ec` (runtimeValidation 1 `any` → 0), `7446e54` (EntryEditorForm 0 `any` + test de contrato); antes `a3230ad` (export MD agrupado por categoría, v3.14 D2, ya en `origin/master`), `ab925ad` (errores de IA acotados en Ollama: cuerpo truncado a 2000 caracteres y timeout en `testConnection`, criterio X1 de v3.9 extendido al adaptador Ollama); antes `9719ff8` de `audioService` y `aiProviderRegistry` (0 `any` reales en `services/`), `82da775` de `prompts`, `eecee83` de `geminiService`, `8fb648f` de `ftsSearch`, `5ec1da7` de `jsonWorker`, `0b380e9` de `sessionCache`, `f2021da` de `normalize` y `b2ecfca` de `sqlStorage` + transacciones SQLite
   explícitas, P1 God Component); todas publicadas en `origin/master`, sin commits locales sin
@@ -253,7 +253,9 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
-**[ ] CLN — `SyntaxFlowline.tsx` (P1, siguiente frente tras `436dc9b`).** 5 `any` pendientes en el componente (el modelo puro ya fue extraído); `normalize.ts` (16) queda como frontera de validación Zod que requiere criterio aparte. FASE D (demo del usuario) y FASE R siguen pendientes; 4 commits locales sin push (`eeda187`, `720a333`, `fb83923`, `436dc9b`).
+**[x] CLN — `AiMapperModal` sin `any` (P1, 2026-11-26, commit `78b16d2`).** 3 `any` → 0: dos `catch` con `unknown` + `getErrorMessage` y payload de IA como `unknown`. Nuevo `src/utils/aiMapperModel.ts` valida nodos/conexiones en la frontera, normaliza geometría no finita, catálogos e ids ausentes, y conserva campos opcionales; 4 tests. Typecheck 0, lint OK, build OK, vitest 922/922 (115 archivos), audit:orphans 13.
+
+**[ ] CLN — `GrammarStrategiesPanel.tsx` (P1, siguiente frente tras `78b16d2`).** 1 `as any` en el `<select>` de posición; después `NeographyView.tsx` (2) y `GenerativeProfileEditor.tsx` (2). `SyntaxFlowline.tsx` se revisó: tiene 0 anotaciones `any` (solo una variable local llamada `any`); el conteo previo era un falso positivo. `normalize.ts` (16) queda como frontera Zod aparte. FASE D (demo del usuario) y FASE R siguen pendientes; 7 commits locales sin push.
 
 **[x] CLN — `InflectionModal` sin `any` (P1, 2026-11-26, commit `436dc9b`).** 6 `any` → 0 con tipos derivados de `InflectionRule` para el draft y parsers acotados para los `<select>`. Typecheck 0, lint OK, build OK, vitest 918/918 (114 archivos).
 
