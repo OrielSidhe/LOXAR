@@ -11,11 +11,11 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 `SESSION_CACHE.json`.
 
 ## Estado actual
-- Repo limpio salvo `src/components/ModalManager.tsx` (cron paralelo); build/typecheck/lint verdes; vitest 924/924 (116 archivos) y `npm run test:gui`
-  (6 specs / 8 tests): 8/8 en 2.0 min con 1 worker (en paralelo sigue
+- Repo limpio; build/typecheck/lint verdes; vitest 927/927 (117 archivos) y `npm run test:gui`
+  (6 specs / 8 tests): 8/8 en 2.4 min con 1 worker (en paralelo sigue
   sensible a la contencion del chunk lazy del importador)
 - Gauntlet v3.13: FASE U, E, M, G y T cerradas; push `86f3e42..d6e653d` verificado, CI `45808270226` success (attempt 1, head `d6e653d`). FASE D (demo del usuario) y R final pendientes.
-- Últimos bloques: `4677224` (CLN/P1 10:00: `GrammarStrategiesPanel` 1 `as any` → 0 con `AffixPosition`/`parseAffixPosition` y 2 tests; typecheck 0, lint OK, build OK, vitest 924/924), `78b16d2` (CLN/P1: `AiMapperModal` 3 `any` → 0 y payload de IA validado), `436dc9b` (CLN/P1: `InflectionModal` 6 `any` → 0), `fb83923` (CLN/P1: `GrammarPragmaticPanel` 9 `any` → 0), `eeda187` (CLN/P1: bridge de Tauri sin `any`), `d6e653d` (Dropdown cierra al elegir opción, teclado y 0 `any`), `11ae2c9` (FASE T: probar sin guardar + hints), `3429a8d` y `6b54cb3` (CLN/P1).
+- Últimos bloques: `6829d4e` (CLN/P1 10:00: `ModalManager` 4 `any` → 0 en props puente con `LexiconCompletionStats`, `ReturnType<typeof generateLanguageSample>` y `ComponentProps<>` de los modales de importación; test de cableado 3; vitest 927/927), `4677224` (CLN/P1 10:00: `GrammarStrategiesPanel` 1 `as any` → 0 con `AffixPosition`/`parseAffixPosition` y 2 tests; typecheck 0, lint OK, build OK, vitest 924/924), `78b16d2` (CLN/P1: `AiMapperModal` 3 `any` → 0 y payload de IA validado), `436dc9b` (CLN/P1: `InflectionModal` 6 `any` → 0), `fb83923` (CLN/P1: `GrammarPragmaticPanel` 9 `any` → 0), `eeda187` (CLN/P1: bridge de Tauri sin `any`), `d6e653d` (Dropdown cierra al elegir opción, teclado y 0 `any`), `11ae2c9` (FASE T: probar sin guardar + hints), `3429a8d` y `6b54cb3` (CLN/P1).
 - CI fijada a Node 24.15.0 (`d1a8e8e`): verificado en local contra el fallo previo de Node 20 (`undici@8.12.3` en 3 suites jsdom); typecheck/lint/build y vitest 865/865 en verde.
 - Gauntlet v3.14: fases EX/CMP/NAV/FX/MY/FLU cerradas y publicadas; pendientes D (demo del
   usuario) y R (reporte final). Push al día: 7 commits locales sin publicar (sin push automático; última CI verificada `45816750895` success en `0d6f443`).

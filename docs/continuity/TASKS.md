@@ -5020,3 +5020,31 @@ la regla del skill; no hay número de run para este commit.
 depende de esa demo: siguen pendientes, no se marcan como cerradas. Sin cambio de modelo:
 `tencent/hy4-flash:free` responde y no hay señal de cuota.
 
+
+## [2026-11-26] Checkpoint: CLN — ModalManager sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar. El cron paralelo commiteó `4677224`
+(`GrammarStrategiesPanel` 1 `as any` → 0) y su checkpoint `5ff955e` durante esta corrida;
+no se tocó ese trabajo. Se verificó typecheck sobre el árbol combinado antes de editar.
+
+**Bloque avanzado:** `ModalManager.tsx` pasa de 4 `any` a 0 en su contrato de props:
+`completionStats` usa `LexiconCompletionStats` (fuente canónica),
+`onGenerateLanguageSample` infiere el retorno de `generateLanguageSample` con
+`ReturnType<>`, y `setImportMapping`/`resanitizeAndContinue` derivan de las props reales
+de `ImportMappingModal`/`ImportSanitizationModal` vía `ComponentProps<>`. Sin cambios de
+comportamiento: los tipos son los mismos que ya consumían los hijos.
+
+**Cambio:** commit `6829d4e` (`auto: ModalManager sin any en props puente y test de
+cableado`), 2 archivos. Test nuevo `ModalManager.test.tsx` (3): stats al asistente,
+mapeo de columnas al hook y revalidación del archivo.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK ·
+build OK (9.76 s) · vitest 927/927 (117 archivos, 30.41 s) · `npm run test:gui -- --workers=1` 8/8 (2.4 min) · `audit:orphans` 13 (baseline).
+Sin push: `git rev-list --count origin/master..master` = 14, queda para autorización según
+la regla del skill; último CI verificado `45818130442` success. Sin cambio de modelo:
+`tencent/hy4-flash:free` responde y no hay señal de cuota.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R (reporte final)
+depende de esa demo: siguen pendientes, no se marcan como cerradas.
+**Próximo frente CLN/P1:** `types.ts` (4 `any`: `extraData` ×2 y F4 del widget),
+`importStore.ts`/`RuleEditor.tsx`/`NeographyEditor.tsx` (3 cada uno).
