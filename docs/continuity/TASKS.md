@@ -3,6 +3,35 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 15:05] Checkpoint: CLN — `ToolsDashboard` sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar en `39859ba` (typecheck 0, CI sin
+`in_progress`). Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `src/components/ToolsDashboard.tsx` pasa de 1 `any` a 0: nuevo
+`ToolCardProps` (`icon: ReactNode`, `title`/`description`/`tooltip`/`accentColor` como
+`string` opcionales según corresponda, `onClick: () => void`, `disabled: boolean`). Sin
+cambios de comportamiento: las 11 tarjetas y sus 11 call sites estaban ya tipados en los
+handlers. Test nuevo `toolsDashboard.test.tsx` (3): render de las 11 tarjetas con tooltips,
+entrega del nombre del léxico y del handler correcto, propagación de `disabled`.
+
+**Cambio:** commit `707a16a` (`auto: ToolsDashboard sin any y test de contrato de tarjetas`),
+2 archivos, 122 inserciones / 2 borrados. Staging explícito de esos 2 archivos.
+
+**Verificación real:** test puntual 3/3 · typecheck 0 · `check:esc` OK · build OK (13.28 s)
+· suite completa 962/963 **con 1 fallo ajeno**: `grammarImporterModel.test.ts` (confidence
+fallback) pertenece al WIP de un cron paralelo que editó `GrammarImporterModal.tsx` y añadió
+`src/utils/grammarImporterModel.ts` + su test mientras corría esta sesión. Ese work ajeno NO
+fue stageado ni commiteado por este agente; queda en el árbol de trabajo para su dueño.
+Sin push (queda para autorización del dueño).
+
+**Próximo frente CLN/P1 verificado por grep:** `CompletionDashboard.tsx` (1 `any`),
+`GrammarImporterModal.tsx`/`GraphCanvas.tsx`/`ImportMappingModal.tsx`/`LexiconAuditPanel.tsx`
+(`as any`). `SyntaxFlowline.tsx` es falso positivo (variable local `any`). FASE D (demo del
+usuario) y FASE R siguen pendientes.
+
+---
+
 ## [2026-11-26 14:10] Checkpoint: CLN — GrammarTabModals sin `any` (P1)
 
 **Rama:** `master`, árbol limpio al arrancar en `c3412f9` (checkpoint paralelo de
