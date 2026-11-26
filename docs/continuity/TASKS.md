@@ -3,6 +3,27 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 11:05] Checkpoint: CLN — `types.ts` sin `any` y contrato del bridge tipado
+
+**Rama:** `master`. **Commit local:** `6a07c64` (`auto: extraData y bridge del widget sin any en types.ts`), sin push. Arranqué con árbol limpio en `2c1df4c`; un cron paralelo commiteó `fb60929` (NeographyView) y su checkpoint durante esta corrida: no se tocó ese trabajo y la verificación se corrió sobre el árbol combinado.
+
+**Bloque avanzado:** los 4 `any` de `src/types.ts` → 0. Nuevo `LexiconExtraData = Record<string, unknown>` para `LexiconEntry.extraData` y `LexiconFormSubmitData.extraData`; en `LoxarBridge`, `addWordToLexicon.extraData` usa el mismo alias y `searchLexiconDirect` devuelve `Promise<LexiconEntry[]>`. Los dos consumidores que leían arreglos desde metadata no estructurada (`ftsSearch.ts` → `notes`, `interlinearGlossService.ts` → `affixes`) pasan por el guard compartido `src/utils/extraData.ts` (`getExtraStringArray`), que valida la forma en la frontera en lugar de confiar en un `as string[]`. Test nuevo `extraData.test.ts` (4). Diff: 49+/6- en 5 archivos; sin cambios de comportamiento sobre datos válidos.
+
+**Verificación real:** typecheck 0 · lint (`check:esc`) OK · build OK (10.39 s) · vitest 935/935 (119 archivos, 38.54 s) sobre el árbol combinado · `audit:orphans` 13 (baseline). Sin push: `git rev-list --count origin/master..master` = 17 (15 al arrancar + 2 commits de esta corrida), queda para autorización del dueño. Sin señal de cuota: `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo: siguen pendientes. **Siguiente frente CLN/P1:** `GenerativeProfileEditor.tsx` (2 `any`), `importStore.ts`/`RuleEditor.tsx`/`NeographyEditor.tsx` (3 cada uno); `normalize.ts` (16 `z.any()`) es frontera Zod aparte.
+
+---
+## [2026-11-26 11:00] Checkpoint: CLN — `NeographyView` sin `any` y migración de glifos heredados tipada
+
+**Rama:** `master`. **Commit local:** `fb60929` (`auto: NeographyView sin any y migracion de glifos heredados tipada`), sin push. **Concurrencia:** otro cron dejó `src/types.ts`, `src/services/ftsSearch.ts`, `src/services/interlinearGlossService.ts`, `src/utils/extraData.ts` y su test modificados en el árbol de trabajo; NO se tocaron ni se incluyeron en este commit. Al arrancar: árbol limpio, CI sin `in_progress`, typecheck 0. A mitad de la ejecución el typecheck mostró un error transitorio en `ftsSearch.ts` causado por el cambio a medias de `types.ts` del cron paralelo; se revalidó tras su corrección sin intervenir esos archivos.
+
+**Cambio:** `src/components/neography/NeographyView.tsx` pasa de 2 `any` a 0: el `.map((g: any) => ...)` de migración de perfiles antiguos sale al módulo puro `src/components/neography/neographyMigration.ts` (`LegacyGlyph` con `svgPath` heredado, `migrateLegacyGlyph` que conserva campos y degrada paths ausentes a `''` y `width` a 250), y el `catch (e: any)` usa `unknown` + `getErrorMessage`. Test nuevo `neographyMigration.test.ts` (4). Diff: 94+/9- en 3 archivos.
+
+**Verificación real:** typecheck 0 · lint (`check:esc`) OK · build OK (15.96 s) · vitest 935/935 (119 archivos, 54.79 s) sobre el árbol combinado · audit:orphans 13 (baseline) · grep de `any` en 0 en los archivos tocados. Sin señal de cuota: `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Pendiente:** push + CI de los commits locales (requiere autorización del dueño), FASE D (demo del usuario) y FASE R. Siguiente frente CLN/P1 verificado por grep: `GenerativeProfileEditor.tsx` (2 `any`: `catch` y `select`); `normalize.ts` (16 `z.any()`) es frontera Zod aparte.
+
 ---
 ## [2026-11-26 10:00] Checkpoint: CLN — posición de afijo tipada en `GrammarStrategiesPanel`
 
