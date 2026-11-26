@@ -255,7 +255,9 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ## Próxima tarea activa
 **[x] CLN — `AiMapperModal` sin `any` (P1, 2026-11-26, commit `78b16d2`).** 3 `any` → 0: dos `catch` con `unknown` + `getErrorMessage` y payload de IA como `unknown`. Nuevo `src/utils/aiMapperModel.ts` valida nodos/conexiones en la frontera, normaliza geometría no finita, catálogos e ids ausentes, y conserva campos opcionales; 4 tests. Typecheck 0, lint OK, build OK, vitest 922/922 (115 archivos), audit:orphans 13.
 
-**[ ] CLN — `GrammarStrategiesPanel.tsx` (P1, siguiente frente tras `78b16d2`).** 1 `as any` en el `<select>` de posición; después `NeographyView.tsx` (2) y `GenerativeProfileEditor.tsx` (2). `SyntaxFlowline.tsx` se revisó: tiene 0 anotaciones `any` (solo una variable local llamada `any`); el conteo previo era un falso positivo. `normalize.ts` (16) queda como frontera Zod aparte. FASE D (demo del usuario) y FASE R siguen pendientes; 7 commits locales sin push.
+**[x] CLN — bridge del `widget` sin `any` (P1, 2026-11-26, commit `1ec1ab9`).** 4 `any` → 0 en `src/widget.tsx`: `WidgetLexiconData`/`WidgetInflectionRequest`, unión `WidgetOutgoingChannel`, `on<K>` con `WidgetIncomingPayloadMap` y `listen<K>` tipado; `LexiconData` reutiliza la forma canónica. Typecheck 0, lint OK, build OK, vitest 922/922 (115 archivos).
+
+**[ ] CLN — `GrammarStrategiesPanel.tsx` (P1, siguiente frente tras `1ec1ab9`).** 1 `as any` en el `<select>` de posición; después `NeographyView.tsx` (2) y `GenerativeProfileEditor.tsx` (2). `SyntaxFlowline.tsx` y `widget.tsx` ya están en 0 `any`; `normalize.ts` (16) queda como frontera Zod aparte. FASE D (demo del usuario) y FASE R siguen pendientes; 10 commits locales sin push.
 
 **[x] CLN — `InflectionModal` sin `any` (P1, 2026-11-26, commit `436dc9b`).** 6 `any` → 0 con tipos derivados de `InflectionRule` para el draft y parsers acotados para los `<select>`. Typecheck 0, lint OK, build OK, vitest 918/918 (114 archivos).
 
