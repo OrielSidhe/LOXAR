@@ -5218,3 +5218,17 @@ depende de esa demo: siguen pendientes. Sin cambio de modelo: `tencent/hy4-flash
 
 **Próximo frente CLN/P1:** `GraphCanvas.tsx` (2 `any`), `services/normalize.ts` (2), `importStore.ts` y los `as any` de `ImportMappingModal`/`LexiconAuditPanel`.
 
+
+## [2026-11-26 16:00] Checkpoint: CLN — GraphCanvas sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar en `d33ce24`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `GraphCanvas.tsx` pasa de 2 `any` a 0 en `DeletableEdge`. El nuevo guard `isDeletableEdgeData` y el tipo `DeletableEdgeData` viven en `src/utils/graphCanvasModel.ts`: `data` entra como `unknown`, se valida la forma (`color?: string`, `static?: boolean`) y solo entonces se leen `color`/`static`. Sin cambios de comportamiento: el trazo y la exclusión de edges estructurales se conservan. Tests nuevos `graphCanvasEdgeData.test.ts` (4).
+
+**Cambio:** commit `b1e0908` (`auto: GraphCanvas sin any en datos de edges y guard de contrato`), 3 archivos, 63 inserciones / 2 borrados. Un cron paralelo cerró `360ab8e` (CompletionDashboard sin `any` y test de contrato) durante esta corrida: no se tocó su trabajo y la suite final se verificó sobre el árbol combinado.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (18.07 s) · vitest 969/969 (127 archivos, sobre el árbol combinado con `360ab8e` del cron paralelo) · tests de grafo 19/19 · `git diff --stat` mínimo · 0 `any` en los archivos tocados. Sin push por diseño del skill.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo: siguen pendientes, no se marcan como cerradas.
+
+**Próximo frente CLN/P1:** `services/normalize.ts` (2 casts justificados en `.default()`, no retirar), `importStore.ts` y los `as any` de `ImportMappingModal`/`LexiconAuditPanel`.
