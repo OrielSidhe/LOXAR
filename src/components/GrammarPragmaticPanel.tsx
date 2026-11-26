@@ -15,11 +15,20 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import type { GrammarManifest, LexiconEntry } from '../types';
+import type {
+  GrammarManifest,
+  LexiconEntry,
+  SyntaxConnection,
+  SyntaxNode,
+} from '../types';
 import type {
   PragmaticClauseTypeId,
   PragmaticBlockId,
   PragmaticSlotState,
+  PragmaticClauseType,
+  PragmaticBlock,
+  PragmaticBlockRef,
+  GrammaticalFunction,
   TypologyProfile,
 } from '../services/grammar/pragmaticTypes';
 import { PRAGMATIC_BLOCKS } from '../services/grammar/pragmaticTypes';
@@ -35,6 +44,7 @@ import {
   deleteClauseType,
 } from '../services/grammarDb';
 import { buildClauseAST, toClauseAST } from '../services/grammar/ast-builder';
+import type { BuildLexeme, BuildParticipant } from '../services/grammar/ast-builder';
 import type { EditableClauseAST } from '../services/grammar/engineTypes';
 import { realizeClause } from '../services/grammar/syntax';
 import { displayOf, resolveLexicalCategory, isSubcategory } from '../data/taxonomy';
@@ -108,33 +118,37 @@ const GrammarPragmaticPanel: React.FC<GrammarPragmaticPanelProps> = ({
     (engine.activeClauseType as PragmaticClauseTypeId) ?? null,
   );
   const [slots, setSlots] = useState<PragmaticSlotState[]>(engine.slots);
-  const [clauseTypes, setClauseTypes] = useState<Record<string, any>>({});
-  const [functions, setFunctions] = useState<Record<string, any>>({});
+  const [clauseTypes, setClauseTypes] = useState<Record<string, PragmaticClauseType>>({});
+  const [functions, setFunctions] = useState<Record<string, GrammaticalFunction>>({});
   const [templates, setTemplates] = useState<string[]>([]);
   // Resultado de "Realizar" — sentence + gloss + tree, todos sincronizados
   const [realizedResult, setRealizedResult] = useState<{
     sentence: string;
     gloss: string;
-    canvasNodes: any[];
-    canvasConnections: any[];
+    canvasNodes: SyntaxNode[];
+    canvasConnections: SyntaxConnection[];
   } | null>(null);
   const [customClauseName, setCustomClauseName] = useState('');
   // Blocks loaded from DB (block_slot_fillers); initial state from PRAGMATIC_BLOCKS constant
-  const initialBlocks: Record<string, any> = {};
+  const initialBlocks = {} as Record<PragmaticBlockId, PragmaticBlock>;
   for (const [id, blk] of Object.entries(PRAGMATIC_BLOCKS)) {
-    initialBlocks[id] = { ...blk, id, allowedFunctions: blk.allowedFunctions };
+    initialBlocks[id as PragmaticBlockId] = {
+      ...blk,
+      id: id as PragmaticBlockId,
+      allowedFunctions: blk.allowedFunctions,
+    };
   }
-  const [blocks, setBlocks] = useState<Record<string, any>>(initialBlocks);
+  const [blocks, setBlocks] = useState<Record<PragmaticBlockId, PragmaticBlock>>(initialBlocks);
 
   // Cargar datos del catálogo (incluye block_slot_fillers desde DB)
   React.useEffect(() => {
     getPragmaticClauseTypes().then((cts) => {
-      const map: Record<string, any> = {};
+      const map: Record<string, PragmaticClauseType> = {};
       cts.forEach((ct) => { map[ct.id] = ct; });
       setClauseTypes(map);
     });
     getGrammaticalFunctions().then((fns) => {
-      const map: Record<string, any> = {};
+      const map: Record<string, GrammaticalFunction> = {};
       fns.forEach((fn) => { map[fn.id] = fn; });
       setFunctions(map);
     });
@@ -167,7 +181,11 @@ const GrammarPragmaticPanel: React.FC<GrammarPragmaticPanelProps> = ({
   }, [engine.typologyLabel, clauseTypeId]);
 
   // Actualizar un slot
-  const updateSlot = (blockId: PragmaticBlockId, field: keyof PragmaticSlotState, value: any) => {
+  const updateSlot = <K extends keyof PragmaticSlotState>(
+    blockId: PragmaticBlockId,
+    field: K,
+    value: PragmaticSlotState[K],
+  ) => {
     const newSlots = slots.map((s) =>
       s.blockId === blockId ? { ...s, [field]: value } : s,
     );
@@ -182,7 +200,9 @@ const GrammarPragmaticPanel: React.FC<GrammarPragmaticPanelProps> = ({
     if (!clauseTypeId) return Object.keys(PRAGMATIC_BLOCKS) as PragmaticBlockId[];
     const ct = clauseTypes[clauseTypeId];
     if (ct?.blocks && Array.isArray(ct.blocks)) {
-      return [...ct.blocks].sort((a: any, b: any) => a.order - b.order).map((b: any) => b.blockId) as PragmaticBlockId[];
+      return [...ct.blocks]
+        .sort((a: PragmaticBlockRef, b: PragmaticBlockRef) => a.order - b.order)
+        .map((b: PragmaticBlockRef) => b.blockId);
     }
     return Object.keys(PRAGMATIC_BLOCKS) as PragmaticBlockId[];
   }, [clauseTypeId, clauseTypes]);
@@ -207,34 +227,26 @@ const GrammarPragmaticPanel: React.FC<GrammarPragmaticPanelProps> = ({
 
   // ── "Realizar": map slots → ClauseAST → realizeClause ──────────
   const handleRealizar = () => {
-    const participants: { role: string; lexeme: any; features: Record<string, string> }[] = [];
+    const participants: BuildParticipant[] = [];
     for (const bid of moduleOrder) {
       const slot = slots.find((s) => s.blockId === bid);
       if (!slot) continue;
-      let lexeme: any = null;
+      let lexeme: BuildLexeme | null = null;
       let features: Record<string, string> = {};
       if (slot.lexemeId) {
         const entry = lexicon.find((e) => e.ID === slot.lexemeId);
         if (entry) {
           lexeme = {
-            ID: entry.ID,
             Raíz: entry.Léxema?.[0] || entry.Raíz,
-            Léxema: entry.Léxema || [entry.Raíz],
             Categoría: entry.Categoría,
-            Significado: entry.Significado || [],
-            extraData: entry.extraData || {},
           };
           features = slot.features;
         }
       } else if (slot.customText) {
         const catKey = BLOCK_ROLE_MAP[bid] === 'verb' ? 'verbo' : 'sustantivo';
         lexeme = {
-          ID: `custom_${bid}`,
           Raíz: slot.customText,
-          Léxema: [slot.customText],
           Categoría: catKey,
-          Significado: [slot.customText],
-          extraData: {},
         };
       }
       if (lexeme) {
@@ -302,17 +314,18 @@ const GrammarPragmaticPanel: React.FC<GrammarPragmaticPanelProps> = ({
   const handleSaveCustomClauseType = async () => {
     if (!customClauseName.trim()) return;
     const id = `custom_${customClauseName.toLowerCase().replace(/\s+/g, '_')}`;
-    const ct = {
-      id,
+    const ct: PragmaticClauseType = {
+      // Custom ids are arbitrary strings persisted by grammarDb (guard validates shape only).
+      id: id as PragmaticClauseTypeId,
       label: customClauseName,
       description: `Oración personalizada: ${customClauseName}`,
       blocks: moduleOrder.map((bid, i) => ({ blockId: bid, order: i + 1 })),
       templates: { flexive: [], agglutinative: [], isolating: [] },
     };
-    await saveClauseType(ct as any);
+    await saveClauseType(ct);
     // Reload clause types
     const cts = await getPragmaticClauseTypes();
-    const map: Record<string, any> = {};
+    const map: Record<string, PragmaticClauseType> = {};
     cts.forEach((c) => { map[c.id] = c; });
     setClauseTypes(map);
     setCustomClauseName('');
@@ -330,7 +343,7 @@ const GrammarPragmaticPanel: React.FC<GrammarPragmaticPanelProps> = ({
     if (!confirm(`¿Eliminar tipo "${resolveClauseLabel(id)}"?`)) return;
     await deleteClauseType(id);
     const cts = await getPragmaticClauseTypes();
-    const map: Record<string, any> = {};
+    const map: Record<string, PragmaticClauseType> = {};
     cts.forEach((c) => { map[c.id] = c; });
     setClauseTypes(map);
     if (clauseTypeId === id) setClauseTypeId(null);
@@ -629,7 +642,7 @@ const GrammarPragmaticPanel: React.FC<GrammarPragmaticPanelProps> = ({
               {realizedResult.canvasNodes.length === 0 ? (
                 <span className="text-text-secondary">Vacío</span>
               ) : (
-                realizedResult.canvasNodes.map((node: any) => (
+                realizedResult.canvasNodes.map((node: SyntaxNode) => (
                   <div key={node.id} className="flex items-center gap-2 text-sm">
                     <span className="text-xs font-mono text-text-secondary w-16">{node.id}</span>
                     <span
@@ -638,10 +651,10 @@ const GrammarPragmaticPanel: React.FC<GrammarPragmaticPanelProps> = ({
                     >
                       {node.label ?? node.literalForm ?? '?'}
                     </span>
-                    <span className="text-xs text-text-secondary">({node.category ?? node.lexiconCategory ?? '?'})</span>
+                    <span className="text-xs text-text-secondary">({node.lexiconCategory ?? '?'})</span>
                     {node.children && node.children.length > 0 && (
                       <span className="text-xs text-text-secondary">
-                        ↳ {node.children.map((c: any) => c.label ?? c.literalForm ?? c.id).join(', ')}
+                        ↳ {node.children.map((c: SyntaxNode) => c.label ?? c.literalForm ?? c.id).join(', ')}
                       </span>
                     )}
                   </div>
