@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import DnaIcon from './icons/DnaIcon';
 import PenToolIcon from './icons/PenToolIcon';
 
@@ -33,7 +33,17 @@ interface ToolsDashboardProps {
     onStartTour: () => void;
 }
 
-const ToolCard = ({ icon, title, description, onClick, disabled, accentColor = 'text-accent', tooltip }: any) => (
+interface ToolCardProps {
+    icon: ReactNode;
+    title: string;
+    description: string;
+    onClick: () => void;
+    disabled: boolean;
+    accentColor?: string;
+    tooltip?: string;
+}
+
+const ToolCard = ({ icon, title, description, onClick, disabled, accentColor = 'text-accent', tooltip }: ToolCardProps) => (
     <Tooltip text={tooltip || description}>
         <button
             onClick={onClick}
