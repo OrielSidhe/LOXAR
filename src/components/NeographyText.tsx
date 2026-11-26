@@ -12,6 +12,11 @@
  */
 import React, { useMemo } from 'react';
 import type { NeographyProfile } from '../types';
+import {
+  applyLigatures,
+  mapToGlyphIds,
+  resolveTextLayout,
+} from '../utils/neographyTextModel';
 
 export interface NeographyTextProps {
   profile: NeographyProfile;
@@ -25,33 +30,12 @@ const fallbackProfile: NeographyProfile = {
   ligatures: {},
 };
 
-const applyLigatures = (raw: string, ligatures: Record<string, string>): string => {
-  const entries = Object.entries(ligatures)
-    .filter(([k]) => k.trim().length > 0)
-    .sort((a, b) => b[0].length - a[0].length);
-
-  if (!entries.length) return raw;
-  let out = raw;
-  for (const [key, glyphId] of entries) {
-    out = out.split(key).join(glyphId);
-  }
-  return out;
-};
-
-const mapToGlyphIds = (text: string, characterMap: Record<string, string>): string => {
-  const ordered = Object.keys(characterMap).sort((a, b) => b.length - a.length);
-  let out = text;
-  for (const key of ordered) {
-    if (!key) continue;
-    out = out.split(key).join(characterMap[key]);
-  }
-  return out;
-};
+export { applyLigatures, mapToGlyphIds, resolveTextLayout } from '../utils/neographyTextModel';
 
 const NeographyText: React.FC<NeographyTextProps> = ({ profile = fallbackProfile, text, className }) => {
   const mapped = useMemo(() => applyLigatures(text, profile.ligatures || {}), [text, profile.ligatures]);
   const glyphIds = useMemo(() => mapToGlyphIds(mapped, profile.characterMap || {}), [mapped, profile.characterMap]);
-  const writingDirection = profile.writingDirection || 'ltr';
+  const layout = useMemo(() => resolveTextLayout(profile.writingDirection), [profile.writingDirection]);
 
   const chars = useMemo(() => {
     const parts = glyphIds.split('');
@@ -65,7 +49,7 @@ const NeographyText: React.FC<NeographyTextProps> = ({ profile = fallbackProfile
   return (
     <span
       className={className}
-      style={{ direction: writingDirection as any, unicodeBidi: 'plaintext' }}
+      style={layout}
     >
       {chars.length ? chars : <span className="opacity-40">{text}</span>}
     </span>
