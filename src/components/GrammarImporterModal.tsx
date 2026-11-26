@@ -25,12 +25,12 @@ import type { InductProgress, InductResult } from '../services/grammar/inductFro
 import type { InductJob, StoredChunk } from '../stores/importStore';
 import { useImportStore, getJobSignal } from '../stores/importStore';
 import { validatePostImport } from '../services/grammar/postImportValidator';
-import { convertToLegacy } from '../services/grammarParser';
 import { validateLlmManifest } from '../services/grammar/llmSchema';
 import { parseGrammarFile } from '../services/grammar/fileParser';
 import ImportReport from './ImportReport';
 import type { DeclarativeManifest } from '../services/grammar/declarativeFormat';
 import type { ImportValidationReport } from '../services/grammar/declarativeFormat';
+import { buildFlexibleGrammar } from '../utils/grammarImporterModel';
 
 const FileIcon = ({ className = '' }: { className?: string }) => <span className={`inline-flex h-4 w-4 items-center justify-center text-xs leading-none ${className}`}>T</span>;
 const CodeIcon = ({ className = '' }: { className?: string }) => <MiniIcon className={className}>{'{}'}</MiniIcon>;
@@ -173,102 +173,6 @@ const GrammarImporterModal = ({ onSaveFlexibleGrammar, onClose, showNotification
             };
         };
     }, []);
-
-    // ── Build FlexibleGrammar from InductResult ───────────────────────
-    function buildFlexibleGrammar(
-        result: InductResult,
-        text: string,
-        fileName?: string,
-    ): FlexibleGrammar {
-        const fullGrammar: FlexibleGrammar = {
-            ...convertDeclarativeToFlexible(result.manifest, result.report),
-            id: crypto.randomUUID(),
-            name: fileName || 'Gramática Importada',
-            storageMode: 'hybrid',
-            rawText: text,
-            lastModified: Date.now(),
-        };
-
-        if (result.notes && result.notes.length > 0) {
-            fullGrammar.structured = {
-                ...(fullGrammar.structured || { confidence: 0.5, uninterpretedSections: [], manifest: undefined as any }),
-                manifest: fullGrammar.structured?.manifest || result.manifest as any,
-                confidence: fullGrammar.structured?.confidence || (result.confidence / 100),
-                uninterpretedSections: [
-                    ...(fullGrammar.structured?.uninterpretedSections || []),
-                    ...(result.notes || []),
-                ],
-            } as any;
-        }
-
-        return fullGrammar;
-    }
-
-    // ── convertDeclarativeToFlexible ────────────────────────────────────
-    function convertDeclarativeToFlexible(
-        manifest: DeclarativeManifest,
-        report: ImportValidationReport,
-    ): Omit<FlexibleGrammar, 'id' | 'name' | 'storageMode' | 'rawText' | 'lastModified'> {
-        const legacy = convertToLegacy(manifest);
-
-        const inflection = manifest.strategies
-            .filter(s => s.affixRule || s.particleRule || s.toneRule || s.transformationRule)
-            .map(s => {
-                let pattern = '';
-                let replacement = '';
-                const conditions: string[] = [];
-
-                if (s.affixRule) {
-                    pattern = s.affixRule.form || '';
-                    replacement = s.affixRule.position === 'prefix'
-                        ? `{formo}-${pattern}`
-                        : `{formo}${pattern}`;
-                    conditions.push(...(s.appliesToCategories || []));
-                } else if (s.particleRule) {
-                    pattern = s.particleRule.marker || '';
-                    replacement = s.particleRule.relativePosition === 'before'
-                        ? `${pattern} {formo}`
-                        : `{formo} ${pattern}`;
-                    conditions.push(s.particleRule.relativePosition);
-                } else if (s.toneRule) {
-                    pattern = s.toneRule.pattern || '';
-                    replacement = s.toneRule.description || '';
-                    conditions.push('tone');
-                } else if (s.transformationRule) {
-                    pattern = s.transformationRule.pattern || '';
-                    replacement = s.transformationRule.replacement || '';
-                    conditions.push('mutation');
-                }
-
-                return {
-                    name: s.name || s.id,
-                    pattern,
-                    replacement,
-                    conditions: conditions.length > 0 ? conditions : undefined,
-                };
-            });
-
-        const wordOrder = [];
-        if (manifest.typology.wordOrder) {
-            wordOrder.push({
-                name: 'orden_canónico',
-                order: manifest.typology.wordOrder,
-                description: `Orden básico: ${manifest.typology.wordOrder}`,
-            });
-        }
-
-        return {
-            structured: {
-                manifest: legacy,
-                confidence: report.score / 100,
-                uninterpretedSections: report.problems.map(p => p.message),
-            },
-            computationalRules: {
-                inflection,
-                wordOrder,
-            },
-        };
-    }
 
     // ── Induction entry point (E2: delegates to store) ─────────────────
     const runInduction = useCallback(async () => {
