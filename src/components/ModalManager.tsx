@@ -1,4 +1,6 @@
-import { memo } from 'react';
+import { memo, type ComponentProps } from 'react';
+import type { LexiconCompletionStats } from '../utils/lexiconCompletion';
+import type { generateLanguageSample } from '../services/geminiService';
 import RestorBackupModalComponent from './RestoreBackupModal';
 import AiAssistantModal from './AiAssistantModal';
 import LexiconToolsModal from './LexiconToolsModal';
@@ -39,7 +41,7 @@ export interface ModalManagerProps {
     activeInflectionProfile: InflectionProfile;
     backups: string[];
     appVersion: string;
-    completionStats: any;
+    completionStats: LexiconCompletionStats;
 
     onClose: () => void;
     onCloseEditModal: () => void;
@@ -52,7 +54,7 @@ export interface ModalManagerProps {
     onManageHyphens: (op: HyphenOperation) => void;
     onUpdateGenerativeProfile: (p: GenerativeProfile) => void;
     onUpdateInflectionProfile: (p: InflectionProfile) => void;
-    onGenerateLanguageSample: (p: GenerativeProfile, s: LexiconEntry[]) => Promise<any>;
+    onGenerateLanguageSample: (p: GenerativeProfile, s: LexiconEntry[]) => ReturnType<typeof generateLanguageSample>;
     onAddWord: (entry: NewLexiconEntry) => void;
     onEditWord: (id: string, entry: LexiconEntry) => void;
     onConfirmCreateLexicon: (name: string, language: string) => void;
@@ -70,10 +72,10 @@ export interface ModalManagerProps {
 
     importHandlers: {
         cancelImport: () => void;
-        setImportMapping: (mapping: any) => void;
+        setImportMapping: ComponentProps<typeof ImportMappingModal>['onConfirm'];
         resolveConflict: (res: 'keep' | 'replace') => void;
         proceedWithValidEntries: () => void;
-        resanitizeAndContinue: (content: string) => Promise<any>;
+        resanitizeAndContinue: ComponentProps<typeof ImportSanitizationModal>['onValidate'];
         applyCharacterRepair: (repairedData: string, replacements: Map<string, string>) => Promise<void>;
     };
 
