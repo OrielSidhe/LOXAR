@@ -1,6 +1,8 @@
 import React from 'react';
 import { lazy, Suspense } from 'react';
 import GrammarWizard from './GrammarWizard';
+import type { GrammarManifest } from '../types';
+import type { FlexibleGrammar } from '../types/grammar-flexible';
 
 const GrammarImporterModal = lazy(() => import('./GrammarImporterModal'));
 
@@ -9,11 +11,11 @@ export interface GrammarTabModalsProps {
   isWizardOpen: boolean;
   conlangName?: string;
   existingNotes?: string;
-  onSaveFlexibleGrammar: (grammar: any) => void;
+  onSaveFlexibleGrammar: (grammar: FlexibleGrammar) => void;
   onCloseImporter: () => void;
   /** Notificaciones reales: antes el importador recibía un no-op y tragaba los toasts. */
   showNotification: (message: string, type: 'success' | 'error') => void;
-  onApplyWizard: (newManifest: any) => void;
+  onApplyWizard: (newManifest: GrammarManifest) => void;
   onCloseWizard: () => void;
   /** J1: abre Ajustes de IA desde el importador sin cerrarlo. */
   onOpenAiSettings?: () => void;
