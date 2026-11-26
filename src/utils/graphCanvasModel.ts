@@ -53,6 +53,20 @@ export type GraphEdge = {
   color?: string;
 };
 
+/** Datos del edge `deletable`: `static` marca aristas estructurales no eliminables. */
+export type DeletableEdgeData = {
+  color?: string;
+  static?: boolean;
+};
+
+/** Valida la forma de `data` en edges de React Flow (datos no confiables del runtime). */
+export const isDeletableEdgeData = (value: unknown): value is DeletableEdgeData => {
+  if (typeof value !== 'object' || value === null) return false;
+  const colorOk = !('color' in value) || value.color === undefined || typeof value.color === 'string';
+  const staticOk = !('static' in value) || value.static === undefined || typeof value.static === 'boolean';
+  return colorOk && staticOk;
+};
+
 /** Estado del motor pragmático (para mostrar datos reales en GrammarNode). */
 export type PragmaticEngineState = {
   typologyLabel?: string;

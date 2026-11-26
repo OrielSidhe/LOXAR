@@ -76,6 +76,7 @@ import {
   type ModuleNodeType,
   type NodeCallbacks,
   type PragmaticEngineState,
+  isDeletableEdgeData,
 } from '../utils/graphCanvasModel';
 
 // Re-export del modelo: los tests y consumidores siguen importando desde el componente.
@@ -151,8 +152,10 @@ const DeletableEdge: React.FC<EdgeProps> = ({
   });
   const { setEdges } = useReactFlow();
   const [hovered, setHovered] = React.useState(false);
-  const color = (data as any)?.color;
-  const isStatic = (data as any)?.static === true;
+  const edgeData: unknown = data;
+  const deletableData = isDeletableEdgeData(edgeData) ? edgeData : undefined;
+  const color = deletableData?.color;
+  const isStatic = deletableData?.static === true;
   const stroke = color === 'purple' ? '#a855f7' : '#00f0ff';
   const midX = (sourceX + targetX) / 2;
   const midY = (sourceY + targetY) / 2;
