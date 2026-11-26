@@ -12,10 +12,39 @@ import PlusIcon from './components/icons/PlusIcon';
 import { emit, listen } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 
+type WidgetLexiconData = {
+  entries: LexiconEntry[];
+  inflectionProfile: InflectionProfile;
+  metadata: LexiconMetadata;
+};
+
+type WidgetInflectionRequest = {
+  parentId: string;
+  formName: string;
+  word: string;
+  originalMeaning: string;
+};
+
+type WidgetOutgoingChannel =
+  | 'widget:close'
+  | 'widget:search'
+  | 'widget:request-add-word'
+  | 'widget:request-add-inflection';
+
+type WidgetIncomingChannel = 'widget:search-result' | 'widget:lexicon-data';
+
+type WidgetIncomingPayloadMap = {
+  'widget:search-result': LexiconEntry | null;
+  'widget:lexicon-data': WidgetLexiconData;
+};
+
 declare global {
   interface WidgetAPI {
-    send: (channel: string, data?: any) => void;
-    on: (channel: string, callback: (...args: any[]) => void) => () => void;
+    send: (channel: WidgetOutgoingChannel, data?: string | WidgetInflectionRequest) => void;
+    on: <K extends WidgetIncomingChannel>(
+      channel: K,
+      callback: (payload: WidgetIncomingPayloadMap[K]) => void,
+    ) => () => void;
     readClipboardText: () => Promise<string>;
     lemmatizeAndCheck: (words: string[], lexicon: LexiconEntry[]) => Promise<string[]>;
   }
@@ -28,16 +57,19 @@ declare global {
 // Polyfill Widget API natively using Tauri v2
 if (!window.widgetAPI && typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
     const tauriWidgetAPI: Partial<WidgetAPI> = {
-        send: (channel: string, data: any) => {
+        send: (channel: WidgetOutgoingChannel, data?: string | WidgetInflectionRequest) => {
             if (channel === 'widget:close') {
                 getCurrentWebviewWindow().close();
                 return;
             }
             emit(channel, data);
         },
-        on: (channel: string, callback: (...args: any[]) => void) => {
+        on: <K extends WidgetIncomingChannel>(
+            channel: K,
+            callback: (payload: WidgetIncomingPayloadMap[K]) => void,
+        ) => {
             let unlistenFn: (() => void) | undefined;
-            listen(channel, (event) => { callback(event.payload); }).then(fn => { unlistenFn = fn; });
+            listen<WidgetIncomingPayloadMap[K]>(channel, (event) => { callback(event.payload); }).then(fn => { unlistenFn = fn; });
             return () => { if (unlistenFn) unlistenFn(); };
         },
         readClipboardText: async () => {
@@ -103,7 +135,7 @@ const findParadigmById = (paradigms: InflectionParadigm[], id: string): Inflecti
 };
 
 type WidgetView = 'search' | 'inflections' | 'capture';
-type LexiconData = { entries: LexiconEntry[], inflectionProfile: InflectionProfile, metadata: LexiconMetadata };
+type LexiconData = WidgetLexiconData;
 
 const App = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -130,7 +162,7 @@ const App = () => {
     const unsubscribeResult = window.widgetAPI.on('widget:search-result', (foundEntry: LexiconEntry | null) => {
       setResult(foundEntry);
     });
-    const unsubscribeData = window.widgetAPI.on('widget:lexicon-data', (data: { entries: LexiconEntry[], inflectionProfile: InflectionProfile, metadata: LexiconMetadata }) => {
+    const unsubscribeData = window.widgetAPI.on('widget:lexicon-data', (data: WidgetLexiconData) => {
       if (data) setLexiconData(data);
     });
     return () => {
