@@ -1,8 +1,18 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import BookOpenIcon from './icons/BookOpenIcon';
 import WandIcon from './icons/WandIcon';
 import WrenchIcon from './icons/WrenchIcon';
 import BarChartIcon from './icons/BarChartIcon';
+
+export interface StatCardProps {
+    title: string;
+    value: ReactNode;
+    subtext?: string;
+    icon: ReactNode;
+    trend?: string;
+    onClick?: () => void;
+    clickable?: boolean;
+}
 
 interface DashboardProps {
     stats: {
@@ -21,7 +31,7 @@ interface DashboardProps {
     disabled?: boolean;
 }
 
-const StatCard = ({ title, value, subtext, icon, trend, onClick, clickable }: any) => (
+const StatCard = ({ title, value, subtext, icon, trend, onClick, clickable }: StatCardProps) => (
     <div
         onClick={onClick}
         className={`bg-surface-dark border border-border-dark p-6 rounded-2xl shadow-lg relative overflow-hidden group hover:border-primary/30 transition-all ${clickable ? 'cursor-pointer hover:bg-surface-light/5' : ''}`}
