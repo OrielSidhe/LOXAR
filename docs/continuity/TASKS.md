@@ -4,6 +4,18 @@
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
 ---
+## [2026-11-26 08:10] Checkpoint: CLN — tipado estricto de `InflectionModal` sin `any`
+
+**Rama:** `master`. **Commit local:** `436dc9b` (`auto: tipado estricto de InflectionModal sin any`), sin push. **Concurrencia:** otro cron cerró en paralelo `fb83923` (GrammarPragmaticPanel) y `9ce96c4` (checkpoint); este turno no tocó esos archivos y verificó el árbol combinado.
+
+**Cambio:** `src/components/InflectionModal.tsx` pasa de 6 `any` a 0: tipos derivados de `InflectionRule` (`ConditionalRuleFields`, `NewRuleData`) para el draft del formulario y parsers acotados (`parseConditionType` / `parseActionType` / `parseRuleType`) que convierten los valores de los `<select>` al catálogo canónico con fallback, en vez de `as any`. Sin cambio de comportamiento en las rutas válidas; un valor inesperado ahora degrada al valor por defecto.
+
+**Verificación real:** typecheck 0 · lint (`check:esc`) OK · build OK (9.85 s) · vitest 918/918 (114 archivos, 29.02 s). Sin señal de cuota: `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Pendiente:** push + CI de 4 commits locales (`eeda187`, `720a333`, `fb83923`, `436dc9b`; requiere autorización del dueño), FASE D (demo del usuario) y FASE R. Siguiente frente CLN/P1: `SyntaxFlowline.tsx` (5 `any`); `normalize.ts` (16) sigue siendo frontera Zod aparte.
+
+---
+
 ## [2026-11-26 08:00] Checkpoint: CLN — tipado estricto de `GrammarPragmaticPanel` sin `any`
 
 **Rama:** `master`. **Commit local:** `fb83923` (sin push; el supervisor no hace push automático). **Estado al arrancar:** árbol limpio, CI sin `in_progress`, typecheck 0.

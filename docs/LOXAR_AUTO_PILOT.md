@@ -15,7 +15,7 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
   (6 specs / 8 tests): 8/8 en 2.0 min con 1 worker (en paralelo sigue
   sensible a la contencion del chunk lazy del importador)
 - Gauntlet v3.13: FASE U, E, M, G y T cerradas; push `86f3e42..d6e653d` verificado, CI `45808270226` success (attempt 1, head `d6e653d`). FASE D (demo del usuario) y R final pendientes.
-- Últimos bloques: `fb83923` (CLN/P1: `GrammarPragmaticPanel` 9 `any` → 0), `eeda187` (CLN/P1: bridge de Tauri sin `any`), `d6e653d` (Dropdown cierra al elegir opción, teclado y 0 `any`), `11ae2c9` (FASE T: probar sin guardar + hints), `3429a8d` y `6b54cb3` (CLN/P1).
+- Últimos bloques: `436dc9b` (CLN/P1: `InflectionModal` 6 `any` → 0), `fb83923` (CLN/P1: `GrammarPragmaticPanel` 9 `any` → 0), `eeda187` (CLN/P1: bridge de Tauri sin `any`), `d6e653d` (Dropdown cierra al elegir opción, teclado y 0 `any`), `11ae2c9` (FASE T: probar sin guardar + hints), `3429a8d` y `6b54cb3` (CLN/P1).
 - CI fijada a Node 24.15.0 (`d1a8e8e`): verificado en local contra el fallo previo de Node 20 (`undici@8.12.3` en 3 suites jsdom); typecheck/lint/build y vitest 865/865 en verde.
 - Gauntlet v3.14: fases EX/CMP/NAV/FX/MY/FLU cerradas y publicadas; pendientes D (demo del
   usuario) y R (reporte final). Push al día: 0 commits locales sin publicar.
@@ -253,7 +253,9 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
-**[ ] CLN — `InflectionModal.tsx` (P1, siguiente frente tras `fb83923`).** 6 `any` pendientes en el modal de inflexión; `normalize.ts` (16) queda como frontera de validación Zod que requiere criterio aparte. FASE D (demo del usuario) y FASE R siguen pendientes; 3 commits locales sin push (`eeda187`, `720a333`, `fb83923`).
+**[ ] CLN — `SyntaxFlowline.tsx` (P1, siguiente frente tras `436dc9b`).** 5 `any` pendientes en el componente (el modelo puro ya fue extraído); `normalize.ts` (16) queda como frontera de validación Zod que requiere criterio aparte. FASE D (demo del usuario) y FASE R siguen pendientes; 4 commits locales sin push (`eeda187`, `720a333`, `fb83923`, `436dc9b`).
+
+**[x] CLN — `InflectionModal` sin `any` (P1, 2026-11-26, commit `436dc9b`).** 6 `any` → 0 con tipos derivados de `InflectionRule` para el draft y parsers acotados para los `<select>`. Typecheck 0, lint OK, build OK, vitest 918/918 (114 archivos).
 
 **[x] CLN — `GrammarPragmaticPanel` sin `any` (P1, 2026-11-26, commit `fb83923`).** 9 `any` → 0: catálogos y bloques tipados, slots genéricos, `BuildParticipant`/`BuildLexeme` para `buildClauseAST`, nodos/conexiones del canvas tipados y `saveClauseType` sin `as any`. Typecheck 0, lint OK, build OK, vitest 918/918 (114 archivos).
 
