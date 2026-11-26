@@ -5204,3 +5204,17 @@ depende de esa demo: siguen pendientes. Sin cambio de modelo: `tencent/hy4-flash
 
 **Próximo frente CLN/P1:** `NeographyEditor.tsx` (3 `any`), `GrammarImporterModal.tsx` (3 `any`),
 `GrammarTabModals.tsx` (2), `GraphCanvas.tsx` (2), `services/normalize.ts` (2).
+## [2026-11-26 15:10] Checkpoint: CLN — GrammarImporterModal sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar en `39859ba`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `GrammarImporterModal.tsx` 3 `any` → 0. Las dos conversiones puras (declarativo → flexible y ensamblado del resultado de inducción) salieron a `src/utils/grammarImporterModel.ts`: `structured.manifest` conserva siempre el `GrammarManifest` legacy en vez de inyectar un `DeclarativeManifest` con casts, las notas se anexan sin reemplazarlo y la confianza de la inducción se usa solo cuando la del reporte es 0. Tests nuevos `grammarImporterModel.test.ts` (6).
+
+**Cambio:** commit `9a2a41a` (`auto: GrammarImporterModal sin any y modelo puro de conversion`), 3 archivos, 253 inserciones / 97 borrados. Cron paralelo cerró `707a16a` (ToolsDashboard) y `8ba4dc5` (su checkpoint) durante esta corrida: no se tocó su trabajo y la suite se verificó sobre el árbol combinado.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (13.54 s) · vitest 963/963 (125 archivos, 33.17 s) · `npm run test:gui -- --workers=1` 8/8 (2.1 min) · `audit:orphans` 13 (baseline) · 0 `any` en los archivos tocados. Sin push por diseño del skill.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo del usuario) y FASE R siguen pendientes; no se cierran sin esa demo.
+
+**Próximo frente CLN/P1:** `GraphCanvas.tsx` (2 `any`), `services/normalize.ts` (2), `importStore.ts` y los `as any` de `ImportMappingModal`/`LexiconAuditPanel`.
+
