@@ -20,6 +20,27 @@ interface InflectionModalProps {
 
 type EditingState = { type: 'group'; id: string; currentName: string; } | null;
 
+type ConditionalRuleFields = Extract<InflectionRule, { type: 'conditional' }>;
+
+/** Draft del formulario: conserva todos los campos mientras se alterna entre tipos. */
+interface NewRuleData {
+    name: string;
+    type: InflectionRule['type'];
+    template: string;
+    conditionType: ConditionalRuleFields['conditionType'];
+    conditionValue: string;
+    actionType: ConditionalRuleFields['actionType'];
+    actionValue: string;
+}
+
+/** Los `<select>` entregan `string`; se acota al catálogo canónico con fallback. */
+const parseConditionType = (value: string): ConditionalRuleFields['conditionType'] =>
+    value === 'startsWith' || value === 'contains' ? value : 'endsWith';
+const parseActionType = (value: string): ConditionalRuleFields['actionType'] =>
+    value === 'addSuffix' || value === 'addPrefix' ? value : 'replaceEnding';
+const parseRuleType = (value: string): InflectionRule['type'] =>
+    value === 'conditional' ? 'conditional' : 'simple';
+
 const PRESETS = [
     { name: 'Nasales (np->mp)', match: 'np', replace: 'mp', isRegex: false, description: 'Cambia np por mp' },
     { name: 'Debasalamiento (s->h)', match: 's', replace: 'h', isRegex: false, description: 'Cambia s por h' },
@@ -79,7 +100,7 @@ const InflectionModal = ({ profile, onSave, onClose }: InflectionModalProps) => 
     const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
     const [editingState, setEditingState] = useState<EditingState>(null);
     const [editingRule, setEditingRule] = useState<InflectionRule | null>(null);
-    const [newRuleData, setNewRuleData] = useState({ name: '', type: 'simple', template: '[RAÍZ]', conditionType: 'endsWith', conditionValue: '', actionType: 'replaceEnding', actionValue: '' });
+    const [newRuleData, setNewRuleData] = useState<NewRuleData>({ name: '', type: 'simple', template: '[RAÍZ]', conditionType: 'endsWith', conditionValue: '', actionType: 'replaceEnding', actionValue: '' });
     const [newGroupName, setNewGroupName] = useState('');
 
     // Phonology state
@@ -117,7 +138,7 @@ const InflectionModal = ({ profile, onSave, onClose }: InflectionModalProps) => 
         if (newRuleData.type === 'simple' && newRuleData.template.trim()) {
             newRule = { id: `rule_${Date.now()}`, name: newRuleData.name.trim(), type: 'simple', template: newRuleData.template.trim() };
         } else if (newRuleData.type === 'conditional' && newRuleData.conditionValue.trim()) {
-            newRule = { id: `rule_${Date.now()}`, name: newRuleData.name.trim(), type: 'conditional', conditionType: newRuleData.conditionType as any, conditionValue: newRuleData.conditionValue.trim(), actionType: newRuleData.actionType as any, actionValue: newRuleData.actionValue.trim() };
+            newRule = { id: `rule_${Date.now()}`, name: newRuleData.name.trim(), type: 'conditional', conditionType: newRuleData.conditionType, conditionValue: newRuleData.conditionValue.trim(), actionType: newRuleData.actionType, actionValue: newRuleData.actionValue.trim() };
         }
         if (newRule && selectedGroup) {
             handleUpdateGroup(selectedGroupId, { rules: [...selectedGroup.rules, newRule] });
@@ -401,11 +422,11 @@ const RuleEditor: FC<{ rule: InflectionRule; onUpdate: (u: Partial<InflectionRul
             {rule.type === 'simple' ? <SimpleRuleEditor value={rule.template} onChange={template => onUpdate({ template })} />
             : <div className="grid grid-cols-2 gap-2 text-sm">
                 <div>
-                    <select value={rule.conditionType} onChange={e => onUpdate({ conditionType: e.target.value as any })} className="w-full bg-surface border-subtle rounded py-1 px-2 mb-1"><option value="endsWith">Si termina con</option><option value="startsWith">Si empieza con</option><option value="contains">Si contiene</option></select>
+                    <select value={rule.conditionType} onChange={e => onUpdate({ conditionType: parseConditionType(e.target.value) })} className="w-full bg-surface border-subtle rounded py-1 px-2 mb-1"><option value="endsWith">Si termina con</option><option value="startsWith">Si empieza con</option><option value="contains">Si contiene</option></select>
                     <input type="text" placeholder="Valor..." value={rule.conditionValue} onChange={e => onUpdate({ conditionValue: e.target.value })} className="w-full bg-surface border-subtle rounded py-1 px-2" />
                 </div>
                 <div>
-                    <select value={rule.actionType} onChange={e => onUpdate({ actionType: e.target.value as any })} className="w-full bg-surface border-subtle rounded py-1 px-2 mb-1"><option value="replaceEnding">Reemplazar final</option><option value="addSuffix">Añadir sufijo</option><option value="addPrefix">Añadir prefijo</option></select>
+                    <select value={rule.actionType} onChange={e => onUpdate({ actionType: parseActionType(e.target.value) })} className="w-full bg-surface border-subtle rounded py-1 px-2 mb-1"><option value="replaceEnding">Reemplazar final</option><option value="addSuffix">Añadir sufijo</option><option value="addPrefix">Añadir prefijo</option></select>
                     <input type="text" placeholder="Valor..." value={rule.actionValue} onChange={e => onUpdate({ actionValue: e.target.value })} className="w-full bg-surface border-subtle rounded py-1 px-2" />
                 </div>
             </div>}
@@ -418,21 +439,21 @@ const RuleEditor: FC<{ rule: InflectionRule; onUpdate: (u: Partial<InflectionRul
 ));
 RuleEditor.displayName = 'RuleEditor';
 
-const RuleCreator: FC<{ data: any; setData: (d: any) => void; onAdd: () => void; }> = memo(({ data, setData, onAdd }) => (
+const RuleCreator: FC<{ data: NewRuleData; setData: (d: NewRuleData) => void; onAdd: () => void; }> = memo(({ data, setData, onAdd }) => (
     <div className="p-2 bg-background rounded-md">
         <h4 className="text-md font-semibold text-text-secondary mb-2">Añadir Nueva Regla</h4>
         <div className="flex items-center gap-2 mb-2">
             <input type="text" placeholder="Nombre (ej: Plural)" value={data.name} onChange={e => setData({...data, name: e.target.value})} className="flex-grow bg-surface border-subtle rounded py-1 px-2 text-sm" />
-            <select value={data.type} onChange={e => setData({...data, type: e.target.value})} className="bg-surface border-subtle rounded py-1 px-2 text-sm"><option value="simple">Simple</option><option value="conditional">Condicional</option></select>
+            <select value={data.type} onChange={e => setData({...data, type: parseRuleType(e.target.value)})} className="bg-surface border-subtle rounded py-1 px-2 text-sm"><option value="simple">Simple</option><option value="conditional">Condicional</option></select>
         </div>
         {data.type === 'simple' ? <SimpleRuleEditor value={data.template} onChange={template => setData({...data, template})} />
         : <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
-                <select value={data.conditionType} onChange={e => setData({...data, conditionType: e.target.value})} className="w-full bg-surface border-subtle rounded py-1 px-2 mb-1"><option value="endsWith">Si termina con</option><option value="startsWith">Si empieza con</option><option value="contains">Si contiene</option></select>
+                <select value={data.conditionType} onChange={e => setData({...data, conditionType: parseConditionType(e.target.value)})} className="w-full bg-surface border-subtle rounded py-1 px-2 mb-1"><option value="endsWith">Si termina con</option><option value="startsWith">Si empieza con</option><option value="contains">Si contiene</option></select>
                 <input type="text" placeholder="Valor..." value={data.conditionValue} onChange={e => setData({...data, conditionValue: e.target.value})} className="w-full bg-surface border-subtle rounded py-1 px-2" />
             </div>
             <div>
-                <select value={data.actionType} onChange={e => setData({...data, actionType: e.target.value})} className="w-full bg-surface border-subtle rounded py-1 px-2 mb-1"><option value="replaceEnding">Reemplazar final</option><option value="addSuffix">Añadir sufijo</option><option value="addPrefix">Añadir prefijo</option></select>
+                <select value={data.actionType} onChange={e => setData({...data, actionType: parseActionType(e.target.value)})} className="w-full bg-surface border-subtle rounded py-1 px-2 mb-1"><option value="replaceEnding">Reemplazar final</option><option value="addSuffix">Añadir sufijo</option><option value="addPrefix">Añadir prefijo</option></select>
                 <input type="text" placeholder="Valor..." value={data.actionValue} onChange={e => setData({...data, actionValue: e.target.value})} className="w-full bg-surface border-subtle rounded py-1 px-2" />
             </div>
         </div>}
