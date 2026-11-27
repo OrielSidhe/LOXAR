@@ -1,4 +1,5 @@
 import React from 'react';
+import { isBootstrapBannerVisible } from '../utils/bootstrapBanner';
 import ProjectBootstrapModal from './ProjectBootstrapModal';
 import ProjectBootstrapBanner from './ProjectBootstrapBanner';
 
@@ -47,7 +48,14 @@ const AppProjectBootstrapLayer: React.FC<AppProjectBootstrapLayerProps> = ({
     );
   }
 
-  if (!projectPath && bootstrapDismissed) {
+  if (
+    isBootstrapBannerVisible({
+      isAppLoaded,
+      showProjectBootstrap,
+      bootstrapDismissed,
+      projectPath,
+    })
+  ) {
     return <ProjectBootstrapBanner onChooseLocation={onChooseLocation} />;
   }
 

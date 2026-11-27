@@ -34,6 +34,7 @@ import type { TourStep } from './data/tourSteps';
 import { audioService } from './services/audioService';
 import { generateLanguageSample } from './services/geminiService';
 import { buildDashboardStats } from './utils/dashboardStats';
+import { isBootstrapBannerVisible } from './utils/bootstrapBanner';
 import type { EntryEditorInitialData } from './utils/entryEditorModel';
 import type { LoxarCanvasState } from './services/projectFile';
 
@@ -103,6 +104,13 @@ const App = () => {
     setShowProjectBootstrap,
     setShowWelcome,
   } = useAppSessionHydration();
+
+  // El banner es `fixed` y tapa la cabecera si no se reserva su altura (h-10).
+  // Misma condición que `AppProjectBootstrapLayer`, compartida via predicado.
+  const showBootstrapBanner =
+    !showWelcome &&
+    !showWizard &&
+    isBootstrapBannerVisible({ isAppLoaded, showProjectBootstrap, bootstrapDismissed, projectPath });
 
   // Navegacion por tabs (P1: `useTabNavigation`). Sustituye al `tabHistory`,
   // al `activeTab` derivado y a las flechas inline de navegacion.
@@ -404,7 +412,7 @@ const App = () => {
           onDataFolderChange={updateDataFolder}
         />
 
-        <div className={`flex flex-col h-full transition-opacity duration-1000 ${splashFinished && !showWelcome ? 'opacity-100' : 'opacity-0'}`}>
+        <div className={`flex flex-col h-full transition-opacity duration-1000 ${showBootstrapBanner ? 'pt-10' : ''} ${splashFinished && !showWelcome ? 'opacity-100' : 'opacity-0'}`}>
           <AppOverlayLayers
             isLoading={isLoading}
             loadingMessage={loadingMessage}
