@@ -160,7 +160,7 @@ definirlas antes de tener datos.
 | MY | Extracción morfológica | `a5f5c3a` | pendiente push | CERRADA |
 | FLU | Léxico/gramática primero | `9921103` | pendiente push | CERRADA |
 | D | Checklist demo (lo hace el usuario) | — | — | PENDIENTE |
-| R | Reporte final evidence-based | — | — | PENDIENTE |
+| R | Reporte final evidence-based | `docs/gauntlets/REPORT_v3.14.md` | — | EMITIDO — cierre formal supeditado a FASE D y a push autorizado |
 
 ## CHECKLIST DEMO (FASE D — la ejecuta el usuario, NO yo)
 

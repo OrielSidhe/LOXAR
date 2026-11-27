@@ -5523,3 +5523,14 @@ documentada (13 huérfanos, decision de producto).
 **GAUNTLET v3.14:** FASE D (demo con credenciales del dueno) y FASE R (reporte evidence-based) siguen pendientes: la cobertura automatica no sustituye la ejecucion del dueno. Push + CI requieren autorizacion; no hay numero de run para este commit.
 
 **Proximo frente:** mantener la suite verde; el unico bloqueo para cerrar v3.14 sigue siendo la demo del dueno (FASE D) y autorizar push + CI.
+## [2026-11-27 07:00] Checkpoint: QA/beta — FASE R emitida con verificacion 999/999
+
+**Rama:** `master`, arbol limpio al arrancar en `f097939`, typecheck 0, 62 commits locales sin push. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** FASE R del GAUNTLET v3.14 — reporte final evidence-based en `docs/gauntlets/REPORT_v3.14.md`. Consolida las seis fases cerradas (EX `919fee1`, CMP `db9587d`, NAV `719a33c`, FX `094eee9`, MY `a5f5c3a`, FLU `9921103`) y el QA/beta posterior (`d1f5f62`, `551bd44`, `e4aba36`, `8d41234`); mapea los 8 items de la checklist de demo a sus specs E2E; distingue la beta funcional local del cierre formal, que sigue supeditado a FASE D y a push autorizado. La fila R de la spec apunta al reporte y queda como EMITIDA, no cerrada.
+
+**Verificaciones reales ejecutadas en esta corrida sobre `f097939`:** typecheck 0 · lint (`check:esc`) OK · build OK (27.53 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 999/999 (131 archivos, 66.96 s) · audit:orphans 13 (baseline, 323 archivos). `test:gui` NO ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay autorizacion para el consumo de CPU/disco; los 8 specs existen y se verificaron en corridas previas con 1 worker, pero no se reportan como ejecutados hoy. CI: ultimo run verde `45818130442` (head `4e3f444`); los 62 commits locales no tienen numero de run.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) sigue pendiente; FASE R emitida pero sin cierre formal hasta D + push + CI verde con run. No se reporta CI verde para commits sin publicar.
+
+**Proximo frente:** mantener la suite verde y el reporte actualizado hasta que el dueno ejecute FASE D y autorice push + CI de `f097939`.
