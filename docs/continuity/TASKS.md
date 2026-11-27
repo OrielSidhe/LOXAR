@@ -3,6 +3,22 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 18:00] Checkpoint: CLN — LexiconAuditPanel sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar en `768def3`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `LexiconAuditPanel.tsx` 1 `as any` → 0. Nuevo modelo puro `src/utils/lexiconAuditPanelModel.ts`: catálogo único `CORE_LEXICON_CATEGORIES` (15 categorías), `CATEGORY_COLORS` tipado como `Record<CoreLexiconCategory, string>` (exhaustivo en compilación), guard `isCoreLexiconCategory` y `parseCoreLexiconCategory(value, fallback)` que conserva la categoría previa ante un valor inesperado del `<select>`. El `.tsx` re-exporta `CATEGORY_COLORS` y valida la categoria en `handleEditSave`. 4 tests nuevos.
+
+**Cambio:** commit `dcd4171` (`auto: LexiconAuditPanel sin any y guard de categoria canonica`), 3 archivos, 113 inserciones / 19 borrados. Sin cron hermano editando el árbol: staging explícito de los 3 archivos propios.
+
+**Verificación real sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (14.11 s) · vitest 987/987 (130 archivos, 34.84 s) · test puntual 4/4 · 0 anotaciones `any` en los archivos tocados · `audit:orphans` 13 (baseline sin cambio) · `git diff --stat` mínimo. Sin push por diseño del skill.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo: siguen pendientes, no se marcan como cerradas.
+
+**Próximo frente CLN/P1:** `NeographyImageTracer.tsx` (1 `as any` sobre módulo sin tipos), `types/imagetracerjs.d.ts` (2 índices `any` de librería), `services/normalize.ts` (2 casts justificados en `.default()`, no retirar). `SyntaxFlowline.tsx` es falso positivo (variable local llamada `any`, no anotación).
+
+---
+
 ## [2026-11-26 17:00] Checkpoint: CLN — NeographyText sin `any` (P1)
 
 **Rama:** `master`, árbol limpio al arrancar en `9a40c12`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
