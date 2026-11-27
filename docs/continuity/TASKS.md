@@ -3,6 +3,22 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 19:00] Checkpoint: CLN — NeographyImageTracer sin `any` (P1)
+
+**Rama:** `master`, árbol limpio al arrancar en `2347472`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `NeographyImageTracer.tsx` 1 `as any` → 0 y `types/imagetracerjs.d.ts` 2 índices `any` → 0. El cast existía porque la declaración ambient describía mal la API real de `imagetracerjs@1.2.6`: `imageToSVG(url, callback, options)`, no `(HTMLImageElement, options, callback)`. Se tiparon las opciones reales de `optionpresets.default`, el resultado de tracedata y las firmas URL/callback; el componente usa `ImageTracer.imageToSVG` sin casts y `options: ImageTracerOptions`. La extracción de rutas `<path d>` salió al modelo puro `src/utils/imageTracerModel.ts` (`extractSvgPaths`) con 4 tests nuevos.
+
+**Cambio:** commit `80cefc8` (`auto: NeographyImageTracer sin any y declaracion real de imagetracerjs`), 4 archivos, 85 inserciones / 19 borrados. Sin cron hermano editando el árbol: staging explícito de los 4 archivos propios.
+
+**Verificación real sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (18.84 s) · vitest 991/991 (131 archivos, 38.43 s) · `audit:orphans` 13 (baseline) · 0 `any` en los archivos tocados · `git diff --stat` mínimo. Sin push: `git rev-list --count origin/master..master` = 40 al cerrar el código, 41 con este checkpoint.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo: siguen pendientes, no se marcan como cerradas.
+
+**Próximo frente:** agotados los `any` accionables de código de producción: quedan `services/normalize.ts` (2 casts justificados en `.default()`, no retirar) y `SyntaxFlowline.tsx` (falso positivo: variable local llamada `any`); el resto son `any` en tests. Frente siguiente de producto: FASE D (demo del usuario), FASE R y push de los commits locales (requiere autorización del dueño).
+
+---
+
 ## [2026-11-26 18:00] Checkpoint: CLN — LexiconAuditPanel sin `any` (P1)
 
 **Rama:** `master`, árbol limpio al arrancar en `768def3`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
