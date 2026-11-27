@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AIProviderConfig } from '../aiProviderRegistry';
 import {
   buildModelsUrl,
+  describeDiscoveryTimeout,
   describeHttpError,
   discoverModels,
   normalizeModelIds,
@@ -81,6 +82,45 @@ describe('describeHttpError', () => {
     expect(describeHttpError(401, 'bad key')).toContain('key inválida');
     expect(describeHttpError(404, 'not found')).toContain('Obtener modelos');
     expect(describeHttpError(429, 'rate limit')).toContain('cuota');
+  });
+});
+
+function stubPendingFetchUntilAbort(): void {
+  vi.stubGlobal('fetch', vi.fn().mockImplementation((_url: string, init: RequestInit) =>
+    new Promise<never>((_resolve, reject) => {
+      const signal = init.signal as AbortSignal;
+      if (signal.aborted) {
+        reject(new Error('aborted'));
+        return;
+      }
+      signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+    })
+  ));
+}
+
+describe('timeouts y cancelación de discoverModels', () => {
+  it('convierte un timeout interno en hint accionable de requestTimeoutMs', async () => {
+    vi.useFakeTimers();
+    stubPendingFetchUntilAbort();
+    const promise = discoverModels({ ...baseConfig, requestTimeoutMs: 250 });
+    await vi.advanceTimersByTimeAsync(250);
+    const result = await promise;
+    expect(result.models).toEqual([]);
+    expect(result.error).toContain('250 ms');
+    expect(result.error).toContain('requestTimeoutMs');
+  });
+
+  it('distingue la cancelación externa del timeout', async () => {
+    stubPendingFetchUntilAbort();
+    const controller = new AbortController();
+    const promise = discoverModels(baseConfig, controller.signal);
+    controller.abort();
+    await expect(promise).resolves.toEqual({ models: [], error: 'Descarga cancelada.' });
+  });
+
+  it('el hint puro nombra los milisegundos configurados y la acción correctiva', () => {
+    expect(describeDiscoveryTimeout(4321)).toContain('4321 ms');
+    expect(describeDiscoveryTimeout(4321)).toContain('requestTimeoutMs');
   });
 });
 

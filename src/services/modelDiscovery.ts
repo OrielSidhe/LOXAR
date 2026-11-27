@@ -10,6 +10,11 @@ import { sanitizeCredential } from './aiProviders/base';
 
 const DEFAULT_DISCOVERY_TIMEOUT_MS = 180_000;
 
+/** Actionable hint for an internal discovery timeout (FASE T: timeout → sube `requestTimeoutMs`). */
+export function describeDiscoveryTimeout(timeoutMs: number): string {
+  return `Tiempo de espera agotado tras ${timeoutMs} ms: sube requestTimeoutMs en el proveedor o cambia de modelo.`;
+}
+
 /** Build the models URL, avoiding `/v1/v1/models` when the base URL already ends in `/v1`. */
 export function buildModelsUrl(baseURL: string, endpointStyle: ProviderEndpointStyle): string {
   const base = sanitizeCredential(baseURL).replace(/\/+$/, '');
@@ -80,7 +85,11 @@ export async function discoverModels(
     ? config.requestTimeoutMs
     : DEFAULT_DISCOVERY_TIMEOUT_MS;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeout);
   const onExternalAbort = () => controller.abort();
   signal?.addEventListener('abort', onExternalAbort);
 
@@ -94,6 +103,7 @@ export async function discoverModels(
     return { models: normalizeModelIds(payload) };
   } catch (error) {
     if (signal?.aborted) return { models: [], error: 'Descarga cancelada.' };
+    if (timedOut) return { models: [], error: describeDiscoveryTimeout(timeout) };
     const message = error instanceof Error ? error.message : String(error);
     return { models: [], error: `No se pudieron obtener los modelos: ${message}` };
   } finally {
