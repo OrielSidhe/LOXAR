@@ -11,6 +11,8 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 `SESSION_CACHE.json`.
 
 ## Estado actual
+- **2026-11-26 22:00 (QA/beta):** nuevo E2E `tests-gui/csv-import-mapping.spec.ts` (2 tests): mapeo manual de columnas genéricas y heurística de alias en la importación CSV; suite GUI completa 11/11 con 1 worker. Commit `ce1f6f2` (sin push). Verificado: typecheck 0, lint OK, build OK (24.14 s), vitest 997/997 (131 archivos), audit:orphans 13. FASE D (demo) y R pendientes.
+
 - **2026-11-26 21:00 (QA/beta):** nuevo E2E `tests-gui/backup-import.spec.ts` (1 test): la reimportación de un backup JSON por el input real crea el léxico, preserva la entrada y no lanza `pageerror`; suite GUI completa 9/9 con 1 worker. Cron paralelo cerró `751b92a` (hint accionable en timeout de `discoverModels`). Commit `9b0d85e` (sin push). Verificado: typecheck 0, lint OK, build OK (13.70 s), vitest 997/997 (131 archivos), audit:orphans 13. FASE D (demo) y R pendientes.
 - **2026-11-26 20:00 (QA/beta):** 3 tests de integración nuevos en `AiSettingsModal.test.tsx` para FASE D sin credenciales: descubrimiento de modelos (éxito y error 401) y «Probar sin guardar» con 429 inducido (hint, `extraBody`, reasoning Nous, providers intactos). Commit `b0c0f14` (sin push). Verificado: typecheck 0, lint OK, build OK (15.00 s), vitest 994/994 (131 archivos), audit:orphans 13. FASE D (demo) y R pendientes.
 - **2026-11-26 19:00 (CLN/P1):** `NeographyImageTracer.tsx` 1 `as any` → 0 y `types/imagetracerjs.d.ts` 2 índices `any` → 0. Declaración ambient corregida a la API real de `imagetracerjs@1.2.6` (`imageToSVG(url, callback, options)`) con opciones y resultado tipados; modelo puro `imageTracerModel.ts` (`extractSvgPaths`) con 4 tests. Commit `80cefc8` (sin push). Verificado: typecheck 0, lint OK, build OK (18.84 s), vitest 991/991 (131 archivos), audit:orphans 13. FASE D (demo) y R pendientes.
@@ -267,6 +269,10 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
+
+**[x] QA — cobertura E2E de importación CSV con mapeo (beta, 2026-11-26, commit `ce1f6f2`).** 2 tests nuevos en `tests-gui/csv-import-mapping.spec.ts`: mapeo manual de `col_b/col_c/col_d` a Significado/Categoría/Raíz con `Léxema` como señal canónica, y pre-asignación por alias (`meaning`/`pos`/`root`). Verificado: typecheck 0, lint OK, build OK, vitest 997/997 (131 archivos), GUI 11/11 con 1 worker.
+
+
 **[x] QA — integración de proveedores (beta, 2026-11-26, commit `b0c0f14`).** 3 tests nuevos en `AiSettingsModal.test.tsx`: «Obtener modelos» con éxito y con HTTP 401, y «Probar sin guardar» con HTTP 429 inducido; se verifica el hint, el `extraBody`, la política de reasoning de Nous y que los proveedores persistidos no se mutan. Typecheck 0, lint OK, build OK, vitest 994/994 (131 archivos).
 
 **[x] CLN — `NeographyText` sin `any` (P1, 2026-11-26, commit `18ecd14`).** 1 `as any` → 0: `resolveTextLayout` en `src/utils/neographyTextModel.ts` convierte `ltr`/`rtl`/`ttb` en estilos CSS válidos (el valor `ttb` ahora es escritura vertical real). 8 tests. Typecheck 0, lint OK, build OK, vitest 983/983 (129 archivos).

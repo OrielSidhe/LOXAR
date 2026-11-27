@@ -4,6 +4,24 @@
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
 ## [2026-11-26 21:00] Checkpoint: QA/beta — cobertura E2E de reimportación de backup
+## [2026-11-26 22:00] Checkpoint: QA/beta — cobertura E2E de importación CSV con mapeo
+
+**Rama:** `master`, árbol limpio al arrancar en `8851567`, typecheck 0, 46 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** nuevo spec `tests-gui/csv-import-mapping.spec.ts` (2 tests) cubre el flujo beta de importación CSV con mapeo de cabeceras por el input real `#lexicon-import-file`: (1) `Léxema,col_b,col_c,col_d` llega al modal de mapeo, precarga `Léxema` y deja el resto en «Dato Extra»; el mapeo manual a Significado/Categoría/Raíz persiste la entrada `thalen/estrella` en el léxico activo; (2) `Léxema,meaning,pos,root` verifica la heurística de alias (`meaning`→Significado, `pos`→Categoría, `root`→Raíz) y confirma sin cambios. Ningún `pageerror`. No se modificó código de producción.
+
+**Hallazgo para el E2E:** `parseFileContent` (src/services/parser.ts:164-187) solo acepta una fila como entrada si alguna columna usa una clave canónica exacta (`Léxema`/`Raíz`/`Categoría`/`Significado`/`externalID`). Un CSV con cabeceras todas genéricas se clasifica como «texto narrativo» y abre `ImportSanitizationModal`, no el modal de mapeo; por eso el spec incluye una columna `Léxema` como señal y deja el resto para mapear a mano.
+
+**Cambio:** commit `ce1f6f2` (`auto: E2E de importacion CSV con mapeo de cabeceras (flujo beta)`), 1 archivo, 96 inserciones. Sin push por diseño del skill.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (24.14 s) · vitest 997/997 (131 archivos, 62.51 s) · `npm run test:gui -- --workers=1` 11/11 (3.5 min, dev server caliente) · `audit:orphans` 13 (baseline). El spec aislado pasó 2/2 (47.7 s).
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo con credenciales del dueño) y FASE R siguen pendientes; no se marcan como cerradas sin evidencia de ejecución real.
+
+**Próximo frente:** ampliar cobertura E2E beta restante (neografía/TTF, exportación desde la UI con ruta configurada) y mantener la suite verde hasta que el dueño ejecute la demo. Push + CI requieren autorización.
+
+---
+
 
 **Rama:** `master`, árbol limpio al arrancar en `5b9c1d7`, typecheck 0, 43 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
 
