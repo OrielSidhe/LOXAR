@@ -254,11 +254,14 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
     }, [activeLexicon, activeLexiconName, activeMetadata, exportPath, showNotification, setIsLoading, setLoadingMessage]);
 
     const handleSetExportPath = useCallback(async () => {
-        const path = await window.loxarBridge.getDirectoryPath();
-        if (path) {
+        try {
+            const path = await window.loxarBridge.getDirectoryPath();
+            if (!path) return;
             setExportPath(path);
             saveSessionCache({ exportPath: path, activeTab }).catch(console.error);
             showNotification('Carpeta de exportación establecida.', 'success');
+        } catch (e) {
+            showNotification(`No se pudo seleccionar la carpeta de exportación: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
         }
     }, [showNotification, activeTab, setExportPath]);
 
