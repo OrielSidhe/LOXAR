@@ -458,18 +458,23 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     else setIncompleteIndex(prev => Math.min(incompleteEntries.length - 1, prev + 1));
   }, [incompleteEntries.length]);
 
-  const handleExportGrammar = useCallback(() => {
+  const handleExportGrammar = useCallback(async () => {
+    if (!exportPath) {
+      showNotification('Establece una carpeta de exportación primero.', 'error');
+      return;
+    }
     const manifest = activeGrammar;
     const safeName = (activeMetadata?.conlangName || 'gramatica').replace(/[^a-z0-9]/gi, '_').toLowerCase();
     const date = new Date().toISOString().split('T')[0];
     const fileName = `${safeName}_${date}.loxar-grammar.json`;
     const content = JSON.stringify(manifest, null, 2);
-    window.loxarBridge.exportFile({ filePath: `${exportPath}/${fileName}`, content })
-      .then(({ success, error }) => {
-        if (success) showNotification(`Gramática exportada a ${fileName}`, 'success');
-        else showNotification(`Error de exportación: ${error}`, 'error');
-      })
-      .catch(e => showNotification(`Error: ${e instanceof Error ? e.message : 'desconocido'}`, 'error'));
+    try {
+      const { success, error } = await window.loxarBridge.exportFile({ filePath: `${exportPath}/${fileName}`, content });
+      if (success) showNotification(`Gramática exportada a ${fileName}`, 'success');
+      else showNotification(`Error de exportación: ${error}`, 'error');
+    } catch (e) {
+      showNotification(`Error: ${e instanceof Error ? e.message : 'desconocido'}`, 'error');
+    }
   }, [activeGrammar, activeMetadata, exportPath, showNotification]);
 
   const handleAiCompleteFunctions = useCallback(async (listName: string, successMessage = 'Funciones completadas') => {
