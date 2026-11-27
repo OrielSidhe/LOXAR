@@ -166,6 +166,12 @@ const EntryEditor = (props: EntryEditorProps) => {
                 lastAiAction.current = 'generate';
                 setAiBanner({ success: true, message: 'Raíz y Léxema generados por IA.' });
                 showNotification("Raíz y Léxema generados por IA.", 'success');
+            } else {
+                // El hook convierte fallos del proveedor en `null`; sin este aviso
+                // el botón "Generar" giraba y terminaba en silencio.
+                const message = 'No se pudo generar raíz y léxema con IA. Revisá la configuración del proveedor.';
+                setAiBanner({ success: false, message });
+                showNotification(message, 'error');
             }
         } catch (e) {
             const message = getErrorMessage(e);
@@ -193,6 +199,12 @@ const EntryEditor = (props: EntryEditorProps) => {
                 lastAiAction.current = 'complete';
                 setAiBanner({ success: true, message: 'Entrada completada por IA.' });
                 showNotification("Entrada completada por IA.", 'success');
+            } else {
+                // Mismo defecto que en "Generar": el hook devuelve null cuando el
+                // proveedor falla, así que el catch nunca se ejecutaba.
+                const message = 'No se pudo completar la entrada con IA. Revisá la configuración del proveedor.';
+                setAiBanner({ success: false, message });
+                showNotification(message, 'error');
             }
         } catch (e) {
             const message = getErrorMessage(e);
