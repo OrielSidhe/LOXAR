@@ -305,12 +305,24 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
   }, [setShowProjectBootstrap, setBootstrapDismissed, showNotification]);
 
   const handleBootstrapImportLocal = useCallback(async () => {
-    setShowProjectBootstrap(false);
-    const selected = await save({
-      filters: [{ name: 'LOXAR Project', extensions: ['loxar'] }],
-      defaultPath: 'proyecto-importado.loxar',
-    });
+    // El diálogo puede rechazarse (permisos, Tauri no disponible, cancelación
+    // forzada). Antes estaba fuera del `try`: el botón fallaba en silencio y
+    // además cerraba el bootstrap antes de saber si había una ruta válida.
+    let selected: string | null;
+    try {
+      selected = await save({
+        filters: [{ name: 'LOXAR Project', extensions: ['loxar'] }],
+        defaultPath: 'proyecto-importado.loxar',
+      });
+    } catch (e) {
+      showNotification(
+        `No se pudo seleccionar la ubicación del proyecto: ${e instanceof Error ? e.message : 'error desconocido'}`,
+        'error',
+      );
+      return;
+    }
     if (typeof selected !== 'string' || !selected) return;
+    setShowProjectBootstrap(false);
     try {
       const names = await listLexiconNames();
       const project = createEmptyProject('Proyecto importado', 'Español');
