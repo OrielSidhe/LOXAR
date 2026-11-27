@@ -11,6 +11,7 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 `SESSION_CACHE.json`.
 
 ## Estado actual
+- **2026-11-27 00:00 (QA/beta):** se cerro el spec E2E `tests-gui/phonology-extraction.spec.ts` (1 test, trabajo WIP de sesion previa) que cubre el checklist de demo FASE D item 6: extraccion fonologica del lexico por la UI real, resumen «Extraido de 3 formas», reintento idempotente y 0 `pageerror`. Sin cambios de codigo: la feature ya existia. Verificado: typecheck 0, vitest 997/997 (131 archivos), E2E 1/1 con 1 worker (31.1 s), check:esc OK, audit:orphans 13. Commit `7bada28`, sin push. Sin cambio de modelo: `tencent/hy4-flash:free` responde. FASE D (demo del usuario) y FASE R siguen pendientes; proximo frente: E2E de extraccion morfologica (item 7) o arranque por lexico (item 8).
 - **2026-11-26 23:00 (QA/beta):** nuevo E2E `tests-gui/neography-glyph-editor.spec.ts` (2 tests): creación de un glifo desde la cuadrícula, persistencia en la vista «Glifos» y render de «Ligaduras»/«Preview» sin `pageerror`; suite GUI completa 14/14 con 1 worker (incluye el spec WIP de un cron hermano). Commit `2de784f` (sin push). Hallazgo: los botones del header de neografía llevan el icono material en su nombre accesible (`grid_view Glifos`, `join Ligaduras`, `visibility Preview`). Verificado: typecheck 0, lint OK, build OK (17.79 s), vitest 997/997 (131 archivos), audit:orphans 13. FASE D (demo) y R pendientes.
 - **2026-11-26 22:00 (QA/beta):** nuevo E2E `tests-gui/csv-import-mapping.spec.ts` (2 tests): mapeo manual de columnas genéricas y heurística de alias en la importación CSV; suite GUI completa 11/11 con 1 worker. Commit `ce1f6f2` (sin push). Verificado: typecheck 0, lint OK, build OK (24.14 s), vitest 997/997 (131 archivos), audit:orphans 13. FASE D (demo) y R pendientes.
 
@@ -270,6 +271,8 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
+**[x] QA — extraccion fonologica E2E (beta, 2026-11-27, commit `7bada28`).** Spec nuevo `tests-gui/phonology-extraction.spec.ts` (1 test): crear lexico → registrar 3 formas → Gramatica/Fonologia → «Extraer del lexico» → resumen `Extraido de 3 formas` y `Reintentar no duplica` → inventario editable e idempotente → 0 `pageerror`. Verificado: typecheck 0, vitest 997/997 (131 archivos), E2E 1/1 con 1 worker (31.1 s). FASE D y R siguen pendientes; siguiente frente E2E: extraccion morfologica (item 7) o arranque por lexico (item 8).
+
 
 **[x] QA — cobertura E2E de importación CSV con mapeo (beta, 2026-11-26, commit `ce1f6f2`).** 2 tests nuevos en `tests-gui/csv-import-mapping.spec.ts`: mapeo manual de `col_b/col_c/col_d` a Significado/Categoría/Raíz con `Léxema` como señal canónica, y pre-asignación por alias (`meaning`/`pos`/`root`). Verificado: typecheck 0, lint OK, build OK, vitest 997/997 (131 archivos), GUI 11/11 con 1 worker.
 

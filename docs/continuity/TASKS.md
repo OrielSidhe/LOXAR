@@ -5374,3 +5374,32 @@ depende de esa demo: siguen pendientes. Sin cambio de modelo: `tencent/hy4-flash
 **GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo: siguen pendientes, no se marcan como cerradas.
 
 **Próximo frente CLN/P1:** `services/normalize.ts` (2 casts justificados en `.default()`, no retirar), `importStore.ts` y los `as any` de `ImportMappingModal`/`LexiconAuditPanel`.
+## [2026-11-27 00:00] Checkpoint: QA/beta — E2E de extraccion fonologica del lexico (FASE D item 6)
+
+**Rama:** `master`, arbol con 1 spec nuevo sin commitear al arrancar en `3a32135`
+(`tests-gui/phonology-extraction.spec.ts`, trabajo a medias de sesion previa), typecheck 0.
+Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** se cerro el spec E2E WIP que cubre el checklist de demo FASE D item 6
+(GAUNTLET v3.14 FASE FX): crear lexico → registrar 3 formas → Gramatica → Fonologia →
+«Extraer del lexico» → inventario inferido y editable con resumen «Extraido de 3 formas ...
+Reintentar no duplica» → segunda pasada idempotente (union de conjuntos) → 0 `pageerror`.
+Selectores anclados a la UI real (`data-testid="phonology-extraction-summary"`,
+placeholders de consonantes/vocales, boton por nombre accesible). No se toco codigo de
+aplicacion: la feature ya existia y solo faltaba su cobertura E2E de punta a punta.
+
+**Cambio:** commit `7bada28` (`auto: E2E de extraccion fonologica del lexico y reintentar sin
+duplicar`), 1 archivo nuevo, 86 inserciones. Sin push, segun la regla del skill.
+
+**Validaciones reales sobre el arbol del commit:** typecheck 0 · vitest 997/997 (131
+archivos) · `npx playwright test --config tests-gui/playwright.config.ts
+tests-gui/phonology-extraction.spec.ts --workers=1 --reporter=line` 1/1 (31.1 s) ·
+`check:esc` OK · `audit:orphans` 13 (baseline).
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo:
+siguen pendientes. Quedan sin cubrir por E2E los items 1-4 y 7-8 de la checklist de demo
+(export MD/TXT, comparacion/merge, morfologia y arranque por lexico).
+
+**Proximo frente:** E2E de extraccion morfologica (item 7) o de arranque por lexico (item 8),
+en el mismo patron de spec sobre la UI real.
+
