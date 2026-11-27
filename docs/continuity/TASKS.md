@@ -2,6 +2,42 @@
 **Última actualización:** 2026-11-27
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
+## [2026-11-27 15:00] Checkpoint: QA/beta — feedback ante fallo de IA en operaciones masivas
+
+**Rama:** `master`, árbol con el WIP del cron hermano en `useProjectOperations.ts` y sus docs al arrancar (`handleSetExportPath`); no se tocó ese frente. typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Defecto corregido:** `handleAiCompleteFunctions` y `handleAiFillMissing` (`useAppHandlers.ts`) ponían `aiStatus` en `error` pero no emitían notificación: los botones visibles «Completar funciones» y «Generación masiva» terminaban en silencio si el proveedor fallaba (sin clave, red o cuota). El éxito sí se anunciaba, así que el fallo era indistinguible de una operación cancelada.
+
+**Fix:** una rama de notificación de error por handler con el motivo del rechazo (`e instanceof Error ? e.message : 'error desconocido'`), sin alterar los mensajes de éxito ni el estado. `showNotification` ya estaba en las dependencias de ambos `useCallback`.
+
+**Tests:** nuevo `src/hooks/__tests__/useAppHandlers.aiFeedback.test.tsx` (3): fallo de funciones, fallo de campos y contrato de éxito sin avisos de error. Control negativo verificado: sin las dos líneas fallan 2 de 3.
+
+**Cambio:** commit `923412e` (`auto: notificar fallo de IA en completar funciones y campos con test de contrato`), 2 archivos, 164 inserciones. Sin push por diseño del skill.
+
+**Validaciones reales sobre el árbol combinado (incluye el WIP del cron hermano):** typecheck 0 · `check:esc` OK · build OK (20.48 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1047/1047 (140 archivos, 35.68 s) · spec puntual 3/3 · `audit:orphans` 13 (baseline, 324 archivos). `test:gui` NO ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay autorización para consumo de CPU/disco.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes. Push + CI requieren autorización; último run verde conocido `45818130442` (head `4e3f444`), sin número de run para estos commits locales.
+
+**Próximo frente:** mantener la suite verde y cerrar defectos de beta visibles en la demo; los frentes de feedback silencioso ya cubiertos son generación en sugerencias (`623a2e3`), editor (`1f4c777`), importación local (`e10ea5b`), selección de carpeta (WIP del cron hermano) y operaciones masivas (esta corrida).
+
+## [2026-11-27 15:00] Checkpoint: QA/beta — selección de carpeta de exportación con feedback ante fallo
+
+**Rama:** `master`, árbol limpio al arrancar en `5f2a7b7`, typecheck 0, CI verde (último run `45818130442`). Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. Sin cron hermano activo durante la corrida: `git status` mostró únicamente los dos archivos de este frente.
+
+**Defecto corregido:** `handleSetExportPath` (`src/hooks/useProjectOperations.ts`) invocaba `window.loxarBridge.getDirectoryPath()` sin manejo de errores. Ese bridge envuelve `open({ directory: true })` de Tauri, que puede rechazarse por permisos o fallo del diálogo nativo: el rejection quedaba sin controlar y la UI seguía igual, sin toast ni registro. Es el mismo patrón de botón muerto ante fallo de diálogo que el cron hermano cerró en `e10ea5b` para la importación local; el tablero de continuidad lo tenía marcado como frente a revisar.
+
+**Fix:** `try/catch` alrededor de la selección; un fallo notifica `No se pudo seleccionar la carpeta de exportación: <motivo>` como error y no fija ni persiste la ruta. La cancelación del diálogo (`null`) sigue siendo silenciosa y no altera el estado, porque es un flujo normal del usuario.
+
+**Tests:** nuevo `src/hooks/__tests__/useProjectOperations.exportPath.test.tsx` (3): diálogo rechazado notifica error sin tocar ruta ni cache, cancelación silenciosa, y selección válida fija/persiste la ruta con toast de éxito.
+
+**Cambio:** commit `auto: notificar fallo al seleccionar carpeta de exportacion y test de contrato`, 2 archivos. Sin push por diseño del skill.
+
+**Verificado:** typecheck 0 · `check:esc` OK · build OK (17.03 s; warnings no bloqueantes de chunks 1.55 MB / 348.69 kB) · vitest 1044/1044 (139 archivos, 33.97 s) · spec puntual 3/3 · `audit:orphans` 13 (baseline, 324 archivos). `test:gui` NO ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay autorización para consumo de CPU/disco.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes. Push + CI requieren autorización; último run verde conocido `45818130442`.
+
+**Próximo frente:** mantener la suite verde y cerrar defectos de beta visibles en la demo; los frentes de feedback ante fallo de diálogo ya cubiertos son importación local (`e10ea5b`) y selección de carpeta de exportación (esta corrida).
+
 ## [2026-11-27 14:00] Checkpoint: QA/beta — feedback visible ante fallo de IA en el editor
 
 **Rama:** `master`, árbol limpio al arrancar en `2d8b42a`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. Un cron hermano commiteó `e10ea5b` (importar datos locales notifica fallo del diálogo) durante la corrida: no tocó los archivos de este frente y su trabajo queda cubierto por la verificación del árbol combinado.
