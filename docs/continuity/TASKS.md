@@ -3,6 +3,22 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-27 10:00] Checkpoint: QA/beta — guardado de proyecto sin éxito falso
+
+**Rama:** `master`, árbol limpio al arrancar en `bbecc6a`, typecheck 0, 67 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto de beta en `src/hooks/useProjectOperations.ts`: `handleSaveChanges` anunciaba «Cambios guardados.» antes de escribir el archivo `.loxar` y silenciaba cualquier error con `.catch(() => {})`, de modo que una escritura fallida se reportaba como éxito. Ahora espera la escritura; si falla notifica `No se pudo guardar el proyecto: …` como error y no emite éxito. El auto-backup conserva `console.error` (en preview web el bridge lo rechaza y no debe ensuciar la UI). Tests de contrato nuevos en `src/hooks/__tests__/useProjectOperations.saveChanges.test.tsx` (3: error sin éxito, éxito tras escritura, sin ruta de proyecto), con jsdom manual y mocks de plugin-fs/dialog/sessionCache/sqlStorage.
+
+**Cambio:** commit `d0ce6af` (`auto: fallo de escritura de proyecto ya no reporta guardado exitoso`), 2 archivos. Sin push por diseño del skill.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (21.07 s) · vitest 1013/1013 (134 archivos, 36.98 s; árbol combinado con el WIP ajeno de bootstrap) · spec puntual 3/3 · `audit:orphans` 13 (baseline verificado antes del cambio en esta corrida). `test:gui` no ejecutado por SOP §9.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y push + CI siguen pendientes; no se marcan como cerradas sin evidencia.
+
+**Próximo frente:** mantener la suite verde y corregir defectos de beta que aparezcan en la demo del dueño; push + CI requieren autorización. El WIP ajeno (`App.tsx`, bootstrap) quedó intacto y no se incluyó en el commit.
+
+---
+
 ## [2026-11-27 09:00] Checkpoint: QA/beta — fecha determinista en exportación TXT/MD
 
 **Rama:** `master`, árbol limpio al arrancar en `8e99fad`, typecheck 0, 65 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
