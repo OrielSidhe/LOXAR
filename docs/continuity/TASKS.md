@@ -3,6 +3,22 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 21:00] Checkpoint: QA/beta — cobertura E2E de reimportación de backup
+
+**Rama:** `master`, árbol limpio al arrancar en `5b9c1d7`, typecheck 0, 43 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** nuevo spec `tests-gui/backup-import.spec.ts` (1 test) cubre el round-trip beta de un backup JSON (`entries` + `metadata`): importación por el input real `#lexicon-import-file`, creación del léxico `E2E Backup`, notificación de éxito, selector actualizado y entrada `thalen` visible en la tabla con su significado, sin `pageerror`. No se modificó código de producción.
+
+**Cambio:** commit `9b0d85e` (`auto: E2E de reimportacion de backup JSON (flujo beta)`), 1 archivo, 55 inserciones. Un cron paralelo cerró `751b92a` (`auto: hint accionable en timeout de model discovery`): `modelDiscovery.ts` distingue timeout interno de cancelación externa y `describeDiscoveryTimeout` nombra `requestTimeoutMs`; +3 tests. No se tocó su trabajo.
+
+**Validaciones reales sobre el árbol combinado:** typecheck 0 · lint (`check:esc`) OK · build OK (13.70 s) · vitest 997/997 (131 archivos, 49.93 s) · `npm run test:gui -- --workers=1` 9/9 (2.6 min) · `audit:orphans` 13 (baseline). Sin push por diseño del skill.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo con credenciales del dueño) y FASE R siguen pendientes; no se marcan como cerradas sin evidencia de ejecución real.
+
+**Próximo frente:** ampliar la cobertura E2E de flujos beta aún no ejercitados (importación CSV con mapeo de cabeceras, neografía/TTF, exportación desde la UI con ruta configurada) y mantener la suite verde hasta que el dueño ejecute la demo.
+
+---
+
 ## [2026-11-26 20:00] Checkpoint: QA — integración de proveedores sin credenciales (beta)
 
 **Rama:** `master`, árbol limpio al arrancar en `333c01f`, typecheck 0, 41 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
