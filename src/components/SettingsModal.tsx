@@ -99,7 +99,10 @@ const SettingsModal: React.FC<{
         ...prev,
         themeId: (cache.themeId as ThemeId) || prev.themeId,
         soundsEnabled: cache.soundsEnabled ?? prev.soundsEnabled,
-        tourOnStart: cache.tourCompleted === false ? false : prev.tourOnStart,
+        // `tourCompleted === false` significa que el tour está PENDIENTE: el
+        // toggle «Tour automático al iniciar» debe reflejarse encendido. Antes
+        // se hidrataba a `false`, invirtiendo el estado visible del control.
+        tourOnStart: cache.tourCompleted === undefined ? prev.tourOnStart : !cache.tourCompleted,
         showWelcomeOnStart: cache.showWelcomeOnStart ?? prev.showWelcomeOnStart,
         backupFolder: cache.exportPath || prev.backupFolder,
         exportFormats: normalizeExportFormats(cache.exportFormats),
