@@ -49,6 +49,7 @@ type Operations = ReturnType<typeof useProjectOperations>;
 const notifications: Notification[] = [];
 const setProjectLastSavedSpy = vi.fn();
 const setProjectPathSpy = vi.fn();
+const setCanvasStateSpy = vi.fn();
 const saveChangesSpy = vi.fn();
 const writeMock = vi.mocked(writeTextFile);
 const readMock = vi.mocked(readTextFile);
@@ -75,7 +76,7 @@ const buildOptions = (overrides: Partial<UseProjectOperationsOptions> = {}): Use
   setIsLoading: () => {},
   setLoadingMessage: () => {},
   setProjectPath: setProjectPathSpy,
-  setCanvasState: () => {},
+  setCanvasState: setCanvasStateSpy,
   setIsProjectDirty: setIsProjectDirtySpy,
   setProjectLastSaved: setProjectLastSavedSpy,
   setActiveTab: () => {},
@@ -129,6 +130,7 @@ beforeEach(() => {
   openDialogMock.mockReset();
   setProjectLastSavedSpy.mockClear();
   setProjectPathSpy.mockClear();
+  setCanvasStateSpy.mockClear();
   setIsProjectDirtySpy.mockClear();
   saveChangesSpy.mockClear();
 });
@@ -312,18 +314,21 @@ describe('handleOpenProject', () => {
     expect(setProjectPathSpy).not.toHaveBeenCalled();
     expect(setProjectLastSavedSpy).not.toHaveBeenCalled();
     expect(setIsProjectDirtySpy).not.toHaveBeenCalled();
+    expect(setCanvasStateSpy).not.toHaveBeenCalled();
   });
 
-  it('no anuncia éxito si falla la lectura durante la restauración', async () => {
+  it('no anuncia éxito ni toca el canvas si falla la única lectura del archivo', async () => {
     openDialogMock.mockResolvedValueOnce('C:/tmp/roto.loxar');
-    readMock.mockResolvedValueOnce(validProject).mockRejectedValueOnce(new Error('archivo ilegible'));
+    readMock.mockRejectedValueOnce(new Error('archivo ilegible'));
     render();
 
     await open();
 
+    expect(readMock).toHaveBeenCalledTimes(1);
     expect(notifications).toEqual([{ message: 'archivo ilegible', type: 'error' }]);
     expect(setProjectPathSpy).not.toHaveBeenCalled();
     expect(setIsProjectDirtySpy).not.toHaveBeenCalled();
+    expect(setCanvasStateSpy).not.toHaveBeenCalled();
   });
 
   it('fija la ruta y anuncia éxito solo después de restaurar el proyecto', async () => {
@@ -333,9 +338,24 @@ describe('handleOpenProject', () => {
 
     await open();
 
-    expect(readMock).toHaveBeenCalledTimes(2);
+    expect(readMock).toHaveBeenCalledTimes(1);
     expect(setProjectPathSpy).toHaveBeenCalledWith('C:/tmp/abierto.loxar');
     expect(setIsProjectDirtySpy).toHaveBeenCalledWith(false);
+    expect(setCanvasStateSpy).toHaveBeenCalledWith({ nodes: [], edges: [] });
+    expect(notifications).toEqual([{ message: 'Proyecto "Prueba" abierto.', type: 'success' }]);
+  });
+
+  it('restaura el canvas del proyecto abierto en lugar del canvas previo', async () => {
+    const canvas = { nodes: [{ id: 'n1' }], edges: [{ id: 'e1' }] };
+    openDialogMock.mockResolvedValueOnce('C:/tmp/con-canvas.loxar');
+    readMock.mockResolvedValueOnce(JSON.stringify({ ...JSON.parse(validProject), canvas }));
+    render({ canvasState: { nodes: [{ id: 'viejo' }], edges: [] } });
+
+    await open();
+
+    expect(readMock).toHaveBeenCalledTimes(1);
+    expect(setCanvasStateSpy).toHaveBeenCalledTimes(1);
+    expect(setCanvasStateSpy).toHaveBeenCalledWith(canvas);
     expect(notifications).toEqual([{ message: 'Proyecto "Prueba" abierto.', type: 'success' }]);
   });
 });

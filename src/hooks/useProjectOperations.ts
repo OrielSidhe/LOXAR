@@ -150,9 +150,13 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
      * con `console.error` y los callers anunciaban "Proyecto abierto" aunque la
      * restauración hubiera fallado a mitad de camino.
      */
-    const restoreProjectFromPath = useCallback(async (path: string) => {
-        const raw = await readTextFile(path);
-        const project = projectFromJson(raw);
+    /**
+     * `parsed` evita una segunda lectura del mismo archivo: `handleOpenProject`
+     * ya lo leyó y validó, y releerlo permitía un cambio de contenido entre
+     * la validación y la restauración (TOCTOU) o un fallo de I/O posterior.
+     */
+    const restoreProjectFromPath = useCallback(async (path: string, parsed?: LoxarProject) => {
+        const project = parsed ?? projectFromJson(await readTextFile(path));
         if (!isLoxarProject(project)) throw new Error('El archivo no es un proyecto LOXAR válido.');
         if (project.lexicons) {
             Object.entries(project.lexicons).forEach(([name, data]) => {
@@ -168,7 +172,9 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
             project.customFunctions.forEach(fn => lexiconHook.addCustomFunction(fn));
         }
         if (project.session?.activeTab) setActiveTab(project.session.activeTab as AppTabId);
-        if (project.canvas) setCanvasState({ nodes: project.canvas.nodes ?? [], edges: project.canvas.edges ?? [] });
+        // El canvas siempre se toma del proyecto restaurado: si el archivo no
+        // trae canvas, se limpia; nunca se conserva el canvas del proyecto previo.
+        setCanvasState({ nodes: project.canvas?.nodes ?? [], edges: project.canvas?.edges ?? [] });
     }, [lexiconHook, setActiveTab, setCanvasState]);
 
     const handleNewProject = useCallback(async () => {
@@ -192,8 +198,7 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
             const raw = await readTextFile(selected);
             const project = projectFromJson(raw);
             if (!isLoxarProject(project)) throw new Error('El archivo no es un proyecto LOXAR válido.');
-            setCanvasState({ nodes: [], edges: [] });
-            await restoreProjectFromPath(selected);
+            await restoreProjectFromPath(selected, project);
             setProjectPath(selected);
             setIsProjectDirty(false);
             setProjectLastSaved(new Date());
@@ -202,7 +207,7 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
         } catch (e) {
             showNotification(e instanceof Error ? e.message : 'No se pudo abrir el proyecto.', 'error');
         }
-    }, [isProjectDirty, restoreProjectFromPath, setProjectPath, setIsProjectDirty, setProjectLastSaved, activeTab, showNotification]);
+    }, [isProjectDirty, restoreProjectFromPath, setCanvasState, setProjectPath, setIsProjectDirty, setProjectLastSaved, activeTab, showNotification]);
 
     const handleSaveProject = useCallback(async () => {
         if (!projectPath) {
