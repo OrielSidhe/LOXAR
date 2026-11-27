@@ -3,6 +3,20 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 20:00] Checkpoint: QA — integración de proveedores sin credenciales (beta)
+
+**Rama:** `master`, árbol limpio al arrancar en `333c01f`, typecheck 0, 41 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `AiSettingsModal.test.tsx` gana 3 tests de integración que cubren sin credenciales reales los ítems 3 y 4 del checklist de FASE D: «Obtener modelos» (la respuesta se refleja en el `datalist`, en `defaultModel` y en `models`, y un error HTTP 401 se muestra sin tocar el formulario) y «Probar sin guardar» (429 inducido produce el hint accionable, la prueba recibe una copia con `extraBody` y la política de reasoning de Nous, y los proveedores persistidos quedan intactos). No se modificó código de producción: los tests verifican el cableado ya existente.
+
+**Cambio:** commit `b0c0f14` (`auto: integration tests for provider discovery and probe without saving`), 1 archivo, 64 inserciones / 1 borrado.
+
+**Validaciones reales:** typecheck 0 · lint (`check:esc`) OK · build OK (15.00 s) · vitest 994/994 (131 archivos, 44.18 s) · spec tocado 6/6 · `audit:orphans` 13 (baseline). Sin push por diseño del skill.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo con credenciales del dueño) y FASE R siguen pendientes; no se marcan como cerradas sin evidencia de ejecución real. Push + CI verde aún requieren autorización explícita.
+
+**Próximo frente:** con `any` de producción agotado, el avance útil es ampliar la cobertura E2E de flujos beta y mantener la suite verde hasta que el dueño ejecute la demo.
+
 ## [2026-11-26 19:00] Checkpoint: CLN — NeographyImageTracer sin `any` (P1)
 
 **Rama:** `master`, árbol limpio al arrancar en `2347472`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.

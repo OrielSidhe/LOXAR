@@ -11,6 +11,7 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 `SESSION_CACHE.json`.
 
 ## Estado actual
+- **2026-11-26 20:00 (QA/beta):** 3 tests de integración nuevos en `AiSettingsModal.test.tsx` para FASE D sin credenciales: descubrimiento de modelos (éxito y error 401) y «Probar sin guardar» con 429 inducido (hint, `extraBody`, reasoning Nous, providers intactos). Commit `b0c0f14` (sin push). Verificado: typecheck 0, lint OK, build OK (15.00 s), vitest 994/994 (131 archivos), audit:orphans 13. FASE D (demo) y R pendientes.
 - **2026-11-26 19:00 (CLN/P1):** `NeographyImageTracer.tsx` 1 `as any` → 0 y `types/imagetracerjs.d.ts` 2 índices `any` → 0. Declaración ambient corregida a la API real de `imagetracerjs@1.2.6` (`imageToSVG(url, callback, options)`) con opciones y resultado tipados; modelo puro `imageTracerModel.ts` (`extractSvgPaths`) con 4 tests. Commit `80cefc8` (sin push). Verificado: typecheck 0, lint OK, build OK (18.84 s), vitest 991/991 (131 archivos), audit:orphans 13. FASE D (demo) y R pendientes.
 - **2026-11-26 18:00 (CLN/P1):** `LexiconAuditPanel.tsx` 1 `as any` → 0; modelo puro `lexiconAuditPanelModel.ts` (catálogo único de 15 categorías, colores exhaustivos, guard de frontera y fallback a la categoría previa) y 4 tests. Commit `dcd4171` (sin push). Verificado: typecheck 0, lint OK, build OK (14.11 s), vitest 987/987 (130 archivos), audit:orphans 13. FASE D (demo) y R pendientes.
 - **2026-11-26 17:00 (CLN/P1):** `NeographyText.tsx` 1 `as any` → 0; modelo puro `neographyTextModel.ts` con `resolveTextLayout` (`ttb` → `writing-mode: vertical-rl` en vez de un `direction` inválido) y 8 tests. Commit `18ecd14` (sin push). Verificado: typecheck 0, lint OK, build OK (13.28 s), vitest 983/983 (129 archivos, árbol combinado con `736beca`). FASE D (demo) y R pendientes.
@@ -265,6 +266,8 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
+**[x] QA — integración de proveedores (beta, 2026-11-26, commit `b0c0f14`).** 3 tests nuevos en `AiSettingsModal.test.tsx`: «Obtener modelos» con éxito y con HTTP 401, y «Probar sin guardar» con HTTP 429 inducido; se verifica el hint, el `extraBody`, la política de reasoning de Nous y que los proveedores persistidos no se mutan. Typecheck 0, lint OK, build OK, vitest 994/994 (131 archivos).
+
 **[x] CLN — `NeographyText` sin `any` (P1, 2026-11-26, commit `18ecd14`).** 1 `as any` → 0: `resolveTextLayout` en `src/utils/neographyTextModel.ts` convierte `ltr`/`rtl`/`ttb` en estilos CSS válidos (el valor `ttb` ahora es escritura vertical real). 8 tests. Typecheck 0, lint OK, build OK, vitest 983/983 (129 archivos).
 
 **[x] CLN — `NeographyImageTracer` sin `any` (P1, 2026-11-26, commit `80cefc8`).** 1 `as any` + 2 índices `any` → 0: la declaración ambient de `imagetracerjs@1.2.6` se corrigió a la API real `imageToSVG(url, callback, options)` con opciones tipadas y resultado de tracedata; la extracción de rutas pasó al modelo puro `imageTracerModel.ts` (`extractSvgPaths`) con 4 tests. Typecheck 0, lint OK, build OK, vitest 991/991 (131 archivos), audit:orphans 13.
