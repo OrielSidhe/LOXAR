@@ -2,6 +2,25 @@
 **Última actualización:** 2026-11-27
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
+## [2026-11-27 14:00] Checkpoint: QA/beta — feedback visible ante fallo de IA en el editor
+
+**Rama:** `master`, árbol limpio al arrancar en `2d8b42a`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. Un cron hermano commiteó `e10ea5b` (importar datos locales notifica fallo del diálogo) durante la corrida: no tocó los archivos de este frente y su trabajo queda cubierto por la verificación del árbol combinado.
+
+**Defecto corregido:** `useAiHandlers` convierte los fallos del proveedor (sin clave, sin red, cuota) en `null`, pero `EntryEditor.handleAiGenerate` y `handleAiComplete` sólo reaccionaban al resultado truthy. El `catch` nunca se ejecutaba, así que los botones visibles «Generar» y «Completar con IA» giraban y terminaban en silencio, sin toast ni banner.
+
+**Fix:** rama `else` en ambos handlers que fija `aiBanner` de error y emite `showNotification(..., 'error')` con un mensaje accionable sobre la configuración del proveedor. El hook sigue siendo la única capa de datos; el feedback queda en la UI y no se duplica el aviso de `handleGenerateAIFromSuggestion`.
+
+**Tests:** nuevo `src/components/__tests__/entryEditorAiFeedback.test.tsx` (3): fallo de Generar, fallo de Completar y contrato de éxito sin aviso de error. Control negativo verificado: sin las ramas `else` fallan 2 de 3.
+
+**Cambio:** commit `1f4c777` (`auto: notificar fallo de IA en Generar y Completar del editor y test de contrato`), 2 archivos, 165 inserciones. Sin push por diseño del skill.
+
+**Verificado sobre el árbol combinado (`e10ea5b` + `1f4c777`):** typecheck 0 · `check:esc` OK · build OK (17.61 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1041/1041 (138 archivos, 35.99 s) · spec puntual 3/3 · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay autorización para consumo de CPU/disco.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes. Push + CI requieren autorización; último run verde conocido `45818130442` (head `4e3f444`), sin número de run para estos commits locales.
+
+**Próximo frente:** mantener la suite verde y cerrar defectos de beta visibles en la demo; el frente de `handleBootstrapImportLocal` ya fue tomado por el cron hermano en `e10ea5b`.
+
+
 ## [2026-11-27 13:11] Checkpoint: QA/beta — feedback visible ante fallo de generación con IA
 
 **Rama:** `master`, árbol limpio al arrancar en `fd919bb`. Durante la corrida un cron hermano editó `useProjectOperations.ts` y su test (TOCTOU/canvas en apertura de proyecto): se revirtió únicamente el bloque propio que tocaba ese mismo archivo y se eligió un frente en otro módulo. Commits del hermano: `1e8f0f9` + checkpoint `a72af6f`. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
