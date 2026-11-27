@@ -2,6 +2,17 @@
 **Última actualización:** 2026-11-27
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
+## [2026-11-27 13:11] Checkpoint: QA/beta — feedback visible ante fallo de generación con IA
+
+**Rama:** `master`, árbol limpio al arrancar en `fd919bb`. Durante la corrida un cron hermano editó `useProjectOperations.ts` y su test (TOCTOU/canvas en apertura de proyecto): se revirtió únicamente el bloque propio que tocaba ese mismo archivo y se eligió un frente en otro módulo. Commits del hermano: `1e8f0f9` + checkpoint `a72af6f`. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+**Defecto corregido:** el botón visible «Generar con IA» de las sugerencias (`SuggestionsWorkbench`, `WorkbenchRightPanel`) no daba ninguna señal cuando el proveedor fallaba: `handleAiGenerate` devolvía `null` tras `setAiStatus('error')` y `handleGenerateAIFromSuggestion` terminaba en silencio, sin toast, sin retirar la sugerencia y sin navegación. En beta esto equivale a un botón muerto.
+**Fix:** rama `else` en `handleGenerateAIFromSuggestion` que notifica `No se pudo generar «<palabra>» con IA. Revisá la configuración del proveedor.` como error, conserva la sugerencia y deja el estado sin cambios; `showNotification` añadido a las dependencias del `useCallback`.
+**Tests:** nuevo `src/hooks/__tests__/useAiHandlers.test.tsx` (3): proveedor que lanza, proveedor que devuelve `null` y contrato de éxito (precarga editor + navegación + retiro de sugerencia). Control negativo: sin la rama `else` fallan 2 de 3.
+**Cambio:** commit `623a2e3` (`auto: notificar fallo de generacion con IA desde sugerencias y test de contrato`), 2 archivos, 155 inserciones / 1 borrado. Sin push por diseño del skill.
+**Verificado sobre el árbol combinado:** typecheck 0 · lint (`check:esc`) OK · build OK (16.60 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1035/1035 (136 archivos, 34.88 s) · spec puntual 3/3 · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay autorización para consumo de CPU/disco. La suite cubre también los commits del cron hermano.
+**GAUNTLET v3.14:** FASE D (demo del dueño) sigue pendiente; FASE R emitida sin cierre formal. Push + CI requieren autorización; último run verde conocido `45818130442` (head `4e3f444`), sin número de run para los commits locales.
+**Próximo frente:** mantener la suite verde y corregir defectos de beta que aparezcan en la demo; revisar los otros botones visibles sin feedback ante fallo (`handleBootstrapImportLocal`, selección de carpeta de exportación) sin duplicar el frente del cron hermano.
+
 
 ## [2026-11-27 12:00] Checkpoint: QA/beta — apertura de proyecto sin éxito falso ni ruta anticipada
 
