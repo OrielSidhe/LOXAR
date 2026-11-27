@@ -5417,3 +5417,42 @@ en el mismo patron de spec sobre la UI real.
 
 **Proximo frente:** E2E de arranque por lexico (item 8) o de export MD/TXT (item 1), en el mismo patron de spec sobre la UI real.
 
+
+## [2026-11-27 03:00] Checkpoint: QA/beta — FASE CMP alcanzable y E2E CMP/FLU
+
+**Rama:** `master`, arbol con trabajo a medias de sesion previa al arrancar en
+`a082c4b` (boton de herramientas en la cabecera + 2 specs E2E nuevos); typecheck 0.
+Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** se cerro el trabajo WIP y se encontro una brecha real de producto en
+FASE CMP: `ModalManager` ofrece todos los lexicos de la sesion, pero
+`useLexiconMerge.loadLexiconEntries` solo leia SQLite, asi que un lexico recien creado
+(sin guardar) listedo para comparar no se podia cargar («No se pudo cargar el lexico»).
+Fix: `useLexicon.getLexiconEntries(name)` como fuente de verdad de la sesion y fallback
+en `useLexiconMerge` cuando el almacen no tiene el lexico; persistido sigue ganando.
+Ademas se cableo el punto de entrada «Herramientas del lexico» en `AppToolbar`, sin el
+cual el modal de comparacion era inalcanzable desde la UI. E2E nuevos:
+`lexicon-compare-merge.spec.ts` (items 3-4: diferencias campo a campo, una por
+seleccion y todas las faltantes) y `lexicon-first-start.spec.ts` (item 8: entradas
+primero, asistente de gramatica bajo demanda, banner FASE FLU no bloqueante).
+Hallazgos de spec: el cambio de lexico con cambios sin guardar pide `window.confirm`
+(Playwright lo descarta salvo que se acepte explicitamente) y las categorias se
+normalizan a minusculas en la UI de comparacion.
+
+**Cambio:** commit `d1f5f62` (`auto: FASE CMP alcanzable y comparable con lexicos sin
+guardar, mas E2E CMP/FLU`), 8 archivos, 242 inserciones / 5 borrados. Sin push, segun
+la regla del skill.
+
+**Validaciones reales sobre el arbol del commit:** typecheck 0 · lint (`check:esc`) OK ·
+build OK (21.20 s) · vitest 998/998 (131 archivos) ·
+`npx playwright test --config tests-gui/playwright.config.ts
+tests-gui/lexicon-compare-merge.spec.ts --workers=1 --reporter=line` 1/1 (33.0 s) ·
+`lexicon-first-start.spec.ts` 1/1 con 1 worker · `audit:orphans` 13 (baseline).
+Sin push: `git rev-list --count origin/master..master` = 55, queda para autorizacion
+según la regla del skill; no hay numero de run para este commit.
+
+**GAUNTLET v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo:
+siguen pendientes. Queda sin cubrir por E2E solo el export MD/TXT (checklist items 1-2).
+
+**Proximo frente:** E2E de export MD/TXT (items 1-2) en el mismo patron de spec sobre
+la UI real; con eso los 8 items de la checklist de demo tendrian cobertura automatica.
