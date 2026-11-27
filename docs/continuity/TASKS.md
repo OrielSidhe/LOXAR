@@ -5456,3 +5456,42 @@ siguen pendientes. Queda sin cubrir por E2E solo el export MD/TXT (checklist ite
 
 **Proximo frente:** E2E de export MD/TXT (items 1-2) en el mismo patron de spec sobre
 la UI real; con eso los 8 items de la checklist de demo tendrian cobertura automatica.
+
+
+## [2026-11-27 04:00] Checkpoint: QA/beta — cobertura E2E de export MD/TXT (FASE D items 1-2)
+
+**Rama:** `master`, arbol con 1 spec WIP de sesion previa al arrancar en `f3a977c`
+(`tests-gui/export-formats.spec.ts`); typecheck 0. Sin senal de cuota; `tencent/hy4-flash:free`
+responde, sin cambio de modelo.
+
+**Bloque avanzado:** se cerro el trabajo WIP y se completo la cobertura E2E de los items 1-2 de la
+checklist de demo FASE D (GAUNTLET v3.14 / FASE EX): activar MD+TXT en Settings, guardar, cerrar y
+reabrir, recargar la pagina y confirmar que el dropdown «Exportar» ofrece exactamente MD y TXT;
+la exportacion TXT se cancela limpiamente en el preview web con la notificacion
+«Establece una carpeta de exportacion primero.» y 0 `pageerror`. El contenido real del TXT
+(cabecera, entradas y exclusion de campos vacios) ya estaba cubierto en
+`src/utils/__tests__/lexiconExport.test.ts`; este spec verifica el cableado UI y la persistencia.
+
+**Hallazgos de spec:** (1) el boton «Exportar» esta deshabilitado sin lexico activo y el guardar de
+la cabecera queda deshabilitado porque `FileControls` no recibe `isDirty`; por eso el spec crea el
+lexico importando un backup JSON por `#lexicon-import-file`, que si persiste en localStorage;
+(2) el banner de ubicacion de proyecto (z-90) tapa la cabecera, asi que Settings se abre desde la
+barra lateral; (3) el trigger del Dropdown es un `div role=button` que envuelve al boton real, por
+lo que el clic usa `.last()` para evitar strict-mode violation.
+
+**Cambio:** commit `551bd44` (`auto: E2E de export MD/TXT con persistencia tras recarga`),
+1 archivo, 104 inserciones. Sin push, segun la regla del skill.
+
+**Validaciones reales sobre el arbol del commit:** typecheck 0 · lint (`check:esc`) OK ·
+build OK (19.19 s) · vitest 998/998 (131 archivos) · spec aislado 1/1 (26.1 s, 1 worker) ·
+`npm run test:gui -- --workers=1` 18/18 (4.4 min, suite completa) · `audit:orphans` 13 (baseline).
+Sin push: `git rev-list --count origin/master..master` = 57, queda para autorizacion segun la regla
+del skill; no hay numero de run para este commit.
+
+**GAUNTLET v3.14:** los 8 items de la checklist de demo tienen cobertura E2E automatica. FASE D
+(demo con credenciales del dueno) y FASE R (reporte evidence-based) siguen pendientes: la cobertura
+automatica no sustituye la ejecucion del dueno.
+
+**Proximo frente:** no queda frente E2E de la checklist. Avanzar hacia FASE D/R requiere la demo
+del dueno o autorizacion para push + CI; mientras tanto, mantener la suite verde y cerrar deuda
+documentada (13 huérfanos, decision de producto).
