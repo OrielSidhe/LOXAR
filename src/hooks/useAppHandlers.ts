@@ -271,8 +271,8 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
 
   const handleBootstrapOpenFound = useCallback(async (p: string) => {
     try {
-      setProjectPath(p);
       await restoreProjectFromPath(p);
+      setProjectPath(p);
       setIsProjectDirty(false);
       saveSessionCache({ projectPath: p, activeTab }).catch(console.error);
       showNotification('Proyecto abierto.', 'success');
@@ -319,8 +319,8 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
         if (data) project.lexicons[name] = data;
       }
       await writeProjectToPath(selected, project);
-      setProjectPath(selected);
       await restoreProjectFromPath(selected);
+      setProjectPath(selected);
       setIsProjectDirty(false);
       saveSessionCache({ projectPath: selected, activeTab }).catch(console.error);
       showNotification(`Proyecto creado con ${names.length} léxico(s) importado(s).`, 'success');

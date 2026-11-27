@@ -51,6 +51,20 @@ export const createEmptyProject = (conlangName = 'Léxico sin nombre', mainLangu
 });
 
 export const projectToJson = (project: LoxarProject): string => JSON.stringify(project, null, 2);
+/**
+ * Frontera de confianza para archivos `.loxar`: `projectFromJson` es sólo
+ * `JSON.parse`, así que cualquier JSON (incluso `{}`) pasaba como proyecto y
+ * la app anunciaba "abierto" sin haber cargado nada.
+ */
+export const isLoxarProject = (value: unknown): value is LoxarProject => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const project = value as Record<string, unknown>;
+    return typeof project.conlangName === 'string'
+        && !!project.lexicons
+        && typeof project.lexicons === 'object'
+        && !Array.isArray(project.lexicons);
+};
+
 export const projectFromJson = (raw: string): LoxarProject | null => {
   try {
     return JSON.parse(raw) as LoxarProject;

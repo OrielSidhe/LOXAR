@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile, exists } from '@tauri-apps/plugin-fs';
-import { createEmptyProject, projectToJson, projectFromJson, LOXAR_PROJECT_VERSION, type LoxarProject, type LoxarCanvasState } from '../services/projectFile';
+import { createEmptyProject, projectToJson, projectFromJson, isLoxarProject, LOXAR_PROJECT_VERSION, type LoxarProject, type LoxarCanvasState } from '../services/projectFile';
 import { loadLexicon, listLexiconNames } from '../services/sqlStorage';
 import { loadSessionCache, saveSessionCache } from '../services/sessionCache';
 import { buildLexiconExport, EXPORT_FORMAT_LABELS, type ExportFormat } from '../utils/lexiconExport';
@@ -145,29 +145,30 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
         }
     }, [writeProjectToPath, showNotification]);
 
+    /**
+     * Aplica un proyecto al estado. Los errores se propagan: antes se tragaban
+     * con `console.error` y los callers anunciaban "Proyecto abierto" aunque la
+     * restauración hubiera fallado a mitad de camino.
+     */
     const restoreProjectFromPath = useCallback(async (path: string) => {
-        try {
-            const raw = await readTextFile(path);
-            const project = projectFromJson(raw);
-            if (!project) return;
-            if (project.lexicons) {
-                Object.entries(project.lexicons).forEach(([name, data]) => {
-                    lexiconHook.upsertLexiconData(name, data);
-                });
-            }
-            if (project.grammar) lexiconHook.updateGrammarManifest(project.grammar);
-            if (project.generativeProfile) lexiconHook.updateGenerativeProfile(project.generativeProfile);
-            if (project.neographyProfile) lexiconHook.updateNeographyProfile(project.neographyProfile);
-            if (project.inflectionProfile) lexiconHook.updateInflectionProfile(project.inflectionProfile);
-            if (project.corpus?.length) lexiconHook.updateCorpus(project.corpus);
-            if (project.customFunctions?.length) {
-                project.customFunctions.forEach(fn => lexiconHook.addCustomFunction(fn));
-            }
-            if (project.session?.activeTab) setActiveTab(project.session.activeTab as AppTabId);
-            if (project.canvas) setCanvasState({ nodes: project.canvas.nodes ?? [], edges: project.canvas.edges ?? [] });
-        } catch (e) {
-            console.error('Failed to restore project', e);
+        const raw = await readTextFile(path);
+        const project = projectFromJson(raw);
+        if (!isLoxarProject(project)) throw new Error('El archivo no es un proyecto LOXAR válido.');
+        if (project.lexicons) {
+            Object.entries(project.lexicons).forEach(([name, data]) => {
+                lexiconHook.upsertLexiconData(name, data);
+            });
         }
+        if (project.grammar) lexiconHook.updateGrammarManifest(project.grammar);
+        if (project.generativeProfile) lexiconHook.updateGenerativeProfile(project.generativeProfile);
+        if (project.neographyProfile) lexiconHook.updateNeographyProfile(project.neographyProfile);
+        if (project.inflectionProfile) lexiconHook.updateInflectionProfile(project.inflectionProfile);
+        if (project.corpus?.length) lexiconHook.updateCorpus(project.corpus);
+        if (project.customFunctions?.length) {
+            project.customFunctions.forEach(fn => lexiconHook.addCustomFunction(fn));
+        }
+        if (project.session?.activeTab) setActiveTab(project.session.activeTab as AppTabId);
+        if (project.canvas) setCanvasState({ nodes: project.canvas.nodes ?? [], edges: project.canvas.edges ?? [] });
     }, [lexiconHook, setActiveTab, setCanvasState]);
 
     const handleNewProject = useCallback(async () => {
@@ -190,7 +191,7 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
             if (typeof selected !== 'string' || !selected) return;
             const raw = await readTextFile(selected);
             const project = projectFromJson(raw);
-            if (!project) throw new Error('El archivo no es un proyecto LOXAR válido.');
+            if (!isLoxarProject(project)) throw new Error('El archivo no es un proyecto LOXAR válido.');
             setCanvasState({ nodes: [], edges: [] });
             await restoreProjectFromPath(selected);
             setProjectPath(selected);

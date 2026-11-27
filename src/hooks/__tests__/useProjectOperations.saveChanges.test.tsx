@@ -11,8 +11,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { JSDOM } from 'jsdom';
-import { writeTextFile } from '@tauri-apps/plugin-fs';
-import { save as saveDialog } from '@tauri-apps/plugin-dialog';
+import { writeTextFile, readTextFile } from '@tauri-apps/plugin-fs';
+import { save as saveDialog, open as openDialog } from '@tauri-apps/plugin-dialog';
 import { useProjectOperations, type UseProjectOperationsOptions } from '../useProjectOperations';
 import type {
   GenerativeProfile,
@@ -51,7 +51,10 @@ const setProjectLastSavedSpy = vi.fn();
 const setProjectPathSpy = vi.fn();
 const saveChangesSpy = vi.fn();
 const writeMock = vi.mocked(writeTextFile);
+const readMock = vi.mocked(readTextFile);
 const saveDialogMock = vi.mocked(saveDialog);
+const openDialogMock = vi.mocked(openDialog);
+const setIsProjectDirtySpy = vi.fn();
 
 const buildOptions = (overrides: Partial<UseProjectOperationsOptions> = {}): UseProjectOperationsOptions => ({
   activeLexicon: [],
@@ -73,7 +76,7 @@ const buildOptions = (overrides: Partial<UseProjectOperationsOptions> = {}): Use
   setLoadingMessage: () => {},
   setProjectPath: setProjectPathSpy,
   setCanvasState: () => {},
-  setIsProjectDirty: () => {},
+  setIsProjectDirty: setIsProjectDirtySpy,
   setProjectLastSaved: setProjectLastSavedSpy,
   setActiveTab: () => {},
   setExportPath: () => {},
@@ -122,8 +125,11 @@ beforeEach(() => {
   notifications.length = 0;
   writeMock.mockReset();
   saveDialogMock.mockReset();
+  readMock.mockReset();
+  openDialogMock.mockReset();
   setProjectLastSavedSpy.mockClear();
   setProjectPathSpy.mockClear();
+  setIsProjectDirtySpy.mockClear();
   saveChangesSpy.mockClear();
 });
 
@@ -278,5 +284,58 @@ describe(' Guardar / Guardar como / Nuevo proyecto', () => {
     expect(notifications).toEqual([
       { message: 'Proyecto "Nuevo Proyecto" creado.', type: 'success' },
     ]);
+  });
+});
+
+describe('handleOpenProject', () => {
+  const validProject = JSON.stringify({
+    version: '0.1.0',
+    conlangName: 'Prueba',
+    mainLanguage: 'Español',
+    updatedAt: '2026-11-27T00:00:00.000Z',
+    lexicons: {},
+  });
+  const open = async (): Promise<void> => {
+    await act(async () => { await latest!.handleOpenProject(); });
+  };
+
+  it('rechaza un JSON que no es un proyecto LOXAR sin fijar ruta ni anunciar éxito', async () => {
+    openDialogMock.mockResolvedValueOnce('C:/tmp/no-proyecto.loxar');
+    readMock.mockResolvedValueOnce('{}');
+    render();
+
+    await open();
+
+    expect(notifications).toEqual([
+      { message: 'El archivo no es un proyecto LOXAR válido.', type: 'error' },
+    ]);
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(setProjectLastSavedSpy).not.toHaveBeenCalled();
+    expect(setIsProjectDirtySpy).not.toHaveBeenCalled();
+  });
+
+  it('no anuncia éxito si falla la lectura durante la restauración', async () => {
+    openDialogMock.mockResolvedValueOnce('C:/tmp/roto.loxar');
+    readMock.mockResolvedValueOnce(validProject).mockRejectedValueOnce(new Error('archivo ilegible'));
+    render();
+
+    await open();
+
+    expect(notifications).toEqual([{ message: 'archivo ilegible', type: 'error' }]);
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(setIsProjectDirtySpy).not.toHaveBeenCalled();
+  });
+
+  it('fija la ruta y anuncia éxito solo después de restaurar el proyecto', async () => {
+    openDialogMock.mockResolvedValueOnce('C:/tmp/abierto.loxar');
+    readMock.mockResolvedValue(validProject);
+    render();
+
+    await open();
+
+    expect(readMock).toHaveBeenCalledTimes(2);
+    expect(setProjectPathSpy).toHaveBeenCalledWith('C:/tmp/abierto.loxar');
+    expect(setIsProjectDirtySpy).toHaveBeenCalledWith(false);
+    expect(notifications).toEqual([{ message: 'Proyecto "Prueba" abierto.', type: 'success' }]);
   });
 });
