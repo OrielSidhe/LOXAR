@@ -3,6 +3,14 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-27 12:00] Checkpoint: QA/beta — apertura de proyecto sin éxito falso ni ruta anticipada
+
+**Rama:** `master`, árbol limpio al arrancar. 72 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+**Defecto corregido:** `projectFromJson` era sólo `JSON.parse`, así que cualquier JSON (`{}`, un arreglo, un número) se aceptaba como proyecto y `handleOpenProject` anunciaba «Proyecto abierto» sin cargar nada. Además `restoreProjectFromPath` tragaba sus errores con `console.error` y los tres callers (`handleOpenProject`, `handleBootstrapOpenFound`, `handleBootstrapImportLocal`) seguían anunciando éxito; dos de ellos fijaban `setProjectPath` ANTES de restaurar.
+**Fix:** nuevo guard de frontera `isLoxarProject` en `src/services/projectFile.ts` (objeto con `conlangName` string y `lexicons` objeto, sin exigir `version` para no romper proyectos heredados); `restoreProjectFromPath` valida y propaga errores; `handleOpenProject` valida antes de aceptar; los dos handlers de bootstrap fijan la ruta sólo tras restauración completa.
+**Tests:** 7 nuevos en `src/services/__tests__/projectFileValidation.test.ts` y 3 en `useProjectOperations.saveChanges.test.tsx` (14 en el archivo).
+**Verificado sobre `13ec7c7`:** typecheck 0, check:esc OK, build OK (15.31 s), vitest 1031/1031 (135 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9. FASE D (demo del dueño) y push + CI siguen pendientes (requieren autorización).
+
 ## [2026-11-27 11:00] Checkpoint: QA/beta — guardar/crear proyecto sin éxito falso ni ruta anticipada
 
 **Rama:** `master`, árbol con 5 archivos WIP al arrancar (predicado compartido del banner de proyecto: `App.tsx`, `AppProjectBootstrapLayer.tsx`, `ProjectBootstrapBanner.tsx`, `bootstrapBanner.ts` y su test). Se verificó typecheck 0 y vitest 1013/1013 sobre ese árbol y se cerró en `c4277bf` sin alterar su contenido. 69 commits locales sin push al arrancar. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
