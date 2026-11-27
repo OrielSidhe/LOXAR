@@ -5510,3 +5510,16 @@ documentada (13 huérfanos, decision de producto).
 
 **Proximo frente:** mantener la suite verde; el unico bloqueo para cerrar v3.14 es la demo del dueno (FASE D) y autorizar push + CI. El WIP del cron hermano en `ProjectBootstrapBanner.tsx` quedo intacto para su corrida.
 
+## [2026-11-27 06:00] Checkpoint: QA/beta — cierre del traductor funcional y suite en verde
+
+**Rama:** `master`, arbol limpio al arrancar. Los 2 archivos que `git status` marcaba como WIP del cron hermano (`ProjectBootstrapBanner.tsx` y su test) eran solo ruido de CRLF: `git diff` y `git diff --cached` estaban vacios y los blobs coincidean con HEAD. Se normalizaron con `git add --renormalize` sin cambiar contenido. 60 commits locales sin push. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto real de beta corregido: `TranslationPlayground` muestra un boton de cierre (X) en su cabecera, pero `AppTabContent` le pasaba `onClose={() => {}}`, asi que pulsarlo no hacia nada y el unico modo de salir era la barra de navegacion. Se cableo `onClose={onOpenDashboard}`, el mismo criterio que ya usa `GrammarTab` con `onBack`, y se anadio un test de contrato que dispara el click real del boton y verifica la navegacion al dashboard. No se tocaron los 8 items de la checklist de demo.
+
+**Cambio:** commit `8d41234` (`auto: cablear cierre del traductor al dashboard y test de contrato`), 2 archivos, 18 inserciones / 2 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre el arbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (16.95 s) · vitest 999/999 (131 archivos) · test puntual 9/9 · `audit:orphans` 13 (baseline). No se corrio `test:gui`: el SOP del proyecto lo declara resource-intensivo y opt-in, y en un cron sin usuario no hay autorizacion para el consumo de CPU/disco.
+
+**GAUNTLET v3.14:** FASE D (demo con credenciales del dueno) y FASE R (reporte evidence-based) siguen pendientes: la cobertura automatica no sustituye la ejecucion del dueno. Push + CI requieren autorizacion; no hay numero de run para este commit.
+
+**Proximo frente:** mantener la suite verde; el unico bloqueo para cerrar v3.14 sigue siendo la demo del dueno (FASE D) y autorizar push + CI.
