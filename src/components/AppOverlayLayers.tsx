@@ -39,6 +39,7 @@ export type AppOverlayLayersProps = AppModalLayerProps & {
   onOpenAiSettings: () => void;
   exportFormats: ExportFormat[];
   onExportFormatsChange: (formats: ExportFormat[]) => void;
+  onExportPathChange: (path: string | null) => void;
 };
 
 const AppOverlayLayers: React.FC<AppOverlayLayersProps> = props => {
@@ -51,6 +52,7 @@ const AppOverlayLayers: React.FC<AppOverlayLayersProps> = props => {
     onOpenAiSettings,
     exportFormats,
     onExportFormatsChange,
+    onExportPathChange,
     ...modal
   } = props;
 
@@ -67,6 +69,7 @@ const AppOverlayLayers: React.FC<AppOverlayLayersProps> = props => {
         onOpenAiSettings={onOpenAiSettings}
         exportFormats={exportFormats}
         onExportFormatsChange={onExportFormatsChange}
+        onExportPathChange={onExportPathChange}
       />
     </>
   );

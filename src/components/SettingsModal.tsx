@@ -78,7 +78,8 @@ const SettingsModal: React.FC<{
   onOpenAiSettings?: () => void;
   exportFormats: ExportFormat[];
   onExportFormatsChange: (formats: ExportFormat[]) => void;
-}> = ({ open, onClose, onOpenAiSettings, exportFormats, onExportFormatsChange }) => {
+  onExportPathChange: (path: string | null) => void;
+}> = ({ open, onClose, onOpenAiSettings, exportFormats, onExportFormatsChange, onExportPathChange }) => {
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [section, setSection] = useState<SectionId>('appearance');
   const [saved, setSaved] = useState(false);
@@ -142,6 +143,9 @@ const SettingsModal: React.FC<{
       exportFormats: settings.exportFormats,
     });
     onExportFormatsChange(settings.exportFormats);
+    // Sincronizar también el estado de la app: el cache se lee solo al hidratar,
+    // así que Guardar en Settings debe reflejar la carpeta en la sesión actual.
+    onExportPathChange(settings.backupFolder || null);
     setSaved(true);
     if (settings.soundsEnabled) audioService.playClick();
   };

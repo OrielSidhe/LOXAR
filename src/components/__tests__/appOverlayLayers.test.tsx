@@ -62,6 +62,7 @@ vi.mock('../AppSettingsModalLayer', () => ({
       data-testid="layer-settings"
       data-show={String(Boolean(props.showSettings))}
       data-formats={String((props.exportFormats as string[] | undefined)?.length ?? 0)}
+      data-has-path-callback={String(Boolean(props.onExportPathChange))}
     />
   ),
 }));
@@ -189,6 +190,7 @@ const baseOverlayProps = (
   onOpenAiSettings: () => {},
   exportFormats: ['json'],
   onExportFormatsChange: () => {},
+  onExportPathChange: () => {},
   ...overrides,
 });
 
@@ -297,6 +299,7 @@ describe('AppOverlayLayers (P1)', () => {
     const settings = container.querySelector('[data-testid="layer-settings"]')!;
     expect(settings.getAttribute('data-show')).toBe('true');
     expect(settings.getAttribute('data-formats')).toBe('3');
+    expect(settings.getAttribute('data-has-path-callback')).toBe('true');
   });
 });
 

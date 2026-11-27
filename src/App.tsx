@@ -466,6 +466,7 @@ const App = () => {
             onOpenAiSettings={openAiSettingsFromSettings}
             exportFormats={exportFormats}
             onExportFormatsChange={setExportFormats}
+            onExportPathChange={setExportPath}
           />
 
           <AppHeaderLayer

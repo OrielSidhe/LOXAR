@@ -8,6 +8,7 @@ type AppSettingsModalLayerProps = {
   onOpenAiSettings?: () => void;
   exportFormats: ExportFormat[];
   onExportFormatsChange: (formats: ExportFormat[]) => void;
+  onExportPathChange: (path: string | null) => void;
 };
 
 const AppSettingsModalLayer: React.FC<AppSettingsModalLayerProps> = ({
@@ -16,6 +17,7 @@ const AppSettingsModalLayer: React.FC<AppSettingsModalLayerProps> = ({
   onOpenAiSettings,
   exportFormats,
   onExportFormatsChange,
+  onExportPathChange,
 }) => {
   if (!showSettings) return null;
   return (
@@ -25,6 +27,7 @@ const AppSettingsModalLayer: React.FC<AppSettingsModalLayerProps> = ({
       onOpenAiSettings={onOpenAiSettings}
       exportFormats={exportFormats}
       onExportFormatsChange={onExportFormatsChange}
+      onExportPathChange={onExportPathChange}
     />
   );
 };
