@@ -3,6 +3,24 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-26 23:00] Checkpoint: QA/beta — cobertura E2E de neografía
+
+**Rama:** `master`, árbol limpio al arrancar en `0fb1325`, typecheck 0, 48 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** nuevo spec `tests-gui/neography-glyph-editor.spec.ts` (2 tests) cubre el flujo beta de neografía por la UI real: entrada por la barra lateral «Escritura» → subtab «Editor de Glifos», creación de un glifo desde «Nuevo Glifo» (el editor muestra «Editando: glifo-1» y la ficha persiste al volver a la cuadrícula), y recorrido de los modos «Ligaduras» y «Preview» sin `pageerror`. No se modificó código de producción. Se excluyó «Exportar TTF»: en Tauri abre un diálogo nativo no automatizable en modo web.
+
+**Hallazgo para el E2E:** los botones del header de neografía incluyen el texto del icono material en su nombre accesible (`grid_view Glifos`, `join Ligaduras`, `visibility Preview`); los selectores por nombre exacto sin ese prefijo fallan. El subtab «Editor de Glifos» sí expone ese nombre exacto.
+
+**Cambio:** commit `2de784f` (`auto: E2E de editor de glifos y modos de neografia (flujo beta)`), 1 archivo, 78 inserciones. Sin push por diseño del skill.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (17.79 s) · vitest 997/997 (131 archivos) · `npm run test:gui -- --workers=1` 14/14 (2.8 min, árbol combinado con el spec WIP de un cron hermano, no stageado ni commiteado por esta corrida) · spec aislado 2/2 (30.5 s) · `audit:orphans` 13 (baseline). El cron hermano dejó `tests-gui/phonology-extraction.spec.ts` sin commitear; no se tocó.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo con credenciales del dueño) y FASE R siguen pendientes; no se marcan como cerradas sin evidencia de ejecución real.
+
+**Próximo frente:** completar la cobertura E2E beta restante (exportación desde la UI con ruta configurada — requiere decidir cómo sortear el diálogo nativo—) y mantener la suite verde hasta que el dueño ejecute la demo. Push + CI requieren autorización.
+
+---
+
 ## [2026-11-26 21:00] Checkpoint: QA/beta — cobertura E2E de reimportación de backup
 ## [2026-11-26 22:00] Checkpoint: QA/beta — cobertura E2E de importación CSV con mapeo
 
