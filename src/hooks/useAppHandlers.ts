@@ -342,18 +342,29 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
   }, [writeProjectToPath, restoreProjectFromPath, setProjectPath, setIsProjectDirty, showNotification, setShowProjectBootstrap, activeTab]);
 
   const handleWidgetAddWord = useCallback((word: string) => {
-    lexiconHook.addWord({ Raíz: word, Léxema: [word], Categoría: 'sustantivo', Significado: ['[Pendiente]'], extraData: {} });
-    // F4: Guardar inmediatamente para que funcione con app minimizada
-    lexiconHook.saveChanges();
-    showNotification(`Palabra "${word}" añadida desde el Widget.`, 'success');
-  }, [lexiconHook, showNotification]);
+    // saveChanges() posterior leía el state del render anterior y perdía
+    // la entrada: addWordAndSave persiste y confirma en un solo paso.
+    if (!activeLexiconName) {
+      showNotification('No hay un léxico activo. Creá uno antes de agregar desde el widget.', 'error');
+      return;
+    }
+    const saved = lexiconHook.addWordAndSave({
+      Raíz: word, Léxema: [word], Categoría: 'sustantivo', Significado: ['[Pendiente]'], extraData: {},
+    });
+    if (saved) showNotification(`Palabra "${word}" añadida desde el Widget.`, 'success');
+  }, [activeLexiconName, lexiconHook, showNotification]);
 
   const handleWidgetAddInflection = useCallback((payload: { word: string; originalMeaning: string; formName: string }) => {
-    lexiconHook.addWord({ Raíz: payload.word, Léxema: [payload.word], Categoría: 'desconocida', Significado: [`${payload.formName} de ${payload.originalMeaning}`], extraData: {} });
-    // F4: Guardar inmediatamente para que funcione con app minimizada
-    lexiconHook.saveChanges();
-    showNotification(`Flexión "${payload.word}" añadida.`, 'success');
-  }, [lexiconHook, showNotification]);
+    if (!activeLexiconName) {
+      showNotification('No hay un léxico activo. Creá una flexión desde un léxico activo.', 'error');
+      return;
+    }
+    const saved = lexiconHook.addWordAndSave({
+      Raíz: payload.word, Léxema: [payload.word], Categoría: 'desconocida',
+      Significado: [`${payload.formName} de ${payload.originalMeaning}`], extraData: {},
+    });
+    if (saved) showNotification(`Flexión "${payload.word}" añadida.`, 'success');
+  }, [activeLexiconName, lexiconHook, showNotification]);
 
   const handleWidgetSearch = useCallback((term: string) => {
     if (!activeLexicon || !term || typeof term !== 'string') {

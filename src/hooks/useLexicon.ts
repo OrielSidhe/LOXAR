@@ -63,6 +63,9 @@ const sortAndReindex = (lexicon: NewLexiconEntry[]): LexiconEntry[] => {
     return reindexLexicon(sorted);
 };
 
+const appendAndSortEntry = (entries: LexiconEntry[] | undefined, data: NewLexiconEntry): LexiconEntry[] =>
+    sortAndReindex([...(entries || []), { ...data, ID: '0' }]);
+
 const getUniqueLexiconName = (baseName: string, lexicons: { [name: string]: LexiconData }): string => {
     if (!lexicons[baseName]) return baseName;
     let index = 2;
@@ -243,10 +246,44 @@ export const useLexicon = (
 
     const addWord = useCallback((newEntryData: NewLexiconEntry) => {
         if (!state.activeLexiconName) return;
-        const currentEntries = [...(state.lexicons[state.activeLexiconName]?.entries || [])];
-        currentEntries.push({ ...newEntryData, ID: '0' });
-        updateActiveLexiconEntries(sortAndReindex(currentEntries), true, 1);
+        updateActiveLexiconEntries(appendAndSortEntry(state.lexicons[state.activeLexiconName]?.entries, newEntryData), true, 1);
     }, [state.activeLexiconName, state.lexicons, updateActiveLexiconEntries]);
+
+    /**
+     * Ruta del widget: agrega la entrada y la persiste en el MISMO tick.
+     * `addWord` + `saveChanges()` escribía el `state` del render anterior, así
+     * que la palabra nunca llegaba a localStorage y el widget anunciaba éxito.
+     * Devuelve false (ya con notificación) si no hay léxico activo o falla la
+     * escritura.
+     */
+    const addWordAndSave = useCallback((newEntryData: NewLexiconEntry): boolean => {
+        const name = state.activeLexiconName;
+        if (!name || !state.lexicons[name]) {
+            showNotification('No hay un léxico activo. Creá uno antes de agregar desde el widget.', 'error');
+            return false;
+        }
+        const entries = appendAndSortEntry(state.lexicons[name].entries, newEntryData);
+        const lexiconToSave: LexiconData = { ...state.lexicons[name], entries, wordsAddedSinceSave: 0 };
+        try {
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${name}`, JSON.stringify(lexiconToSave));
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, JSON.stringify(Object.keys(state.lexicons)));
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, name);
+            if (isTauri()) saveLexicon(name, lexiconToSave).catch(console.error);
+        } catch (error) {
+            console.error('Failed to save widget entry', error);
+            showNotification('Error al guardar los cambios.', 'error');
+            return false;
+        }
+        const nextState: LexiconState = {
+            ...state,
+            lexicons: { ...state.lexicons, [name]: lexiconToSave },
+            isDirty: false,
+        };
+        setPreviousState(state);
+        undoRedo.set(nextState);
+        setState(nextState);
+        return true;
+    }, [state, showNotification, undoRedo]);
 
     const addBatchWords = useCallback((entries: NewLexiconEntry[]) => {
         if (!state.activeLexiconName) return;
@@ -636,7 +673,7 @@ export const useLexicon = (
         activeInflectionProfile, activeGrammar, activeCorpus, activeMetadata, activeCustomFunctions, lexicons: state.lexicons,
         lexiconNames, isDirty: state.isDirty, canUndo: undoRedo.canUndo || previousState !== null, importState, wordsAddedSinceSave,
 
-        setActiveLexicon, createNewLexicon, renameLexicon, deleteLexicon, addWord, addBatchWords, editWord,
+        setActiveLexicon, createNewLexicon, renameLexicon, deleteLexicon, addWord, addWordAndSave, addBatchWords, editWord,
         deleteWord, deleteBatchWords, batchUpdateFunction, getLexiconSample, getLexiconEntries, updateActiveLexicon,
         updateActiveLexiconEntries, updateGenerativeProfile, updateNeographyProfile, updateInflectionProfile, updateCorpus, updateGrammarManifest, saveChanges, undoChange,
         startImportProcess, cancelImport, setImportMapping, resolveConflict, proceedWithValidEntries,
