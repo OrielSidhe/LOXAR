@@ -482,6 +482,7 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     } catch (e) {
       setAiStatus('error');
       setAiProgress(null);
+      showNotification(`No se pudieron completar las funciones con IA: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
     }
   }, [lexiconHook, activeCustomFunctions, showNotification, setAiStatus, setAiProgress]);
 
@@ -495,6 +496,7 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     } catch (e) {
       setAiStatus('error');
       setAiProgress(null);
+      showNotification(`No se pudieron completar los campos con IA: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
     }
   }, [lexiconHook, showNotification, setAiStatus, setAiProgress]);
 
