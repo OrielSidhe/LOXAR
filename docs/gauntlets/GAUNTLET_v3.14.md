@@ -161,6 +161,7 @@ definirlas antes de tener datos.
 | FLU | Léxico/gramática primero | `9921103` | pendiente push | CERRADA |
 | D | Checklist demo (lo hace el usuario) | — | — | PENDIENTE |
 | R | Reporte final evidence-based | `docs/gauntlets/REPORT_v3.14.md` | — | EMITIDO — cierre formal supeditado a FASE D y a push autorizado |
+| QA/beta | Hidratación de `tourOnStart` corregida | `35ae27f` | pendiente push | CERRADA |
 
 ## CHECKLIST DEMO (FASE D — la ejecuta el usuario, NO yo)
 
