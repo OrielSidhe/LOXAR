@@ -125,6 +125,26 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
         setIsProjectDirty(false);
     }, [setProjectLastSaved, setIsProjectDirty]);
 
+    const pickProjectPath = useCallback(async (defaultPath: string): Promise<string | null> => {
+        try {
+            const result = await save({ filters: [{ name: 'LOXAR Project', extensions: ['loxar'] }], defaultPath });
+            return typeof result === 'string' && result ? result : null;
+        } catch (e) {
+            showNotification(`No se pudo seleccionar la ubicación del proyecto: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
+            return null;
+        }
+    }, [showNotification]);
+
+    const tryWriteProject = useCallback(async (path: string, payload: LoxarProject): Promise<boolean> => {
+        try {
+            await writeProjectToPath(path, payload);
+            return true;
+        } catch (e) {
+            showNotification(`No se pudo guardar el proyecto: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
+            return false;
+        }
+    }, [writeProjectToPath, showNotification]);
+
     const restoreProjectFromPath = useCallback(async (path: string) => {
         try {
             const raw = await readTextFile(path);
@@ -154,15 +174,14 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
         if (isProjectDirty && !window.confirm('Tienes cambios sin guardar. ¿Crear nuevo proyecto de todos modos?')) return;
         // LISTÓN: zero window.prompt — default name instead of prompting
         const name = 'Nuevo Proyecto';
-        const selected = await save({ filters: [{ name: 'LOXAR Project', extensions: ['loxar'] }], defaultPath: `${name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'proyecto'}.loxar` });
-        if (typeof selected !== 'string' || !selected) return;
-        const project = createEmptyProject(name, 'Español');
-        await writeProjectToPath(selected, project);
+        const selected = await pickProjectPath(`${name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'proyecto'}.loxar`);
+        if (!selected) return;
+        if (!(await tryWriteProject(selected, createEmptyProject(name, 'Español')))) return;
         setProjectPath(selected);
         setCanvasState({ nodes: [], edges: [] });
         saveSessionCache({ projectPath: selected, activeTab }).catch(console.error);
         showNotification(`Proyecto "${name}" creado.`, 'success');
-    }, [isProjectDirty, writeProjectToPath, setProjectPath, setCanvasState, activeTab, showNotification]);
+    }, [isProjectDirty, pickProjectPath, tryWriteProject, setProjectPath, setCanvasState, activeTab, showNotification]);
 
     const handleOpenProject = useCallback(async () => {
         if (isProjectDirty && !window.confirm('Tienes cambios sin guardar. ¿Abrir otro proyecto de todos modos?')) return;
@@ -186,27 +205,27 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
 
     const handleSaveProject = useCallback(async () => {
         if (!projectPath) {
-            const selected = await save({ filters: [{ name: 'LOXAR Project', extensions: ['loxar'] }], defaultPath: `${activeMetadata?.conlangName || 'proyecto'}.loxar` });
-            if (typeof selected !== 'string' || !selected) return;
+            const selected = await pickProjectPath(`${activeMetadata?.conlangName || 'proyecto'}.loxar`);
+            if (!selected) return;
+            if (!(await tryWriteProject(selected, buildProjectPayload()))) return;
             setProjectPath(selected);
-            await writeProjectToPath(selected, buildProjectPayload());
             saveSessionCache({ projectPath: selected, activeTab }).catch(console.error);
             showNotification('Proyecto guardado.', 'success');
             return;
         }
-        await writeProjectToPath(projectPath, buildProjectPayload());
+        if (!(await tryWriteProject(projectPath, buildProjectPayload()))) return;
         saveSessionCache({ projectPath, activeTab }).catch(console.error);
         showNotification('Cambios guardados en el proyecto.', 'success');
-    }, [projectPath, buildProjectPayload, writeProjectToPath, activeMetadata?.conlangName, activeTab, setProjectPath, showNotification]);
+    }, [projectPath, pickProjectPath, tryWriteProject, buildProjectPayload, activeMetadata?.conlangName, activeTab, setProjectPath, showNotification]);
 
     const handleSaveProjectAs = useCallback(async () => {
-        const selected = await save({ filters: [{ name: 'LOXAR Project', extensions: ['loxar'] }], defaultPath: `${activeMetadata?.conlangName || 'proyecto'}.loxar` });
-        if (typeof selected !== 'string' || !selected) return;
+        const selected = await pickProjectPath(`${activeMetadata?.conlangName || 'proyecto'}.loxar`);
+        if (!selected) return;
+        if (!(await tryWriteProject(selected, buildProjectPayload()))) return;
         setProjectPath(selected);
-        await writeProjectToPath(selected, buildProjectPayload());
         saveSessionCache({ projectPath: selected, activeTab }).catch(console.error);
         showNotification('Proyecto guardado como.', 'success');
-    }, [buildProjectPayload, writeProjectToPath, activeMetadata?.conlangName, activeTab, setProjectPath, showNotification]);
+    }, [pickProjectPath, tryWriteProject, buildProjectPayload, activeMetadata?.conlangName, activeTab, setProjectPath, showNotification]);
 
     const handleFileExport = useCallback(async (format: ExportFormat) => {
         if (!exportPath || !activeLexiconName) {
@@ -241,14 +260,7 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
 
     const handleSaveChanges = useCallback(async () => {
         lexiconHook.saveChanges();
-        if (projectPath) {
-            try {
-                await writeProjectToPath(projectPath, buildProjectPayload());
-            } catch (e) {
-                showNotification(`No se pudo guardar el proyecto: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
-                return;
-            }
-        }
+        if (projectPath && !(await tryWriteProject(projectPath, buildProjectPayload()))) return;
         showNotification("Cambios guardados.", 'success');
         if (exportPath && activeLexiconName && lexicons[activeLexiconName]) {
             const date = new Date().toISOString().replace(/:/g, '-');
@@ -263,7 +275,7 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
                     }
                 }).catch(e => console.error("Auto-backup failed", e));
         }
-    }, [lexiconHook, showNotification, exportPath, activeLexiconName, lexicons, projectPath, buildProjectPayload, writeProjectToPath, setBackups]);
+    }, [lexiconHook, showNotification, exportPath, activeLexiconName, lexicons, projectPath, buildProjectPayload, tryWriteProject, setBackups]);
 
     return {
         buildProjectPayload,

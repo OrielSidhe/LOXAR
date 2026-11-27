@@ -12,6 +12,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { JSDOM } from 'jsdom';
 import { writeTextFile } from '@tauri-apps/plugin-fs';
+import { save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { useProjectOperations, type UseProjectOperationsOptions } from '../useProjectOperations';
 import type {
   GenerativeProfile,
@@ -47,8 +48,10 @@ type Operations = ReturnType<typeof useProjectOperations>;
 
 const notifications: Notification[] = [];
 const setProjectLastSavedSpy = vi.fn();
+const setProjectPathSpy = vi.fn();
 const saveChangesSpy = vi.fn();
 const writeMock = vi.mocked(writeTextFile);
+const saveDialogMock = vi.mocked(saveDialog);
 
 const buildOptions = (overrides: Partial<UseProjectOperationsOptions> = {}): UseProjectOperationsOptions => ({
   activeLexicon: [],
@@ -68,7 +71,7 @@ const buildOptions = (overrides: Partial<UseProjectOperationsOptions> = {}): Use
   showNotification: (message, type) => { notifications.push({ message, type }); },
   setIsLoading: () => {},
   setLoadingMessage: () => {},
-  setProjectPath: () => {},
+  setProjectPath: setProjectPathSpy,
   setCanvasState: () => {},
   setIsProjectDirty: () => {},
   setProjectLastSaved: setProjectLastSavedSpy,
@@ -118,7 +121,9 @@ const save = async (): Promise<void> => {
 beforeEach(() => {
   notifications.length = 0;
   writeMock.mockReset();
+  saveDialogMock.mockReset();
   setProjectLastSavedSpy.mockClear();
+  setProjectPathSpy.mockClear();
   saveChangesSpy.mockClear();
 });
 
@@ -164,5 +169,114 @@ describe('handleSaveChanges', () => {
     expect(saveChangesSpy).toHaveBeenCalledTimes(1);
     expect(writeMock).not.toHaveBeenCalled();
     expect(notifications).toEqual([{ message: 'Cambios guardados.', type: 'success' }]);
+  });
+});
+
+describe(' Guardar / Guardar como / Nuevo proyecto', () => {
+  const run = async (name: 'handleSaveProject' | 'handleSaveProjectAs' | 'handleNewProject'): Promise<void> => {
+    await act(async () => { await (latest![name] as () => Promise<void>)(); });
+  };
+
+  it('handleSaveProject con ruta: un fallo de escritura no anuncia éxito', async () => {
+    writeMock.mockRejectedValueOnce(new Error('sin permisos'));
+    render();
+
+    await run('handleSaveProject');
+
+    expect(notifications).toEqual([
+      { message: 'No se pudo guardar el proyecto: sin permisos', type: 'error' },
+    ]);
+    expect(setProjectLastSavedSpy).not.toHaveBeenCalled();
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+  });
+
+  it('handleSaveProject sin ruta: no fija la ruta elegida si falla la escritura', async () => {
+    saveDialogMock.mockResolvedValueOnce('C:/tmp/nuevo.loxar');
+    writeMock.mockRejectedValueOnce(new Error('disco lleno'));
+    render({ projectPath: null });
+
+    await run('handleSaveProject');
+
+    expect(saveDialogMock).toHaveBeenCalledTimes(1);
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([
+      { message: 'No se pudo guardar el proyecto: disco lleno', type: 'error' },
+    ]);
+  });
+
+  it('handleSaveProject sin ruta: fija la ruta y anuncia éxito solo después de escribir', async () => {
+    saveDialogMock.mockResolvedValueOnce('C:/tmp/nuevo.loxar');
+    writeMock.mockResolvedValueOnce(undefined);
+    render({ projectPath: null });
+
+    await run('handleSaveProject');
+
+    expect(writeMock).toHaveBeenCalledTimes(1);
+    expect(setProjectPathSpy).toHaveBeenCalledWith('C:/tmp/nuevo.loxar');
+    expect(notifications).toEqual([{ message: 'Proyecto guardado.', type: 'success' }]);
+  });
+
+  it('handleSaveProjectAs: un fallo de escritura conserva la ruta anterior', async () => {
+    saveDialogMock.mockResolvedValueOnce('C:/tmp/otro.loxar');
+    writeMock.mockRejectedValueOnce(new Error('ruta de solo lectura'));
+    render();
+
+    await run('handleSaveProjectAs');
+
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([
+      { message: 'No se pudo guardar el proyecto: ruta de solo lectura', type: 'error' },
+    ]);
+  });
+
+  it('handleSaveProjectAs: anuncia éxito solo con la escritura confirmada', async () => {
+    saveDialogMock.mockResolvedValueOnce('C:/tmp/otro.loxar');
+    writeMock.mockResolvedValueOnce(undefined);
+    render();
+
+    await run('handleSaveProjectAs');
+
+    expect(setProjectPathSpy).toHaveBeenCalledWith('C:/tmp/otro.loxar');
+    expect(notifications).toEqual([{ message: 'Proyecto guardado como.', type: 'success' }]);
+  });
+
+  it('handleNewProject: un fallo de escritura no cambia la ruta ni anuncia creación', async () => {
+    saveDialogMock.mockResolvedValueOnce('C:/tmp/creado.loxar');
+    writeMock.mockRejectedValueOnce(new Error('disco lleno'));
+    render();
+
+    await run('handleNewProject');
+
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([
+      { message: 'No se pudo guardar el proyecto: disco lleno', type: 'error' },
+    ]);
+  });
+
+  it('handleNewProject: un fallo del diálogo notifica error y nunca escribe', async () => {
+    saveDialogMock.mockRejectedValueOnce(new Error('diálogo caído'));
+    render();
+
+    await run('handleNewProject');
+
+    expect(writeMock).not.toHaveBeenCalled();
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([
+      { message: 'No se pudo seleccionar la ubicación del proyecto: diálogo caído', type: 'error' },
+    ]);
+  });
+
+  it('handleNewProject: confirma la creación solo después de escribir el proyecto vacío', async () => {
+    saveDialogMock.mockResolvedValueOnce('C:/tmp/creado.loxar');
+    writeMock.mockResolvedValueOnce(undefined);
+    render();
+
+    await run('handleNewProject');
+
+    expect(writeMock).toHaveBeenCalledTimes(1);
+    expect(setProjectPathSpy).toHaveBeenCalledWith('C:/tmp/creado.loxar');
+    expect(notifications).toEqual([
+      { message: 'Proyecto "Nuevo Proyecto" creado.', type: 'success' },
+    ]);
   });
 });
