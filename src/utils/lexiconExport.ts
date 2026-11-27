@@ -108,11 +108,14 @@ export const buildCsvContent = (entries: LexiconEntry[]): string => {
  * TXT: cabecera con nombre del léxico, idioma principal y fecha; una entrada
  * por línea con los campos no vacíos.
  */
-export const buildTxtContent = ({ lexiconName, metadata, entries }: LexiconExportTarget): string => {
+export const buildTxtContent = (
+  { lexiconName, metadata, entries }: LexiconExportTarget,
+  date: Date = new Date(),
+): string => {
   const header = [
     `Léxico: ${lexiconName}`,
     metadata?.mainLanguage ? `Idioma principal: ${metadata.mainLanguage}` : '',
-    `Fecha de exportación: ${exportDateStamp()}`,
+    `Fecha de exportación: ${exportDateStamp(date)}`,
     `Entradas: ${entries.length}`,
   ].filter(Boolean);
 
@@ -135,13 +138,16 @@ export const buildTxtContent = ({ lexiconName, metadata, entries }: LexiconExpor
  * categoría con tabla de entradas completas. Orden de categorías = primera
  * aparición en el léxico; las entradas sin categoría van a "Sin categoría".
  */
-export const buildMdContent = ({ lexiconName, metadata, entries }: LexiconExportTarget): string => {
+export const buildMdContent = (
+  { lexiconName, metadata, entries }: LexiconExportTarget,
+  date: Date = new Date(),
+): string => {
   const lines: string[] = [
     `# Léxico: ${lexiconName}`,
     '',
   ];
   if (metadata?.mainLanguage) lines.push(`**Idioma principal:** ${metadata.mainLanguage}`);
-  lines.push(`**Fecha de exportación:** ${exportDateStamp()}`);
+  lines.push(`**Fecha de exportación:** ${exportDateStamp(date)}`);
   lines.push(`**Entradas:** ${entries.length}`);
 
   const byCategory = new Map<string, LexiconEntry[]>();
@@ -193,9 +199,9 @@ export const buildLexiconExport = (
     case 'csv':
       return { fileName: `${base}_${stamp}.csv`, content: buildCsvContent(entries) };
     case 'txt':
-      return { fileName: `${base}_${stamp}.txt`, content: buildTxtContent({ lexiconName, metadata, entries }) };
+      return { fileName: `${base}_${stamp}.txt`, content: buildTxtContent({ lexiconName, metadata, entries }, date) };
     case 'md':
-      return { fileName: `${base}_${stamp}.md`, content: buildMdContent({ lexiconName, metadata, entries }) };
+      return { fileName: `${base}_${stamp}.md`, content: buildMdContent({ lexiconName, metadata, entries }, date) };
     default: {
       // Cierre exhaustivo: si aparece un formato nuevo sin rama, falla en
       // lugar de exportar silenciosamente en formato equivocado.

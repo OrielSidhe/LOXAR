@@ -107,6 +107,17 @@ describe('lexiconExport: contenido por formato', () => {
     expect(md).toContain('a\\|b');
   });
 
+  it('las cabeceras TXT/MD usan la fecha recibida, no la del reloj', () => {
+    const date = new Date('2026-11-20T12:00:00Z');
+    const target = { lexiconName: 'Quavanol', metadata: null, entries };
+
+    expect(buildTxtContent(target, date)).toContain('Fecha de exportación: 2026-11-20');
+    expect(buildMdContent(target, date)).toContain('**Fecha de exportación:** 2026-11-20');
+    expect(buildLexiconExport('txt', target, date).content).toContain('Fecha de exportación: 2026-11-20');
+    expect(buildLexiconExport('md', target, date).content).toContain('**Fecha de exportación:** 2026-11-20');
+    expect(buildLexiconExport('txt', target, date).fileName).toContain('2026-11-20.txt');
+  });
+
   it('buildLexiconExport devuelve el descriptor por formato y falla en formato desconocido', () => {
     const date = new Date('2026-11-20T12:00:00Z');
     const target = { lexiconName: 'Mi Léxico', metadata: null, entries };
