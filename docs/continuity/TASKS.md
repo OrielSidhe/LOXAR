@@ -2,6 +2,24 @@
 **Última actualización:** 2026-11-27
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
+## [2026-11-27 16:00] Checkpoint: QA/beta — lote IA sin exito falso ni semillas vacias
+
+**Rama:** `master`, arbol con el WIP del cron anterior en `useProjectOperations.ts` y su test al arrancar (`handleSetExportPath`); verificado y cerrado en `633e007` sin tocar otros frentes. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Defecto corregido:** `handleGenerateBatch` (`useWorkQueue.ts`), detras del boton visible «Lote IA» de `WorkbenchRightPanel`, convertia cada fallo del proveedor en una semilla con `Raiz`/`Lexema` vacios y al terminar emitia «Lote generado: N palabra(s) en la cola de trabajo.» con `aiStatus('complete')` y navegacion al workbench. Con la IA caida (sin clave, cuota o red) el usuario veia un exito falso y una cola inutilizable.
+
+**Fix:** las llamadas sin resultado (throw o `{raiz:'', lexema:''}`) se contabilizan y no se encolan; si ninguna produjo salida, `aiStatus('error')`, notificacion de error con el numero de fallos y sin navegacion. Si hay resultados parciales, se encolan solo los reales y el mensaje explicita cuantos fallaron. El camino sin fallos conserva el mensaje original.
+
+**Tests:** nuevo `src/hooks/__tests__/useWorkQueue.batchFeedback.test.tsx` (4): todos lanzan, salidas vacias, lote parcial y exito total. Control negativo verificado: con el codigo anterior fallan 3 de 4.
+
+**Cambio:** commit `f23b2c2` (`auto: lote IA sin resultados notifica error y no encola semillas vacias`), 2 archivos, 180 inserciones / 6 borrados. Sin push por diseno del skill.
+
+**Validaciones reales:** typecheck 0 · `check:esc` OK · build OK (18.45 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1051/1051 (141 archivos, 42.18 s) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay autorizacion para consumo de CPU/disco. Push + CI requieren autorizacion; 85 commits locales al verificar (86 con este checkpoint de docs), sin numero de run para ellos.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes; la cobertura automatica no sustituye la demo del dueno.
+
+**Proximo frente:** mantener la suite verde y cerrar defectos de beta visibles en la demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI sobre `master`.
+
 ## [2026-11-27 15:00] Checkpoint: QA/beta — feedback ante fallo de IA en operaciones masivas
 
 **Rama:** `master`, árbol con el WIP del cron hermano en `useProjectOperations.ts` y sus docs al arrancar (`handleSetExportPath`); no se tocó ese frente. typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
