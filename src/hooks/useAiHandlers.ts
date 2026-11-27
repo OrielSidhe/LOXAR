@@ -108,8 +108,12 @@ export function useAiHandlers(options: UseAiHandlersOptions) {
             setEditorMode('add');
             setActiveTab('workbench');
             setSuggestions((prev: MissingWord[]) => prev.filter((s: MissingWord) => s.Significado !== word.Significado));
+        } else {
+            // El botón «Generar con IA» es visible; sin este aviso un fallo del
+            // proveedor (sin clave, sin red, cuota) dejaba al usuario sin feedback.
+            showNotification(`No se pudo generar «${word.Significado}» con IA. Revisá la configuración del proveedor.`, 'error');
         }
-    }, [handleAiGenerate, setInitialDataForAdd, setEditorMode, setActiveTab, setSuggestions]);
+    }, [handleAiGenerate, showNotification, setInitialDataForAdd, setEditorMode, setActiveTab, setSuggestions]);
 
     const handleAddManuallyFromSuggestion = useCallback((word: SuggestionWord) => {
         const category = word.Categoría || word.Función || 'desconocida';
