@@ -285,6 +285,10 @@ export const useLexicon = (
         return shuffled.slice(0, count);
     }, [state.lexicons, state.activeLexiconName]);
 
+    const getLexiconEntries = useCallback((name: string): LexiconEntry[] | undefined => {
+        return state.lexicons[name]?.entries;
+    }, [state.lexicons]);
+
     const updateGenerativeProfile = useCallback((newProfile: GenerativeProfile) => updateActiveLexicon({ profile: newProfile }), [updateActiveLexicon]);
     const updateNeographyProfile = useCallback((newProfile: NeographyProfile) => updateActiveLexicon({ neography: newProfile }), [updateActiveLexicon]);
     const updateInflectionProfile = useCallback((newProfile: InflectionProfile) => updateActiveLexicon({ inflection: newProfile }), [updateActiveLexicon]);
@@ -633,7 +637,7 @@ export const useLexicon = (
         lexiconNames, isDirty: state.isDirty, canUndo: undoRedo.canUndo || previousState !== null, importState, wordsAddedSinceSave,
 
         setActiveLexicon, createNewLexicon, renameLexicon, deleteLexicon, addWord, addBatchWords, editWord,
-        deleteWord, deleteBatchWords, batchUpdateFunction, getLexiconSample, updateActiveLexicon,
+        deleteWord, deleteBatchWords, batchUpdateFunction, getLexiconSample, getLexiconEntries, updateActiveLexicon,
         updateActiveLexiconEntries, updateGenerativeProfile, updateNeographyProfile, updateInflectionProfile, updateCorpus, updateGrammarManifest, saveChanges, undoChange,
         startImportProcess, cancelImport, setImportMapping, resolveConflict, proceedWithValidEntries,
         resanitizeAndContinue, applyCharacterRepair, aiCompleteFunctions, aiFillMissingFields, manageFunctions, addCustomFunction, manageHyphens,

@@ -59,6 +59,7 @@ const entry = (overrides: Partial<LexiconEntry> = {}): LexiconEntry => ({
 const baseOptions = (overrides: Partial<UseLexiconMergeOptions> = {}): UseLexiconMergeOptions => ({
   activeLexicon: [entry({ ID: '1', Léxema: ['kira'], Significado: ['fuego'] })],
   activeLexiconName: 'Quavanol',
+  getSessionLexiconEntries: () => undefined,
   updateActiveLexiconEntries: vi.fn(),
   showNotification: vi.fn(),
   ...overrides,
@@ -104,6 +105,23 @@ describe('useLexiconMerge', () => {
     });
 
     expect(loaded).toBeNull();
+  });
+
+  it('resuelve desde la sesion un lexico creado que aun no se guardo', async () => {
+    backend.loadLexicon.mockResolvedValue(null);
+    const sessionEntries = [entry({ ID: 'sesion-1', Léxema: ['mila'], Significado: ['agua'] })];
+    const getSessionLexiconEntries = vi.fn((name: string) =>
+      name === 'Sin guardar' ? sessionEntries : undefined,
+    );
+    renderProbe(baseOptions({ getSessionLexiconEntries }));
+
+    let loaded: LexiconEntry[] | null = 'unset' as unknown as LexiconEntry[] | null;
+    await act(async () => {
+      loaded = await latest!.loadLexiconEntries('Sin guardar');
+    });
+
+    expect(getSessionLexiconEntries).toHaveBeenCalledWith('Sin guardar');
+    expect(loaded).toBe(sessionEntries);
   });
 
   it('degrada a null y registra cuando el almacen falla', async () => {

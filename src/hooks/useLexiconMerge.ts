@@ -23,6 +23,8 @@ import { buildLexiconMerge, NO_ACTIVE_LEXICON_MESSAGE } from '../utils/lexiconMe
 export interface UseLexiconMergeOptions {
   activeLexicon: LexiconEntry[];
   activeLexiconName: string | null;
+  /** Entradas de la sesión en curso (aún no persistidas) por nombre de léxico. */
+  getSessionLexiconEntries: (name: string) => LexiconEntry[] | undefined;
   /** Persiste las entradas fusionadas en el lexico activo. */
   updateActiveLexiconEntries: (entries: LexiconEntry[], makeDirty?: boolean, newWordsCount?: number) => void;
   showNotification: (message: string, type: 'success' | 'error') => void;
@@ -36,19 +38,23 @@ export interface UseLexiconMergeResult {
 }
 
 export function useLexiconMerge(options: UseLexiconMergeOptions): UseLexiconMergeResult {
-  const { activeLexicon, activeLexiconName, updateActiveLexiconEntries, showNotification } = options;
+  const { activeLexicon, activeLexiconName, getSessionLexiconEntries, updateActiveLexiconEntries, showNotification } = options;
 
   const loadLexiconEntries = useCallback(
     async (name: string): Promise<LexiconEntry[] | null> => {
+      let storedEntries: LexiconEntry[] | null = null;
       try {
         const data = await loadLexicon(name);
-        return data?.entries ?? null;
+        storedEntries = data?.entries ?? null;
       } catch (e) {
         console.error(`No se pudo cargar el léxico "${name}" para comparar.`, e);
-        return null;
       }
+      // El modal lista todos los léxicos de la sesión, incluidos los recién
+      // creados que todavía no se guardaron en SQLite. Si el almacén no los
+      // tiene, se resuelven desde el estado de useLexicon (fuente de verdad).
+      return storedEntries ?? getSessionLexiconEntries(name) ?? null;
     },
-    [],
+    [getSessionLexiconEntries],
   );
 
   const mergeLexiconEntries = useCallback(

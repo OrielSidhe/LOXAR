@@ -283,6 +283,7 @@ const App = () => {
   const { loadLexiconEntries, mergeLexiconEntries } = useLexiconMerge({
     activeLexicon,
     activeLexiconName,
+    getSessionLexiconEntries: lexiconHook.getLexiconEntries,
     updateActiveLexiconEntries: lexiconHook.updateActiveLexiconEntries,
     showNotification,
   });
@@ -487,6 +488,7 @@ const App = () => {
             onSetExportPath={handleSetExportPath}
             onRestore={openRestore}
             onOpenAbout={openAbout}
+            onOpenTools={() => handleOpenModal('lexicon_tools')}
             onStartTour={handleStartTour}
             onOpenAiSettings={openAiSettings}
             onQuit={handleQuit}

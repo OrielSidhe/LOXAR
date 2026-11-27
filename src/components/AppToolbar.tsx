@@ -2,6 +2,7 @@ import React from 'react';
 import LexiconSelector from './LexiconSelector';
 import FileControls from './FileControls';
 import InfoIcon from './icons/InfoIcon';
+import WrenchIcon from './icons/WrenchIcon';
 import type { ExportFormat } from '../utils/lexiconExport';
 
 export interface AppToolbarProps {
@@ -18,6 +19,7 @@ export interface AppToolbarProps {
   onSetExportPath: () => void;
   onRestore: () => void;
   onOpenAbout: () => void;
+  onOpenTools: () => void;
   onStartTour: () => void;
   onOpenAiSettings: () => void;
   onQuit: () => void;
@@ -45,6 +47,7 @@ const AppToolbar: React.FC<AppToolbarProps> = ({
   onSetExportPath,
   onRestore,
   onOpenAbout,
+  onOpenTools,
   onStartTour,
   onOpenAiSettings,
   onQuit,
@@ -90,6 +93,16 @@ const AppToolbar: React.FC<AppToolbarProps> = ({
         onSaveProjectAs={onSaveProjectAs}
         projectPath={projectPath}
       />
+      <button
+        type="button"
+        onClick={onOpenTools}
+        disabled={disabled}
+        aria-label="Herramientas del léxico"
+        title="Herramientas del léxico"
+        className="p-2 text-text-secondary hover:text-primary transition-colors hover:bg-white/5 rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <WrenchIcon className="w-6 h-6" />
+      </button>
       <button onClick={onStartTour} className="p-2 text-text-secondary hover:text-primary transition-colors hover:bg-white/5 rounded-full">
         <InfoIcon className="w-6 h-6" />
       </button>

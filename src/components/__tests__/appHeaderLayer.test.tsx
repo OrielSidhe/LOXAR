@@ -43,6 +43,7 @@ vi.mock('../AppToolbar', () => ({
       data-dirty={String(props.isDirty)}
       data-has-project-path={String(Boolean(props.projectPath))}
       data-has-about={String(Boolean(props.onOpenAbout))}
+      data-has-tools={String(Boolean(props.onOpenTools))}
     />
   ),
 }));
@@ -80,6 +81,7 @@ const baseProps = (overrides: Partial<AppHeaderLayerProps> = {}): AppHeaderLayer
   onSetExportPath: () => {},
   onRestore: () => {},
   onOpenAbout: () => {},
+  onOpenTools: () => {},
   onStartTour: () => {},
   onOpenAiSettings: () => {},
   onQuit: () => {},
@@ -160,6 +162,7 @@ describe('AppHeaderLayer (P1)', () => {
     expect(toolbar.getAttribute('data-dirty')).toBe('true');
     expect(toolbar.getAttribute('data-has-project-path')).toBe('true');
     expect(toolbar.getAttribute('data-has-about')).toBe('true');
+    expect(toolbar.getAttribute('data-has-tools')).toBe('true');
   });
 
   it('soporta los callbacks opcionales de Header ausentes', async () => {
