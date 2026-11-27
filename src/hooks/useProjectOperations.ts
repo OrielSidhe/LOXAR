@@ -239,12 +239,17 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
 
     const markProjectDirty = useCallback(() => setIsProjectDirty(true), [setIsProjectDirty]);
 
-    const handleSaveChanges = useCallback(() => {
+    const handleSaveChanges = useCallback(async () => {
         lexiconHook.saveChanges();
-        showNotification("Cambios guardados.", 'success');
         if (projectPath) {
-            writeProjectToPath(projectPath, buildProjectPayload()).catch(() => {});
+            try {
+                await writeProjectToPath(projectPath, buildProjectPayload());
+            } catch (e) {
+                showNotification(`No se pudo guardar el proyecto: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
+                return;
+            }
         }
+        showNotification("Cambios guardados.", 'success');
         if (exportPath && activeLexiconName && lexicons[activeLexiconName]) {
             const date = new Date().toISOString().replace(/:/g, '-');
             const safeName = activeLexiconName.replace(/[^a-z0-9]/gi, '_').toLowerCase();
