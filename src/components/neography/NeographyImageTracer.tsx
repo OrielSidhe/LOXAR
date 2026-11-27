@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import ImageTracer from 'imagetracerjs';
+import type { ImageTracerOptions } from 'imagetracerjs';
+import { extractSvgPaths } from '../../utils/imageTracerModel';
 import UploadIcon from '../icons/UploadIcon';
 import AutoFixIcon from '../icons/AutoFixIcon';
 
@@ -31,7 +33,7 @@ const NeographyImageTracer = ({ onTraceComplete, onCancel }: NeographyImageTrace
         if (!imageUrl) return;
         setIsProcessing(true);
 
-        const options = {
+        const options: ImageTracerOptions = {
             ltres: 1,
             qtres: 1,
             pathomit: 8,
@@ -46,17 +48,10 @@ const NeographyImageTracer = ({ onTraceComplete, onCancel }: NeographyImageTrace
         };
 
         setTimeout(() => {
-            (ImageTracer as any).imageToSVG(
+            ImageTracer.imageToSVG(
                 imageUrl,
                 (svgstr: string) => {
-                    const paths: string[] = [];
-                    const regex = /d="([^"]+)"/g;
-                    let match;
-                    while ((match = regex.exec(svgstr)) !== null) {
-                        paths.push(match[1]);
-                    }
-
-                    const combinedPath = paths.join(' ');
+                    const combinedPath = extractSvgPaths(svgstr);
                     setPreviewSvg(combinedPath);
                     setIsProcessing(false);
                 },
