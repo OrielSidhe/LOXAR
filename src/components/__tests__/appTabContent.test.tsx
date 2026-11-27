@@ -63,7 +63,12 @@ vi.mock('../GrammarTab', () => ({
 
 vi.mock('../TranslationPlayground', () => ({
   __esModule: true,
-  default: () => <div data-testid="tab-translator" />,
+  default: (props: MockProps) => (
+    <button
+      data-testid="tab-translator"
+      onClick={() => (props.onClose as () => void)()}
+    />
+  ),
 }));
 
 vi.mock('../ToolsTab', () => ({
@@ -316,5 +321,16 @@ describe('AppTabContent (P1)', () => {
   it('GrammarTab recibe el módulo activo', async () => {
     const container = await renderContent(baseProps({ activeTab: 'grammar', activeGrammarModule: 'morphology' }));
     expect(container.querySelector('[data-testid="tab-grammar"]')!.getAttribute('data-module')).toBe('morphology');
+  });
+
+  it('el cierre del traductor vuelve al dashboard', async () => {
+    const onOpenDashboard = vi.fn();
+    const container = await renderContent(baseProps({ activeTab: 'translator', onOpenDashboard }));
+    const closeButton = container.querySelector('[data-testid="tab-translator"]')!;
+    await act(async () => {
+      closeButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+      await flush();
+    });
+    expect(onOpenDashboard).toHaveBeenCalledTimes(1);
   });
 });

@@ -450,7 +450,7 @@ const AppTabContent: React.FC<AppTabContentProps> = ({
           grammar={grammar}
           corpus={corpus}
           onUpdateCorpus={onUpdateCorpus}
-          onClose={() => {}}
+          onClose={onOpenDashboard}
         />
       )}
       {activeTab === 'tools' && (
