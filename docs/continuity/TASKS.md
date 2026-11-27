@@ -5694,3 +5694,37 @@ documentada (13 huérfanos, decision de producto).
 **GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes.
 
 **Próximo frente:** mantener la suite verde; el único bloqueo sigue siendo la demo del dueño y autorizar push + CI sobre `master`.
+
+## [2026-11-27 17:00] Checkpoint: QA/beta — widget persiste antes de anunciar éxito
+
+**Rama:** `master`, árbol limpio al arrancar en `db39f56`, typecheck 0. Sin señal de cuota;
+`tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto real de beta en los dos handlers del widget (`useAppHandlers`):
+`handleWidgetAddWord`/`handleWidgetAddInflection` llamaban `addWord` y, en el mismo tick,
+`saveChanges()`. Como `saveChanges` lee el `state` del render anterior, la entrada nueva no se
+escribía en localStorage y el widget anunciaba «añadida» de todos modos; sin léxico activo
+`addWord` tampoco hacía nada y el éxito seguía emitiéndose. Nuevo `addWordAndSave` en
+`useLexicon`: calcula las entradas ordenadas/reindexadas, escribe léxico + índice + activo en el
+mismo tick (con SQLite en espejo), actualiza el estado y devuelve `boolean`; comparte
+`appendAndSortEntry` con `addWord`. Los handlers del widget validan léxico activo, usan ese
+método y sólo notifican éxito cuando la escritura se confirmó. Nuevo
+`src/hooks/__tests__/useAppHandlers.widgetFeedback.test.tsx` (6 tests): sin léxico activo,
+persistencia confirmada, fallo de escritura y las tres variantes de flexión.
+
+**Cambio:** commit `fd322c8` (`auto: widget persiste la entrada antes de anunciar exito`),
+3 archivos, 264 inserciones / 14 borrados. Sin push, según la regla del skill. El WIP del cron
+hermano quedó verificado y cerrado en `1298dec` (`auto: exportar gramatica exige carpeta y
+notifica fallos del bridge`, 2 archivos, 4 tests); se documenta aquí aunque esta corrida no
+tocó ese bloque.
+
+**Validaciones reales sobre el árbol combinado (`fd322c8`):** typecheck 0 · lint (`check:esc`)
+OK · build OK (19.49 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · test puntual
+6/6 · vitest 1061/1061 (143 archivos, 42.41 s) · `audit:orphans` 13 (baseline). `test:gui` NO
+ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay autorización para consumo de
+CPU/disco. 88 commits locales sin push, sin número de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes.
+
+**Próximo frente:** mantener la suite verde; el único bloqueo sigue siendo la demo del dueño y
+autorizar push + CI sobre `master`.
