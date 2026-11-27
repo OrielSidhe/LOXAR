@@ -12,6 +12,7 @@ import type { AISettings, AIProviderConfig } from '../../services/aiProviderRegi
 const loadAIConfig = vi.fn();
 const saveAIConfig = vi.fn();
 const discoverModelsMock = vi.fn();
+const testAiConnectionMock = vi.fn();
 
 vi.mock('../../services/modelDiscovery', () => ({
   discoverModels: (...args: unknown[]) => discoverModelsMock(...args),
@@ -20,7 +21,7 @@ vi.mock('../../services/modelDiscovery', () => ({
 vi.mock('../../services/geminiService', () => ({
   loadAIConfig: (...args: unknown[]) => loadAIConfig(...args),
   saveAIConfig: (...args: unknown[]) => saveAIConfig(...args),
-  testAiConnection: vi.fn(),
+  testAiConnection: (...args: unknown[]) => testAiConnectionMock(...args),
   DEFAULT_GEMINI_MODEL: 'gemini-2.5-flash',
   DEFAULT_OLLAMA_MODEL: 'llama3',
   APP_NAME: 'Loxar',
@@ -105,6 +106,8 @@ beforeEach(() => {
   loadAIConfig.mockReset();
   saveAIConfig.mockReset();
   saveAIConfig.mockResolvedValue(undefined);
+  discoverModelsMock.mockReset();
+  testAiConnectionMock.mockReset();
 });
 
 afterEach(() => {
@@ -176,5 +179,65 @@ describe('FASE U: formulario real de proveedor', () => {
 
     expect(document.querySelector('[role="alert"]')).not.toBeNull();
     expect(buttonByText('Guardar proveedor').disabled).toBe(true);
+  });
+
+  it('obtiene modelos del proveedor y los ofrece en el formulario sin guardar', async () => {
+    await renderModal({ activeProviderId: 'nous', providers: [provider({})] });
+    await click(buttonByText('+ Agregar proveedor'));
+    await setField('#form-provider-name', 'Nous nueva');
+    await setField('#form-provider-baseurl', 'https://api.nousresearch.com/v1');
+    discoverModelsMock.mockResolvedValue({ models: ['modelo-uno', 'modelo-dos'] });
+
+    await click(buttonByText('Obtener modelos'));
+
+    expect(discoverModelsMock).toHaveBeenCalledTimes(1);
+    const draft = discoverModelsMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(draft.baseURL).toBe('https://api.nousresearch.com/v1');
+    const optionValues = Array.from(document.querySelectorAll('#form-provider-discovered-models option'))
+      .map(option => option.getAttribute('value'));
+    expect(optionValues).toEqual(['modelo-uno', 'modelo-dos']);
+    expect((document.querySelector('#form-provider-model') as HTMLInputElement).value).toBe('modelo-uno');
+    expect((document.querySelector('#form-provider-models') as HTMLInputElement).value)
+      .toBe('modelo-uno, modelo-dos');
+  });
+
+  it('muestra el error de descubrimiento sin alterar el modelo del formulario', async () => {
+    await renderModal({ activeProviderId: 'nous', providers: [provider({})] });
+    await click(buttonByText('+ Agregar proveedor'));
+    await setField('#form-provider-baseurl', 'https://api.example.com/v1');
+    discoverModelsMock.mockResolvedValue({ models: [], error: 'HTTP 401: key inválida' });
+
+    await click(buttonByText('Obtener modelos'));
+
+    const alert = document.querySelector('[data-testid="provider-form"] [role="alert"]');
+    expect(alert?.textContent).toContain('HTTP 401: key inválida');
+    expect((document.querySelector('#form-provider-model') as HTMLInputElement).value).toBe('');
+    expect(buttonByText('Guardar proveedor').disabled).toBe(true);
+  });
+
+  it('prueba sin guardar con extraBody del formulario, aplica la política de reasoning y muestra el hint', async () => {
+    await renderModal({
+      activeProviderId: 'nous',
+      providers: [provider({ extraBody: { tags: ['user=uid-1'] }, reasoningEffort: 'high' })],
+    });
+    await click(buttonsByText('Editar')[0]);
+    testAiConnectionMock.mockResolvedValue({ success: false, error: 'HTTP 429: cuota', details: 'body' });
+
+    await click(buttonByText('Probar sin guardar'));
+
+    expect(testAiConnectionMock).toHaveBeenCalledTimes(1);
+    const probe = testAiConnectionMock.mock.calls[0][0] as { providerConfig: AIProviderConfig };
+    expect(probe.providerConfig.extraBody).toEqual({ tags: ['user=uid-1'] });
+    expect(probe.providerConfig.reasoningEffort).toBe('off');
+    expect(probe.providerConfig.id).toBe('nous');
+    expect(document.body.textContent).toContain('HTTP 429: cuota / rate limit');
+
+    await click(buttonByText('Cancelar edición'));
+    await click(buttonByText('Guardar Configuracion'));
+
+    const saved = saveAIConfig.mock.calls[0][0] as AISettings;
+    expect(saved.providers).toHaveLength(1);
+    expect(saved.providers[0].extraBody).toEqual({ tags: ['user=uid-1'] });
+    expect(saved.providers[0].reasoningEffort).toBe('high');
   });
 });
