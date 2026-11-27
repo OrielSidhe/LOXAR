@@ -7,6 +7,8 @@ import { generateWordPool } from '../services/phoneticGenerator';
 import { loadCoreLexicon, assignSemantics } from '../data/coreLexicon';
 import type { AssignedWord } from '../types/coreLexicon';
 
+type GeneratedBatchEntry = { Significado: string; Categoría: string; Raíz: string; Léxema: string[] };
+
 export function useWorkQueue(options: {
     getLexiconSample: (count: number) => LexiconEntry[];
     activeInflectionProfile: InflectionProfile;
@@ -75,23 +77,36 @@ export function useWorkQueue(options: {
         try {
             const sample = getLexiconSample(30);
             const CHUNK = 10;
-            const results: { Significado: string; Categoría: string; Raíz?: string; Léxema?: string[] }[] = [];
+            const results: GeneratedBatchEntry[] = [];
+            let failures = 0;
             for (let i = 0; i < items.length; i += CHUNK) {
                 const chunk = items.slice(i, i + CHUNK);
-                const chunkRes = await Promise.all(chunk.map(async (w) => {
+                const chunkRes = await Promise.all(chunk.map(async (w): Promise<GeneratedBatchEntry | null> => {
                     const cat = w.Categoría || 'desconocida';
                     try {
                         const r = await generateRootAndLexeme(w.Significado, cat, sample, generativeProfile, modes, activeLexicon);
-                        return { Significado: w.Significado, Categoría: cat, Raíz: r?.raiz || '', Léxema: r?.lexema ? [r.lexema] : [] };
+                        if (!r || (!r.raiz && !r.lexema)) {
+                            failures++;
+                            return null;
+                        }
+                        return { Significado: w.Significado, Categoría: cat, Raíz: r.raiz || '', Léxema: r.lexema ? [r.lexema] : [] };
                     } catch {
-                        return { Significado: w.Significado, Categoría: cat, Raíz: '', Léxema: [] as string[] };
+                        failures++;
+                        return null;
                     }
                 }));
-                results.push(...chunkRes);
+                results.push(...chunkRes.filter((r): r is GeneratedBatchEntry => r !== null));
+            }
+            if (results.length === 0) {
+                setAiStatus('error');
+                showNotification(`No se pudo generar el lote: ${failures} palabra(s) sin resultado. Revisá la configuración del proveedor.`, 'error');
+                return;
             }
             setAiStatus('complete');
             enqueueItems(results);
-            showNotification(`Lote generado: ${results.length} palabra(s) en la cola de trabajo.`, 'success');
+            showNotification(failures > 0
+                ? `Lote generado: ${results.length} palabra(s); ${failures} fallaron.`
+                : `Lote generado: ${results.length} palabra(s) en la cola de trabajo.`, 'success');
             setActiveTab('workbench');
         } catch (e) {
             setAiStatus('error');
