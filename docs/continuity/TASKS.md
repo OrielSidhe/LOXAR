@@ -1,5 +1,5 @@
 # Loxar Task Board – Estado Actual del Proyecto
-**Última actualización:** 2026-11-26
+**Última actualización:** 2026-11-27
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
@@ -5402,4 +5402,18 @@ siguen pendientes. Quedan sin cubrir por E2E los items 1-4 y 7-8 de la checklist
 
 **Proximo frente:** E2E de extraccion morfologica (item 7) o de arranque por lexico (item 8),
 en el mismo patron de spec sobre la UI real.
+
+## [2026-11-27 01:00] Checkpoint: QA/beta — E2E de extraccion morfologica del lexico (FASE D item 7)
+
+**Rama:** `master`, arbol limpio al arrancar en `da497e6`, typecheck 0. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** spec E2E nuevo `tests-gui/morphology-extraction.spec.ts` (1 test) cubre el checklist de demo FASE D item 7 (GAUNTLET v3.14 FASE MY) por la UI real: crear lexico → registrar tres pares raiz→forma (`pata→patan`, `mila→milan`, `tun→tunka`) → Gramatica/Morfologia → «Extraer del lexico» → dos afijos editables (`-n` con 2 pares, `-ka` con 1) con evidencia por regla junto a cada uno → resumen «Extraido de 3 entradas ... Reintentar no duplica» → segunda pasada idempotente → 0 `pageerror`. Sin cambios de aplicacion: la feature ya existia y solo faltaba su cobertura E2E punta a punta. Hallazgo: los dos inputs de forma comparten el placeholder `-ka`, asi que el spec los lee con `evaluateAll` en vez de un locator singular.
+
+**Cambio:** commit `4aa7c3a` (`auto: E2E de extraccion morfologica del lexico con evidencia por regla`), 1 archivo nuevo, 106 inserciones. Sin push, segun la regla del skill.
+
+**Validaciones reales sobre el arbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (38.74 s) · vitest 997/997 (131 archivos) · `npx playwright test --config tests-gui/playwright.config.ts tests-gui/morphology-extraction.spec.ts --workers=1 --reporter=line` 1/1 (31.7 s, Vite caliente) · `audit:orphans` 13 (baseline). Sin push: `git rev-list --count origin/master..master` = 53, queda para autorizacion segun la regla del skill; no hay numero de run para este commit.
+
+**GAUNTLET v3.13/v3.14:** FASE D (demo) la ejecuta el usuario y FASE R depende de esa demo: siguen pendientes. Quedan sin cubrir por E2E los items 1-4 y 8 de la checklist de demo (export MD/TXT, comparacion/merge y arranque por lexico).
+
+**Proximo frente:** E2E de arranque por lexico (item 8) o de export MD/TXT (item 1), en el mismo patron de spec sobre la UI real.
 
