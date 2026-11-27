@@ -5495,3 +5495,18 @@ automatica no sustituye la ejecucion del dueno.
 **Proximo frente:** no queda frente E2E de la checklist. Avanzar hacia FASE D/R requiere la demo
 del dueno o autorizacion para push + CI; mientras tanto, mantener la suite verde y cerrar deuda
 documentada (13 huérfanos, decision de producto).
+
+## [2026-11-27 05:00] Checkpoint: QA/beta — carpeta de exportacion aplicada sin recargar y E2E de contenido TXT/MD
+
+**Rama:** `master`, arbol con 2 archivos WIP de un cron hermano al arrancar (`ProjectBootstrapBanner.tsx` y su test); cambios propios limpios. typecheck 0. 58 commits locales sin push. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto real de beta corregido: `SettingsModal.handleSave` persistia `exportPath` en `sessionCache` pero no actualizaba el estado de la app, asi que configurar «Carpeta de backup» y pulsar Guardar seguja produciendo «Establece una carpeta de exportacion primero.» hasta recargar. Se anadio el callback `onExportPathChange`, propagado por `AppOverlayLayers` → `AppSettingsModalLayer` → `SettingsModal` y conectado a `setExportPath` en `App.tsx` (mismo patron que `onExportFormatsChange`). Nuevo spec `tests-gui/export-content.spec.ts` (1 test): crea el lexico por backup JSON, activa TXT y fija la carpeta en Settings sin recargar, sustituye `window.loxarBridge.exportFile` por un capturador y verifica el contenido real de TXT y MD (cabecera, 2 entradas, `externalID`, secciones por categoria) con 0 `pageerror`. Control negativo: al retirar la linea de sincronizacion el spec falla (sin notificacion de exportacion).
+
+**Cambio:** commit `e4aba36` (`auto: sincronizar carpeta de exportacion al guardar Settings y E2E de contenido TXT/MD`), 6 archivos, 134 inserciones / 1 borrado. Sin push por diseno del skill; no se tocaron los 2 archivos WIP del cron hermano.
+
+**Validaciones reales sobre el arbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (19.77 s) · vitest 998/998 (131 archivos) · `npm run test:gui -- --workers=1` 19/19 (4.9 min, suite completa, Vite en 127.0.0.1:5173) · spec nuevo 1/1 (17.8 s) · `audit:orphans` 13 (baseline).
+
+**GAUNTLET v3.14:** FASE EX queda reforzada con evidencia de contenido real de TXT/MD. FASE D (demo con credenciales del dueno) y FASE R (reporte evidence-based) siguen pendientes: la cobertura automatica no sustituye la ejecucion del dueno. Push + CI requieren autorizacion.
+
+**Proximo frente:** mantener la suite verde; el unico bloqueo para cerrar v3.14 es la demo del dueno (FASE D) y autorizar push + CI. El WIP del cron hermano en `ProjectBootstrapBanner.tsx` quedo intacto para su corrida.
+
