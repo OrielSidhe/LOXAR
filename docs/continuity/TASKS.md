@@ -5597,3 +5597,16 @@ documentada (13 huérfanos, decision de producto).
 **Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (19.74 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · test puntual 4/4 · vitest 1003/1003 (132 archivos, 36.27 s) · `audit:orphans` 13 (baseline, 323 archivos). `test:gui` NO ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay autorización para consumo de CPU/disco. CI: último run verde `45818130442` (head `4e3f444`); los 64 commits locales no tienen número de run.
 **GAUNTLET v3.14:** fase QA/beta posterior a R registrada en la spec; FASE D (demo del dueño) sigue pendiente y FASE R sigue emitida sin cierre formal. Push + CI requieren autorización.
 **Próximo frente:** mantener la suite verde; el único bloqueo para cerrar v3.14 sigue siendo la demo del dueño (FASE D) y autorizar push + CI sobre `master`.
+
+## [2026-11-27 13:00] Checkpoint: QA/beta — apertura sin doble lectura ni destrucción de canvas
+**Rama:** `master`, árbol limpio al arrancar en `fd919bb`, typecheck 0. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto real de beta en `useProjectOperations`. `handleOpenProject` llamaba `setCanvasState({nodes:[],edges:[]})` antes de validar/leer, de modo que un archivo inválido o un error de lectura destruían el canvas del proyecto en uso sin que cambiara la ruta. Además `restoreProjectFromPath` volvía a leer y parsear el mismo `.loxar` que ya se había validado (doble I/O, ventana TOCTOU y posibilidad de restaurar contenido distinto). `restoreProjectFromPath(path, parsed?)` acepta ahora el proyecto ya parseado; `handleOpenProject` la invoca con ese objeto y no toca el canvas por su cuenta; la restauración siempre deriva el canvas de `project.canvas` (vacío si falta), eliminando también el canvas huérfano del proyecto anterior en los callers de bootstrap.
+
+**Cambio:** commit `1e8f0f9` (`auto: abrir proyecto lee una sola vez y no destruye el canvas ante fallos`), 2 archivos, 36 inserciones / 11 borrados. Sin push por diseño del skill. WIP ajeno en `src/hooks/useAiHandlers.ts` intacto, no stageado ni commiteado.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · `check:esc` OK · build OK (18.87 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · test puntual 15/15 · vitest 1032/1032 (135 archivos, 36.37 s) · `audit:orphans` 13 (baseline, 324 archivos). `test:gui` NO ejecutado: SOP §9 opt-in, sin autorización en cron. Push + CI requieren autorización.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes.
+
+**Próximo frente:** mantener la suite verde; el único bloqueo sigue siendo la demo del dueño y autorizar push + CI sobre `master`.
