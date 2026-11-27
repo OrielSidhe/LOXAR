@@ -15,6 +15,13 @@
 
 import React, { useState } from 'react';
 import type { AssignedWord, CoreLexiconEntry } from '../types/coreLexicon';
+import {
+    CATEGORY_COLORS,
+    CORE_LEXICON_CATEGORIES,
+    parseCoreLexiconCategory,
+} from '../utils/lexiconAuditPanelModel';
+
+export { CATEGORY_COLORS };
 
 interface LexiconAuditPanelProps {
   /** Pool de palabras con asignaciones */
@@ -30,24 +37,6 @@ interface LexiconAuditPanelProps {
   /** Conceptos disponibles para el selector de categoría */
   coreLexicon?: CoreLexiconEntry[];
 }
-
-const CATEGORY_COLORS: Record<string, string> = {
-  'Naturaleza': '#22c55e',
-  'Elementos': '#3b82f6',
-  'Anatomía': '#ef4444',
-  'Verbs of Motion': '#f59e0b',
-  'Verbs of Perception': '#8b5cf6',
-  'Verbs of Communication': '#06b6d4',
-  'Verbs of Thinking': '#ec4899',
-  'Verbs of Emotion': '#f43f5e',
-  'Verbs of State': '#6366f1',
-  'Adjetivos de Calidad': '#14b8a6',
-  'Cantidad y Número': '#84cc16',
-  'Tiempo': '#64748b',
-  'Lugar y Dirección': '#a855f7',
-  'Personas y Roles': '#e11d48',
-  'Objetos Cotidianos': '#0ea5e9',
-};
 
 export const LexiconAuditPanel: React.FC<LexiconAuditPanelProps> = ({
   assignedPool,
@@ -75,7 +64,10 @@ export const LexiconAuditPanel: React.FC<LexiconAuditPanelProps> = ({
   const handleEditSave = (index: number) => {
     onEdit(index, {
       concept: editableConcept,
-      category: editableCategory as any,
+      category: parseCoreLexiconCategory(
+        editableCategory,
+        assignedPool[index]?.category ?? CORE_LEXICON_CATEGORIES[0],
+      ),
     });
     setEditingIndex(null);
   };
