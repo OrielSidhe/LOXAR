@@ -3,6 +3,22 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-27 09:00] Checkpoint: QA/beta — fecha determinista en exportación TXT/MD
+
+**Rama:** `master`, árbol limpio al arrancar en `8e99fad`, typecheck 0, 65 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto de beta en `src/utils/lexiconExport.ts`: `buildLexiconExport(format, target, date)` usaba `date` para el nombre de archivo, pero `buildTxtContent`/`buildMdContent` ignoraban ese argumento y fechaban la cabecera con `new Date()`. Al inyectar una fecha (test, reproceso, lote), el nombre y el contenido podían quedar con fechas distintas. Ambos helpers aceptan ahora `date: Date = new Date()` y el descriptor propaga la misma instancia. Test de regresión con `2026-11-20T12:00:00Z` que verifica cabeceras TXT/MD y nombre de archivo; sin el fix la cabecera muestra la fecha del reloj. Sin cambio de comportamiento en la ruta normal (default = ahora).
+
+**Cambio:** commit `3da791d` (`auto: propagar fecha a cabeceras TXT/MD de exportacion y test de regresion`), 2 archivos, 23 inserciones / 6 borrados. Sin push por diseño del skill.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (21.59 s) · vitest 1004/1004 (132 archivos, 37.15 s) · spec puntual 13/13 · `audit:orphans` 13 (baseline). `test:gui` no ejecutado: SOP §9 lo declara opt-in y en cron no hay autorización.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y push + CI siguen pendientes; no se marcan como cerradas sin evidencia.
+
+**Próximo frente:** mantener la suite verde y corregir los defectos de beta que aparezcan en la demo del dueño. Push + CI requieren autorización.
+
+---
+
 ## [2026-11-26 23:00] Checkpoint: QA/beta — cobertura E2E de neografía
 
 **Rama:** `master`, árbol limpio al arrancar en `0fb1325`, typecheck 0, 48 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
