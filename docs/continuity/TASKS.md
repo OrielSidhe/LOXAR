@@ -3,6 +3,21 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-11-27 11:00] Checkpoint: QA/beta — guardar/crear proyecto sin éxito falso ni ruta anticipada
+
+**Rama:** `master`, árbol con 5 archivos WIP al arrancar (predicado compartido del banner de proyecto: `App.tsx`, `AppProjectBootstrapLayer.tsx`, `ProjectBootstrapBanner.tsx`, `bootstrapBanner.ts` y su test). Se verificó typecheck 0 y vitest 1013/1013 sobre ese árbol y se cerró en `c4277bf` sin alterar su contenido. 69 commits locales sin push al arrancar. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** el mismo defecto de éxito falso corregido a las 10:00 en `handleSaveChanges` seguía presente en `handleNewProject`, `handleSaveProject` y `handleSaveProjectAs`: hacían `await writeProjectToPath(...)` sin manejo de errores y fijaban `setProjectPath` ANTES de escribir. Un archivo sin permisos, disco lleno o diálogo cancelado por error dejaba la app apuntando a un `.loxar` inexistente y producía un rechazo no controlado sin notificación. Se añadieron dos helpers locales (`pickProjectPath` y `tryWriteProject`) que convierten fallos de diálogo/escritura en notificación de error y devuelven `false`/`null`; las tres rutas ahora fijan la ruta y anuncian éxito solo después de confirmar la escritura. `handleSaveChanges` reutiliza el mismo helper, sin cambiar su mensaje. El proyecto nuevo sigue escribiendo `createEmptyProject`, no el payload activo.
+
+**Cambio:** commit `6c0d7ca` (`auto: guardar/crear proyecto sin exito falso ni ruta anticipada ante fallos de escritura`), 2 archivos, 150 inserciones / 24 borrados. Sin push por diseño del skill.
+
+**Validaciones reales sobre el árbol del commit:** typecheck 0 · lint (`check:esc`) OK · build OK (14.96 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1021/1021 (134 archivos, 23.04 s) · spec tocado 11/11 · `audit:orphans` 13 (baseline, 323 archivos). `test:gui` no ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay autorización. 71 commits locales sin push al verificar; último run verde conocido `45818130442` (head `4e3f444`), sin run para estos commits.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) sigue pendiente; FASE R emitida sin cierre formal. La cobertura automática no sustituye la ejecución del dueño.
+
+**Próximo frente:** mantener la suite verde y corregir defectos de beta que aparezcan en la demo; push + CI requieren autorización. El WIP previo quedó documentado e integrado en `c4277bf`.
+
+
 ## [2026-11-27 10:00] Checkpoint: QA/beta — guardado de proyecto sin éxito falso
 
 **Rama:** `master`, árbol limpio al arrancar en `bbecc6a`, typecheck 0, 67 commits locales sin push. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
