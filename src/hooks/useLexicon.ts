@@ -677,8 +677,8 @@ export const useLexicon = (
         return () => { cancelled = true; };
     }, []);
 
-    const saveChanges = useCallback(() => {
-        if (!state.activeLexiconName) return;
+    const saveChanges = useCallback((): boolean => {
+        if (!state.activeLexiconName) return false;
         try {
             const lexiconToSave = { ...state.lexicons[state.activeLexiconName], wordsAddedSinceSave: 0 };
             localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${state.activeLexiconName}`, JSON.stringify(lexiconToSave));
@@ -697,9 +697,11 @@ export const useLexicon = (
                 };
             });
             setPreviousState(null);
+            return true;
         } catch (error) {
             console.error("Failed to save lexicon", error);
             showNotification('Error al guardar los cambios.', 'error');
+            return false;
         }
     }, [state, showNotification]);
 

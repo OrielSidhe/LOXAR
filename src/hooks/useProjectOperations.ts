@@ -45,7 +45,7 @@ export interface UseProjectOperationsOptions {
     setBackups: (backups: string[]) => void;
     lexicons: Record<string, LexiconData>;
     lexiconHook: {
-        saveChanges: () => void;
+        saveChanges: () => boolean;
         upsertLexiconData: (name: string, data: LexiconData) => void;
         updateGrammarManifest: (manifest: GrammarManifest) => void;
         updateGenerativeProfile: (profile: GenerativeProfile) => void;
@@ -268,9 +268,9 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
     const markProjectDirty = useCallback(() => setIsProjectDirty(true), [setIsProjectDirty]);
 
     const handleSaveChanges = useCallback(async () => {
-        lexiconHook.saveChanges();
+        const lexiconSaved = lexiconHook.saveChanges();
         if (projectPath && !(await tryWriteProject(projectPath, buildProjectPayload()))) return;
-        showNotification("Cambios guardados.", 'success');
+        if (lexiconSaved) showNotification("Cambios guardados.", 'success');
         if (exportPath && activeLexiconName && lexicons[activeLexiconName]) {
             const date = new Date().toISOString().replace(/:/g, '-');
             const safeName = activeLexiconName.replace(/[^a-z0-9]/gi, '_').toLowerCase();

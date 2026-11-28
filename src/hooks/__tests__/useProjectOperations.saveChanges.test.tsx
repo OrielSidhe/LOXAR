@@ -133,6 +133,7 @@ beforeEach(() => {
   setCanvasStateSpy.mockClear();
   setIsProjectDirtySpy.mockClear();
   saveChangesSpy.mockClear();
+  saveChangesSpy.mockReturnValue(true);
 });
 
 afterEach(() => {
@@ -177,6 +178,28 @@ describe('handleSaveChanges', () => {
     expect(saveChangesSpy).toHaveBeenCalledTimes(1);
     expect(writeMock).not.toHaveBeenCalled();
     expect(notifications).toEqual([{ message: 'Cambios guardados.', type: 'success' }]);
+  });
+
+  it('no anuncia éxito si el léxico no se guardó aunque el proyecto se escriba', async () => {
+    writeMock.mockResolvedValueOnce(undefined);
+    saveChangesSpy.mockReturnValueOnce(false);
+    render();
+
+    await save();
+
+    expect(writeMock).toHaveBeenCalledTimes(1);
+    expect(setProjectLastSavedSpy).toHaveBeenCalledTimes(1);
+    expect(notifications).toEqual([]);
+  });
+
+  it('sin ruta de proyecto no anuncia éxito si el léxico no se guardó', async () => {
+    saveChangesSpy.mockReturnValueOnce(false);
+    render({ projectPath: null });
+
+    await save();
+
+    expect(writeMock).not.toHaveBeenCalled();
+    expect(notifications).toEqual([]);
   });
 });
 
