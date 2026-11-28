@@ -188,9 +188,13 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
   }, [lexiconHook, showNotification]);
 
   const handleDeleteLexicon = useCallback((name: string) => {
-    if (window.confirm(`¿Estás seguro de que quieres eliminar permanentemente el léxico "${name}"?`)) {
-      lexiconHook.deleteLexicon(name);
-      showNotification(`Léxico "${name}" eliminado.`, 'success');
+    if (!window.confirm(`¿Estás seguro de que quieres eliminar permanentemente el léxico "${name}"?`)) return;
+    try {
+      const deleted = lexiconHook.deleteLexicon(name);
+      if (deleted) showNotification(`Léxico "${name}" eliminado.`, 'success');
+      else showNotification(`No se pudo eliminar "${name}". Revisá el nombre elegido.`, 'error');
+    } catch (e) {
+      showNotification(e instanceof Error ? e.message : "Ocurrió un error al eliminar el léxico.", 'error');
     }
   }, [lexiconHook, showNotification]);
 

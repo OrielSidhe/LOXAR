@@ -5,6 +5,7 @@ import { parseFileContent, processMappedData, inferRootFromLexeme } from '../ser
 import type { LexiconRow } from '../services/parser';
 import { getErrorMessage } from '../utils/entryEditorModel';
 import { planLexiconRename } from '../utils/lexiconRenameModel';
+import { planLexiconDeletion } from '../utils/lexiconDeleteModel';
 import { isTauri, listLexiconNames, loadLexicon, saveLexicon, deleteLexicon as sqlDeleteLexicon } from '../services/sqlStorage';
 import {
   DEFAULT_FUNCTIONS,
@@ -242,24 +243,41 @@ export const useLexicon = (
         return true;
     }, [state, showNotification]);
 
-    const deleteLexicon = useCallback((name: string) => {
-        if (!state.lexicons[name]) return;
-        localStorage.removeItem(`${LEXICON_STORAGE_KEY_PREFIX}${name}`);
-        if (isTauri()) sqlDeleteLexicon(name).catch(console.error);
-        setPreviousState(state);
-        setState(prevState => {
-            const newLexicons = { ...prevState.lexicons };
-            delete newLexicons[name];
-            let newActiveLexiconName = prevState.activeLexiconName;
-            if (prevState.activeLexiconName === name) {
-                const remainingNames = Object.keys(newLexicons);
-                newActiveLexiconName = remainingNames.length > 0 ? remainingNames[0] : null;
+    /**
+     * Elimina el léxico y persiste el resultado antes de confirmar éxito.
+     * Devuelve false en un no-op o si la escritura falla (ya con notificación),
+     * para que el handler no anuncie una eliminación que no ocurrió.
+     */
+    const deleteLexicon = useCallback((name: string): boolean => {
+        const plan = planLexiconDeletion(state.lexicons, state.activeLexiconName, name);
+        if (!plan) return false;
+        try {
+            // Apunta la lista y el activo al estado posterior ANTES de borrar la
+            // clave: una lectura intermedia nunca ve un puntero al léxico ido.
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, JSON.stringify(plan.names));
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, plan.activeName || '');
+            localStorage.removeItem(`${LEXICON_STORAGE_KEY_PREFIX}${name}`);
+        } catch (error) {
+            console.error('Failed to persist lexicon deletion', error);
+            try {
+                localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, JSON.stringify(Object.keys(state.lexicons)));
+                localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, state.activeLexiconName || '');
+            } catch (rollbackError) {
+                console.error('Failed to roll back lexicon deletion', rollbackError);
             }
-            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, JSON.stringify(Object.keys(newLexicons)));
-            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, newActiveLexiconName || '');
-            return { lexicons: newLexicons, activeLexiconName: newActiveLexiconName, isDirty: true };
-        });
-    }, [state]);
+            showNotification('No se pudo eliminar el léxico: error al guardar los cambios.', 'error');
+            return false;
+        }
+        if (isTauri()) sqlDeleteLexicon(name).catch((e) => console.error('Failed to delete lexicon from SQLite', e));
+        setPreviousState(state);
+        setState(prevState => ({
+            ...prevState,
+            lexicons: plan.lexicons,
+            activeLexiconName: plan.activeName,
+            isDirty: true,
+        }));
+        return true;
+    }, [state, showNotification]);
 
     const addWord = useCallback((newEntryData: NewLexiconEntry) => {
         if (!state.activeLexiconName) return;
