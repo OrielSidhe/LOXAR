@@ -5728,3 +5728,36 @@ CPU/disco. 88 commits locales sin push, sin número de run para este tip.
 
 **Próximo frente:** mantener la suite verde; el único bloqueo sigue siendo la demo del dueño y
 autorizar push + CI sobre `master`.
+
+## [2026-11-27 18:00] Checkpoint: QA/beta — frontera IPC del widget validada
+
+**Rama:** `master`, árbol limpio al arrancar en `7141587`, typecheck 0, 89 commits locales sin push.
+Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto real de beta en `useWidgetBridge`: los listeners de Tauri
+asumían que el payload IPC cumplía el contrato TS. Un evento con palabra vacía, valor no
+string o flexión incompleta insertaba entradas inválidas y anunciaba éxito; si `onSearch` o
+`onInflectRequest` lanzaban, el widget se quedaba esperando una respuesta que nunca llegaba,
+y un rejection al registrar listeners quedaba sin capturar. Nuevo modelo puro
+`src/utils/widgetBridgeModel.ts` (parseo y guards de `add-word`, `add-inflection`, `search` e
+`inflect-request`), validación y normalización en los cuatro listeners, respuesta garantizada
+(`null` / `[]`) ante payload inválido o fallo del handler, `setupListeners().catch(...)` y
+`emitSafely` para los rejection de `emit`. Nuevo `useWidgetBridge.test.tsx` (9 tests).
+Control negativo: con el hook de HEAD los 9 tests dan 8 fallos.
+
+**Cambio:** commit `98eac17` (`auto: validar payloads del widget y responder siempre a
+busqueda y flexiones`), 3 archivos, 285 inserciones / 18 borrados. Sin push por diseño del
+skill. El WIP del cron hermano (`useLexicon`, `useAppHandlers` y modelos/tests de rename)
+quedó intacto, no stageado ni commiteado por esta corrida.
+
+**Validaciones reales sobre el árbol combinado (`98eac17` + WIP ajeno):** typecheck 0 ·
+lint (`check:esc`) OK · build OK (19.66 s; warning no bloqueante de chunks 1.55 MB /
+348.69 kB) · test puntual 9/9 · vitest 1080/1080 (147 archivos, 51.45 s) ·
+`audit:orphans` 13 (baseline, 324 archivos). `test:gui` NO ejecutado: SOP §9 lo declara
+opt-in y en cron sin usuario no hay autorización para consumo de CPU/disco. 90 commits
+locales sin push, sin número de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes.
+
+**Próximo frente:** verificar y cerrar el bloque de rename del cron hermano; mantener la
+suite verde hasta que el dueño ejecute FASE D y autorice push + CI sobre `master`.
