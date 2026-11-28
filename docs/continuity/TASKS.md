@@ -5808,3 +5808,41 @@ combinado antes y después de cerrarlo.
 
 **Próximo frente:** mantener la suite
 verde hasta que el dueño ejecute FASE D y autorice push + CI sobre `master`.
+## [2026-11-27 21:00] Checkpoint: QA/beta - guardar cambios sin exito falso
+
+**Rama:** `master`, arbol limpio al arrancar en `3df7ddf`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto real de beta en `handleSaveChanges`
+(`useProjectOperations`): anunciaba «Cambios guardados.» aunque
+`lexiconHook.saveChanges()` no hubiera persistido el lexico (fallo de cuota en
+localStorage o ausencia de lexico activo). El hook ya mostraba el error, pero el
+toast de exito posterior lo contradecia. Ahora `saveChanges` devuelve `boolean`
+(false si no hay lexico activo o falla la escritura, true si persiste) y el
+handler solo notifica exito cuando la escritura del lexico se confirmo; la
+escritura del proyecto sigue intentandose y sus errores siguen notificandose.
+
+**Tests:** nuevo `src/hooks/__tests__/useLexicon.saveChanges.test.tsx` (2: exito
+con persistencia, fallo de cuota con notificacion) y 2 casos nuevos en
+`useProjectOperations.saveChanges.test.tsx` (proyecto escrito sin exito falso,
+sin ruta sin exito falso). Control negativo: con el codigo de HEAD fallan 4 de
+19 pruebas puntuales; con el fix pasan 19/19.
+
+**Cambio:** commit `2b63007` (`auto: guardar cambios sin exito falso cuando falla
+el lexico`), 4 archivos, 164 inserciones / 5 borrados. Sin push por diseno del
+skill.
+
+**Validaciones reales sobre `2b63007`:** typecheck 0 · `check:esc` OK · build OK
+(20.44 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest
+1101/1101 (152 archivos, 100.88 s) · `audit:orphans` 13 (baseline, 327 archivos).
+`test:gui` NO ejecutado: SOP §9 lo declara opt-in y en cron sin usuario no hay
+autorizacion para consumo de CPU/disco. 98 commits locales sin push, sin numero
+de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen
+pendientes; la cobertura automatica no sustituye la demo del dueno.
+
+**Proximo frente:** mantener la suite verde cerrando defectos de beta visibles
+en la demo; el unico bloqueo estructural sigue siendo la demo del dueno y
+autorizar push + CI sobre `master`.
+
