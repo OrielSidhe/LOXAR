@@ -225,7 +225,11 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     try {
       const normalizedPath = exportPath.replace(/\\/g, '/');
       const content = await window.loxarBridge.readBackupFile(`${normalizedPath}/${fileName}`);
-      await lexiconHook.startImportProcess(content);
+      const result = await lexiconHook.startImportProcess(content);
+      if (!result?.completed) {
+        showNotification(result?.error || 'No se pudo restaurar: el archivo no contiene un léxico válido.', 'error');
+        return;
+      }
       openModal('none');
     } catch (e) {
       showNotification(e instanceof Error ? e.message : "Ocurrió un error al restaurar la copia de seguridad.", 'error');

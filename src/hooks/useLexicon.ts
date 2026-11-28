@@ -39,6 +39,12 @@ export interface ImportState {
     rawContent?: string; // Original file content for character repair
 }
 
+/** Resultado observable de `startImportProcess` para quien restaura un backup. */
+export interface ImportStartResult {
+    completed: boolean;
+    error?: string;
+}
+
 interface LexiconState {
     activeLexiconName: string | null;
     lexicons: { [name: string]: LexiconData };
@@ -369,34 +375,59 @@ export const useLexicon = (
     const cancelImport = useCallback(() => setImportState({ step: 'idle' }), []);
 
     // Import process handler - detects backup files vs individual entries
-    const startImportProcess = useCallback(async (fileContent: string) => {
+    const startImportProcess = useCallback(async (fileContent: string): Promise<ImportStartResult> => {
         try {
-            // First check for corrupted characters
             const replacementChar = '\uFFFD';
             const hasCorruption = fileContent.includes(replacementChar) || /Ã[\x80-\xBF]/g.test(fileContent);
 
             if (hasCorruption) {
-                // Start character repair flow
                 setImportState({ step: 'repair_characters', rawContent: fileContent });
-                return;
+                return { completed: false };
             }
 
-            // No corruption, proceed with normal import
             const parseResult = await parseFileContent(fileContent);
             const { successfulData, errorContent, error, headers, warnings, isLexiconBackup, backupData } = parseResult;
 
-            // Check if this is a full lexicon backup
+            // Un backup se persiste por completo antes de anunciar éxito. La
+            // lista y el puntero activo se restauran si alguna escritura falla:
+            // dejar "active" apuntando a un léxico inexistente rompía el arranque.
             if (isLexiconBackup && backupData) {
                 const requestedName = backupData.metadata?.conlangName || 'Léxico Importado';
                 const mainLanguage = backupData.metadata?.mainLanguage || 'Español';
-
-                const { lexiconName, lexiconData } = createImportedLexicon(requestedName, mainLanguage, backupData, false);
-                localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${lexiconName}`, JSON.stringify(lexiconData));
-                localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, JSON.stringify([...Object.keys(state.lexicons), lexiconName]));
-
-                showNotification(`Léxico "${lexiconName}" importado exitosamente con ${lexiconData.entries.length} entradas.`, 'success');
+                const previousActive = localStorage.getItem(`${LEXICON_STORAGE_KEY_PREFIX}active`);
+                const previousList = localStorage.getItem(`${LEXICON_STORAGE_KEY_PREFIX}list`);
+                let imported: { lexiconName: string; lexiconData: LexiconData } | null = null;
+                try {
+                    imported = createImportedLexicon(requestedName, mainLanguage, backupData, false);
+                    localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${imported.lexiconName}`, JSON.stringify(imported.lexiconData));
+                    localStorage.setItem(
+                        `${LEXICON_STORAGE_KEY_PREFIX}list`,
+                        JSON.stringify([...new Set([...Object.keys(state.lexicons), imported.lexiconName])]),
+                    );
+                } catch (writeError) {
+                    console.error('Failed to persist imported lexicon', writeError);
+                    try {
+                        if (previousActive === null) localStorage.removeItem(`${LEXICON_STORAGE_KEY_PREFIX}active`);
+                        else localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, previousActive);
+                        if (previousList === null) localStorage.removeItem(`${LEXICON_STORAGE_KEY_PREFIX}list`);
+                        else localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, previousList);
+                        if (imported) localStorage.removeItem(`${LEXICON_STORAGE_KEY_PREFIX}${imported.lexiconName}`);
+                    } catch (rollbackError) {
+                        console.error('Failed to roll back lexicon import', rollbackError);
+                    }
+                    setState(state);
+                    setPreviousState(null);
+                    const message = 'No se pudo guardar el léxico importado.';
+                    setImportState({ step: 'error', error: message });
+                    return { completed: false, error: message };
+                }
+                if (isTauri()) {
+                    saveLexicon(imported.lexiconName, imported.lexiconData)
+                        .catch((e) => console.error('Failed to mirror imported lexicon to SQLite', e));
+                }
+                showNotification(`Léxico "${imported.lexiconName}" importado exitosamente con ${imported.lexiconData.entries.length} entradas.`, 'success');
                 setImportState({ step: 'idle' });
-                return;
+                return { completed: true };
             }
 
             if (!state.activeLexiconName) {
@@ -404,14 +435,18 @@ export const useLexicon = (
                 showNotification('Creé un léxico nuevo para recibir la importación.', 'success');
             }
 
-            // Otherwise, proceed with header mapping for individual entries
             if (errorContent) {
                 setImportState({ step: 'sanitize_file', rawData: successfulData, errorContent, parseError: error, headers, warnings, rawContent: fileContent });
             } else {
                 setImportState({ step: 'map_headers', rawData: successfulData, headers, warnings, mapping: {}, conflicts: [], processedData: [], rawContent: fileContent });
             }
-        } catch (e) { setImportState({ step: 'error', error: getErrorMessage(e) || 'Error al procesar el archivo.' }); }
-    }, [showNotification, state.lexicons, state.activeLexiconName, createImportedLexicon]);
+            return { completed: false };
+        } catch (e) {
+            const message = getErrorMessage(e) || 'Error al procesar el archivo.';
+            setImportState({ step: 'error', error: message });
+            return { completed: false, error: message };
+        }
+    }, [showNotification, state, state.lexicons, state.activeLexiconName, createImportedLexicon]);
 
     const proceedWithValidEntries = useCallback(() => {
         if (importState.step !== 'sanitize_file' || !importState.rawData || importState.rawData.length === 0) {
