@@ -5796,14 +5796,15 @@ Control negativo: con el componente de HEAD, 2 de 4 tests fallan; con el fix, 4/
 **Validaciones reales sobre el árbol combinado (`61c878d` + WIP del cron hermano):** typecheck 0 ·
 lint (`check:esc`) OK · build OK (18.80 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) ·
 vitest 1097/1097 (151 archivos) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9
-lo declara opt-in y en cron sin usuario no hay autorización para consumo de CPU/disco. 94 commits
+lo declara opt-in y en cron sin usuario no hay autorización para consumo de CPU/disco. 96 commits
 locales sin push, sin número de run para este tip.
 
 **GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes.
 
 **WIP del cron hermano:** `useLexicon`, `useAppHandlers`, `lexiconDeleteModel` y sus tests
-(eliminación de léxico sin éxito falso) quedaron intactos, no stageados ni commiteados por
-esta corrida. Suite verde sobre el árbol combinado.
+(eliminación de léxico sin éxito falso) fueron verificados y cerrados en `ce41e9b`
+(6 archivos, 472 inserciones / 20 borrados, 13 tests nuevos). Suite verde sobre el árbol
+combinado antes y después de cerrarlo.
 
-**Próximo frente:** verificar/cerrar el WIP de eliminación del cron hermano; mantener la suite
+**Próximo frente:** mantener la suite
 verde hasta que el dueño ejecute FASE D y autorice push + CI sobre `master`.
