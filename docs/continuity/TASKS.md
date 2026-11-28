@@ -5761,3 +5761,17 @@ locales sin push, sin número de run para este tip.
 
 **Próximo frente:** verificar y cerrar el bloque de rename del cron hermano; mantener la
 suite verde hasta que el dueño ejecute FASE D y autorice push + CI sobre `master`.
+
+## [2026-11-27 19:00] Checkpoint: QA/beta - renombrado de lexico persistido y sin exito falso
+
+**Rama:** `master`, arbol sucio al arrancar en `a7833f3` (WIP del cron hermano: `useLexicon`, `useAppHandlers`, modelo/tests de rename), typecheck 0. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque cerrado:** WIP de rename verificado y commiteado. `renameLexicon` calcula un plan inmutable (`lexiconRenameModel.ts`) que reescribe clave, lista y puntero activo en localStorage, preserva el objeto previo para undo, sincroniza el espejo SQLite antes de borrar el nombre anterior y devuelve `boolean`; `handleRenameLexicon` notifica error en un no-op en vez de exito falso. Tests nuevos: `lexiconRenameModel.test.ts` (3), `useLexicon.rename.test.tsx` (4), `useAppHandlers.renameFeedback.test.tsx` (3).
+
+**Cambio:** commit `ff52a64` (`auto: renombrar lexicon persiste todas las claves y no anuncia exito falso`), 6 archivos, 426 inserciones / 15 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre el arbol (`ff52a64`):** typecheck 0 · lint (`check:esc`) OK · build OK (18.13 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1080/1080 (147 archivos, 43.37 s) · `audit:orphans` 13 (baseline, 326 archivos). `test:gui` NO ejecutado: SOP §9 opt-in, sin autorizacion en cron. 92 commits locales sin push, sin numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Próximo frente:** verificar/cerrar el WIP que deje el cron hermano; mantener la suite verde hasta que el dueno ejecute FASE D y autorice push + CI sobre `master`.
