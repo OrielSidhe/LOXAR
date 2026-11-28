@@ -179,8 +179,9 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
 
   const handleRenameLexicon = useCallback((oldName: string, newName: string) => {
     try {
-      lexiconHook.renameLexicon(oldName, newName);
-      showNotification(`Léxico renombrado a "${newName}".`, 'success');
+      const renamed = lexiconHook.renameLexicon(oldName, newName);
+      if (renamed) showNotification(`Léxico renombrado a "${newName}".`, 'success');
+      else showNotification(`No se pudo renombrar "${oldName}". Revisá el nombre elegido.`, 'error');
     } catch (e) {
       showNotification(e instanceof Error ? e.message : "Ocurrió un error al renombrar el léxico.", 'error');
     }

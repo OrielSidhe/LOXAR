@@ -4,6 +4,7 @@ import { batchDetermineCategory, generateBatchWords } from '../services/geminiSe
 import { parseFileContent, processMappedData, inferRootFromLexeme } from '../services/parser';
 import type { LexiconRow } from '../services/parser';
 import { getErrorMessage } from '../utils/entryEditorModel';
+import { planLexiconRename } from '../utils/lexiconRenameModel';
 import { isTauri, listLexiconNames, loadLexicon, saveLexicon, deleteLexicon as sqlDeleteLexicon } from '../services/sqlStorage';
 import {
   DEFAULT_FUNCTIONS,
@@ -209,21 +210,37 @@ export const useLexicon = (
         });
     }, [state]);
 
-    const renameLexicon = useCallback((oldName: string, newName: string) => {
-        if (!oldName || !newName || oldName === newName) return;
+    const renameLexicon = useCallback((oldName: string, newName: string): boolean => {
+        if (!oldName || !newName || oldName === newName) return false;
         if (state.lexicons[newName]) throw new Error(`Ya existe un léxico con el nombre "${newName}".`);
-        localStorage.removeItem(`${LEXICON_STORAGE_KEY_PREFIX}${oldName}`);
-        if (isTauri()) sqlDeleteLexicon(oldName).catch(console.error);
+        const plan = planLexiconRename(state.lexicons, state.activeLexiconName, oldName, newName);
+        if (!plan) return false;
+        try {
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${newName}`, JSON.stringify(plan.renamed));
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, JSON.stringify(plan.names));
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, plan.activeName || '');
+            localStorage.removeItem(`${LEXICON_STORAGE_KEY_PREFIX}${oldName}`);
+        } catch (error) {
+            console.error('Failed to persist renamed lexicon', error);
+            showNotification('No se pudo renombrar el léxico: error al guardar los cambios.', 'error');
+            return false;
+        }
+        // El espejo SQLite se reescribe antes de borrar el nombre anterior: si la
+        // escritura falla, el léxico original sigue disponible en la base.
+        if (isTauri()) {
+            saveLexicon(newName, plan.renamed)
+                .then(() => sqlDeleteLexicon(oldName))
+                .catch((e) => console.error('Failed to mirror renamed lexicon to SQLite', e));
+        }
         setPreviousState(state);
-        setState(prevState => {
-            const newLexicons = { ...prevState.lexicons };
-            const lexiconData = newLexicons[oldName];
-            delete newLexicons[oldName];
-            lexiconData.metadata.conlangName = newName;
-            newLexicons[newName] = lexiconData;
-            return { ...prevState, lexicons: newLexicons, activeLexiconName: newName, isDirty: true };
-        });
-    }, [state]);
+        setState(prevState => ({
+            ...prevState,
+            lexicons: plan.lexicons,
+            activeLexiconName: plan.activeName,
+            isDirty: true,
+        }));
+        return true;
+    }, [state, showNotification]);
 
     const deleteLexicon = useCallback((name: string) => {
         if (!state.lexicons[name]) return;
