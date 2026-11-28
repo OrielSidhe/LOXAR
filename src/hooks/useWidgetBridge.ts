@@ -2,6 +2,12 @@ import { useEffect, useCallback } from 'react';
 import { listen, emit } from '@tauri-apps/api/event';
 import type { LexiconEntry } from '../types';
 import type { InflectedParadigmResult } from '../services/inflectionService';
+import {
+  parseWidgetAddWord,
+  parseWidgetInflection,
+  isWidgetSearchTerm,
+  isWidgetLexiconEntry,
+} from '../utils/widgetBridgeModel';
 
 /** True only when running inside the Tauri desktop runtime. */
 const isTauri = (): boolean =>
@@ -41,31 +47,61 @@ export function useWidgetBridge(options: UseWidgetBridgeOptions): WidgetBridge {
     let unlistenInflect: (() => void) | undefined;
 
     const setupListeners = async () => {
-    if (!isTauri()) return; // Guard: @tauri-apps/api/event crashes in browser mode
-    unlistenAddWord = await listen('widget:request-add-word', (event: { payload: string }) => {
-        onAddWord(event.payload);
+      if (!isTauri()) return; // Guard: @tauri-apps/api/event crashes in browser mode
+      unlistenAddWord = await listen('widget:request-add-word', (event: { payload: unknown }) => {
+        const word = parseWidgetAddWord(event.payload);
+        if (word === null) {
+          console.error('Widget: payload de palabra vacío o inválido.');
+          return;
+        }
+        onAddWord(word);
       });
 
       unlistenAddInflection = await listen(
         'widget:request-add-inflection',
-        (event: { payload: { word: string; originalMeaning: string; formName: string } }) => {
-          onAddInflection(event.payload);
+        (event: { payload: unknown }) => {
+          const payload = parseWidgetInflection(event.payload);
+          if (payload === null) {
+            console.error('Widget: payload de flexión incompleto o inválido.');
+            return;
+          }
+          onAddInflection(payload);
         }
       );
 
-      unlistenSearch = await listen('widget:search', async (event: { payload: string }) => {
-        const result = await onSearch(event.payload);
-        sendSearchResult(result);
+      unlistenSearch = await listen('widget:search', async (event: { payload: unknown }) => {
+        let result: unknown = null;
+        if (!isWidgetSearchTerm(event.payload)) {
+          console.error('Widget: término de búsqueda inválido.');
+        } else {
+          try {
+            result = await onSearch(event.payload);
+          } catch (error) {
+            console.error('Widget: falló la búsqueda.', error);
+          }
+        }
+        // Responder siempre: sin esta respuesta el widget queda esperando.
+        await sendSearchResult(result);
       });
 
       unlistenInflect = await listen('main:inflect-request', async (event: { payload: unknown }) => {
-        // El payload llega por IPC sin tipo garantizado; el bridge asume el contrato de `LexiconEntry`.
-        const results = await onInflectRequest(event.payload as LexiconEntry);
-        sendInflectionResult(results);
+        let results: unknown[] = [];
+        if (!isWidgetLexiconEntry(event.payload)) {
+          console.error('Widget: entrada para flexionar inválida.');
+        } else {
+          try {
+            results = await onInflectRequest(event.payload);
+          } catch (error) {
+            console.error('Widget: falló la flexión.', error);
+          }
+        }
+        await sendInflectionResult(results);
       });
     };
 
-    setupListeners();
+    setupListeners().catch((error) => {
+      console.error('Widget: no se pudieron registrar los listeners.', error);
+    });
 
     return () => {
       unlistenAddWord?.();
@@ -75,15 +111,21 @@ export function useWidgetBridge(options: UseWidgetBridgeOptions): WidgetBridge {
     };
   }, [onAddWord, onAddInflection, onSearch, onInflectRequest]);
 
+  const emitSafely = useCallback((event: string, payload: unknown) => {
+    emit(event, payload).catch((error) => {
+      console.error(`Widget: no se pudo emitir ${event}.`, error);
+    });
+  }, []);
+
   const sendInflectionResult = useCallback((results: unknown[]) => {
     if (!isTauri()) return; // Guard: no-op in browser
-    emit('main:inflect-result', results);
-  }, []);
+    emitSafely('main:inflect-result', results);
+  }, [emitSafely]);
 
   const sendSearchResult = useCallback((result: unknown) => {
     if (!isTauri()) return; // Guard: no-op in browser
-    emit('widget:search-result', result);
-  }, []);
+    emitSafely('widget:search-result', result);
+  }, [emitSafely]);
 
   const sendLexiconData = useCallback(
     (data: {
@@ -92,9 +134,9 @@ export function useWidgetBridge(options: UseWidgetBridgeOptions): WidgetBridge {
       metadata: unknown;
     }) => {
       if (!isTauri()) return; // Guard: no-op in browser
-      emit('widget:lexicon-data', data);
+      emitSafely('widget:lexicon-data', data);
     },
-    []
+    [emitSafely]
   );
 
   return {
