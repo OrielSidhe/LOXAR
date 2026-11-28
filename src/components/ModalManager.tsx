@@ -57,7 +57,7 @@ export interface ModalManagerProps {
     onGenerateLanguageSample: (p: GenerativeProfile, s: LexiconEntry[]) => ReturnType<typeof generateLanguageSample>;
     onAddWord: (entry: NewLexiconEntry) => void;
     onEditWord: (id: string, entry: LexiconEntry) => void;
-    onConfirmCreateLexicon: (name: string, language: string) => void;
+    onConfirmCreateLexicon: (name: string, language: string) => boolean;
     onAddCustomFunction: (f: string) => void;
 
     onOpenFunctions: () => void;

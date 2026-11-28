@@ -66,7 +66,7 @@ export interface UseAppHandlersResult {
   handleCloseModal: () => void;
   handleCreateNewLexicon: () => void;
   handleContinueToDashboard: () => void;
-  handleConfirmCreateLexicon: (name: string, language: string) => void;
+  handleConfirmCreateLexicon: (name: string, language: string) => boolean;
   handleRenameLexicon: (oldName: string, newName: string) => void;
   handleDeleteLexicon: (name: string) => void;
   confirmDiscardUnsaved: (message?: string) => boolean;
@@ -172,8 +172,12 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
       if (isFirstLexicon && !tourCompleted) {
         setTimeout(() => setIsTourActive(true), 500);
       }
+      return true;
     } catch (e) {
       showNotification(e instanceof Error ? e.message : "Ocurrió un error al crear el léxico.", 'error');
+      // El nombre duplicado (u otro fallo) no debe cerrar el modal: el usuario
+      // necesita conservar lo escrito para corregirlo y reintentar.
+      return false;
     }
   }, [lexiconHook, showNotification, sessionCacheData, openModal, setShowWelcome, setIsTourActive]);
 

@@ -4,7 +4,8 @@ import PlusIcon from './icons/PlusIcon';
 
 interface CreateLexiconModalProps {
     onClose: () => void;
-    onCreate: (name: string, language: string) => void;
+    /** Devuelve false si no se pudo crear (p. ej. nombre duplicado). */
+    onCreate: (name: string, language: string) => boolean;
 }
 
 const CreateLexiconModal = ({ onClose, onCreate }: CreateLexiconModalProps) => {
@@ -25,8 +26,9 @@ const CreateLexiconModal = ({ onClose, onCreate }: CreateLexiconModalProps) => {
             return;
         }
 
-        onCreate(name.trim(), language.trim());
-        onClose();
+        // Cerrar en el camino de error tiraría lo escrito: el toast ya explica
+        // el fallo (nombre duplicado), así que el modal queda abierto para corregir.
+        if (onCreate(name.trim(), language.trim())) onClose();
     };
 
     return (
