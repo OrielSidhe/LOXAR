@@ -12,6 +12,16 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-27 22:00 (QA/beta):** restaurar un backup ya no cierra el modal ni anuncia éxito si el
+léxico no se persistió. `startImportProcess` devuelve `ImportStartResult`, escribe léxico → lista →
+activo y revierte activo/lista ante un fallo de cuota (evita un puntero `active` huérfano); el espejo
+SQLite se sincroniza en Tauri. `handleRestoreBackup` solo cierra el modal cuando `completed === true`.
+Nuevos tests: `useLexicon.backupImport.test.tsx` (2) y `useAppHandlers.restoreBackup.test.tsx` (3).
+Commit `041b292`. Verificado sobre el árbol combinado con el WIP del cron hermano: typecheck 0,
+check:esc OK, build OK (23.68 s), vitest 1109/1109 (155 archivos), audit:orphans 13. `test:gui` no
+ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free` responde. 100 commits locales
+sin push. FASE D y push + CI pendientes.
+
 **2026-11-27 21:00 (QA/beta):** corregido el exito falso al guardar cambios: `handleSaveChanges` anunciaba «Cambios guardados.» aunque `lexiconHook.saveChanges()` no persistiera el lexico (cuota llena o sin lexico activo). `saveChanges` devuelve ahora `boolean` y el handler notifica exito solo tras la escritura confirmada; el proyecto se sigue escribiendo y sus fallos se notifican. Nuevos tests: `useLexicon.saveChanges.test.tsx` (2) y 2 casos en `useProjectOperations.saveChanges.test.tsx`; control negativo 4/19 con el codigo de HEAD. Commit `2b63007`. Verificado: typecheck 0, check:esc OK, build OK (20.44 s), vitest 1101/1101 (152 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free` responde. 98 commits locales sin push. FASE D y push + CI pendientes.
 
 **2026-11-27 20:00 (QA/beta):** corregido el editor de excepciones: `expId` compartía estado entre el `<select>` del irregular y el input de la excepción documentada, así que escribir en uno rompía el otro y «+ Irregular» despachaba un `entryId` inexistente sin feedback. Estado separado, selector controlado que se limpia y normalización con `trim()`. Nuevo `exceptionEditor.test.tsx` (4 tests; control negativo 2 fallos con el componente de HEAD). Commit `61c878d`. WIP del cron hermano verificado y cerrado en `ce41e9b`; verificado sobre el árbol combinado: typecheck 0, check:esc OK, build OK (18.80 s), vitest 1097/1097 (151 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free` responde. 96 commits locales sin push. FASE D y push + CI pendientes.

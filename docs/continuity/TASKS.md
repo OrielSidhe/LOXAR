@@ -5846,3 +5846,44 @@ pendientes; la cobertura automatica no sustituye la demo del dueno.
 en la demo; el unico bloqueo estructural sigue siendo la demo del dueno y
 autorizar push + CI sobre `master`.
 
+## [2026-11-27 22:00] Checkpoint: QA/beta - backup restaurado sin exito falso
+
+**Rama:** `master`, arbol limpio al arrancar en `6bc00be`; typecheck 0. Sin senal
+de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `handleRestoreBackup` cerraba el modal de copias aunque
+`startImportProcess` hubiera fallado (el hook tragaba el error en `importState`).
+Ademas, la importacion de backup escribia el puntero `active` antes que el
+lexico: un fallo de cuota dejaba `active` apuntando a un lexico inexistente y
+rompia el arranque. Ahora `startImportProcess` devuelve `ImportStartResult`,
+escribe lexico, lista y activo en ese orden, revierte activo/lista y el estado
+de React si falla, y sincroniza el espejo SQLite en Tauri. El handler solo cierra
+el modal con `completed === true` y notifica el motivo en caso contrario.
+
+**Tests:** `useLexicon.backupImport.test.tsx` (2: persistencia completa y
+fallo de cuota sin activo huerfano) y `useAppHandlers.restoreBackup.test.tsx`
+(3: cierre confirmado, fallo de persistencia y archivo sin lexico). 5/5 verdes.
+
+**Cambio:** commit `041b292` (`auto: restaurar backup sin exito falso ni puntero
+activo huerfano`), 4 archivos, 381 inserciones / 17 borrados. Sin push por diseno
+del skill. Solo se stagearon los hunks propios: el WIP del cron hermano quedo
+intacto en el arbol de trabajo.
+
+**Validaciones reales sobre el arbol combinado (`041b292` + WIP del cron
+hermano):** typecheck 0 · `check:esc` OK · build OK (23.68 s; warning no
+bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1109/1109 (155 archivos,
+70.51 s) · `audit:orphans` 13 (baseline, 327 archivos). `test:gui` NO ejecutado:
+SOP §9 opt-in, sin autorizacion en cron. 100 commits locales sin push, sin
+numero de run para este tip.
+
+**WIP del cron hermano:** `CreateLexiconModal.tsx`, `ModalManager.tsx`,
+`createLexiconModalFeedback.test.tsx` y el hunk de `handleConfirmCreateLexicon`
+en `useAppHandlers.ts` (no cerrar el modal si crear el lexico falla) quedaron sin
+commitear por esta corrida; la suite se verifica sobre el arbol combinado.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen
+pendientes.
+
+**Proximo frente:** verificar y cerrar el WIP del cron hermano; mantener la suite
+verde hasta que el dueno ejecute FASE D y autorice push + CI sobre `master`.
+
