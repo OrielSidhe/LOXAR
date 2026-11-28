@@ -5775,3 +5775,35 @@ suite verde hasta que el dueño ejecute FASE D y autorice push + CI sobre `maste
 **GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
 
 **Próximo frente:** verificar/cerrar el WIP que deje el cron hermano; mantener la suite verde hasta que el dueno ejecute FASE D y autorice push + CI sobre `master`.
+
+## [2026-11-27 20:00] Checkpoint: QA/beta - editor de excepciones sin estado compartido
+
+**Rama:** `master`, árbol limpio al arrancar en `e58b2f9`; typecheck 0. Sin señal de cuota;
+`tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto real de beta en `ExceptionEditor`: la misma variable `expId`
+gobernaba el `<select>` de entrada del irregular y el input de descripción de la excepción
+documentada, así que escribir una descripción sobrescribía la entrada elegida y «+ Irregular»
+despachaba un `entryId` inexistente (no-op silencioso). Además el selector era no controlado
+y no se limpiaba, permitiendo duplicados por clics repetidos. Ahora cada tarjeta tiene su
+propio estado (`selectedEntryId` / `ruleDescription`), el selector es controlado y se limpia
+tras añadir, y `featureKey`/`surfaceForm` se normalizan con `trim()`.
+
+**Cambio:** commit `61c878d` (`auto: separar estado de excepciones para que el irregular no
+falle en silencio`), 2 archivos, 164 inserciones / 13 borrados. Sin push por diseño del skill.
+Control negativo: con el componente de HEAD, 2 de 4 tests fallan; con el fix, 4/4.
+
+**Validaciones reales sobre el árbol combinado (`61c878d` + WIP del cron hermano):** typecheck 0 ·
+lint (`check:esc`) OK · build OK (18.80 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) ·
+vitest 1097/1097 (151 archivos) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9
+lo declara opt-in y en cron sin usuario no hay autorización para consumo de CPU/disco. 94 commits
+locales sin push, sin número de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes.
+
+**WIP del cron hermano:** `useLexicon`, `useAppHandlers`, `lexiconDeleteModel` y sus tests
+(eliminación de léxico sin éxito falso) quedaron intactos, no stageados ni commiteados por
+esta corrida. Suite verde sobre el árbol combinado.
+
+**Próximo frente:** verificar/cerrar el WIP de eliminación del cron hermano; mantener la suite
+verde hasta que el dueño ejecute FASE D y autorice push + CI sobre `master`.
