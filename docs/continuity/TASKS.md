@@ -6101,7 +6101,9 @@ cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. Otro cron dejo W
 ajeno en `src/hooks/__tests__/useLexicon.importFeedback.test.tsx` durante la corrida:
 no se toco; la suite completa sobre el arbol propio (158 archivos / 1127 tests) pasa,
 y el par de fallos del arbol combinado pertenece a ese spec en fase de control
-negativo.
+negativo. El WIP ajeno quedó verificado y cerrado por esta corrida en el commit
+separado `0327fb8` (importación sin entradas nuevas no anuncia éxito falso); la suite
+combinada quedó en 1130/1130 (159 archivos) con typecheck 0.
 
 **Bloque avanzado:** `handleBootstrapDismiss` (`useAppHandlers`) cerraba el modal y
 fijaba `bootstrapDismissed(true)` de forma optimista, y persistia el cache con
