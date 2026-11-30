@@ -146,6 +146,25 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
     }, [writeProjectToPath, showNotification]);
 
     /**
+     * Persistencia de la ruta del proyecto. Antes los handlers escribían el
+     * cache con `.catch(console.error)` y anunciaban éxito sin esperar la
+     * escritura: ante un fallo de cuota o permisos la ruta se perdía al
+     * reabrir la app mientras la UI decía que todo había salido bien.
+     */
+    const persistProjectSession = useCallback(async (path: string): Promise<boolean> => {
+        try {
+            await saveSessionCache({ projectPath: path, activeTab });
+            return true;
+        } catch (e) {
+            showNotification(
+                `La ruta del proyecto no se pudo guardar en la sesión: ${e instanceof Error ? e.message : 'error desconocido'}`,
+                'error',
+            );
+            return false;
+        }
+    }, [activeTab, showNotification]);
+
+    /**
      * Aplica un proyecto al estado. Los errores se propagan: antes se tragaban
      * con `console.error` y los callers anunciaban "Proyecto abierto" aunque la
      * restauración hubiera fallado a mitad de camino.
@@ -184,9 +203,9 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
         const selected = await pickProjectPath(`${name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'proyecto'}.loxar`);
         if (!selected) return;
         if (!(await tryWriteProject(selected, createEmptyProject(name, 'Español')))) return;
+        if (!(await persistProjectSession(selected))) return;
         setProjectPath(selected);
         setCanvasState({ nodes: [], edges: [] });
-        saveSessionCache({ projectPath: selected, activeTab }).catch(console.error);
         showNotification(`Proyecto "${name}" creado.`, 'success');
     }, [isProjectDirty, pickProjectPath, tryWriteProject, setProjectPath, setCanvasState, activeTab, showNotification]);
 
@@ -199,10 +218,10 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
             const project = projectFromJson(raw);
             if (!isLoxarProject(project)) throw new Error('El archivo no es un proyecto LOXAR válido.');
             await restoreProjectFromPath(selected, project);
+            if (!(await persistProjectSession(selected))) return;
             setProjectPath(selected);
             setIsProjectDirty(false);
             setProjectLastSaved(new Date());
-            saveSessionCache({ projectPath: selected, activeTab }).catch(console.error);
             showNotification(`Proyecto "${project.conlangName}" abierto.`, 'success');
         } catch (e) {
             showNotification(e instanceof Error ? e.message : 'No se pudo abrir el proyecto.', 'error');
@@ -214,13 +233,13 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
             const selected = await pickProjectPath(`${activeMetadata?.conlangName || 'proyecto'}.loxar`);
             if (!selected) return;
             if (!(await tryWriteProject(selected, buildProjectPayload()))) return;
+            if (!(await persistProjectSession(selected))) return;
             setProjectPath(selected);
-            saveSessionCache({ projectPath: selected, activeTab }).catch(console.error);
             showNotification('Proyecto guardado.', 'success');
             return;
         }
         if (!(await tryWriteProject(projectPath, buildProjectPayload()))) return;
-        saveSessionCache({ projectPath, activeTab }).catch(console.error);
+        if (!(await persistProjectSession(projectPath))) return;
         showNotification('Cambios guardados en el proyecto.', 'success');
     }, [projectPath, pickProjectPath, tryWriteProject, buildProjectPayload, activeMetadata?.conlangName, activeTab, setProjectPath, showNotification]);
 
@@ -228,8 +247,8 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
         const selected = await pickProjectPath(`${activeMetadata?.conlangName || 'proyecto'}.loxar`);
         if (!selected) return;
         if (!(await tryWriteProject(selected, buildProjectPayload()))) return;
+        if (!(await persistProjectSession(selected))) return;
         setProjectPath(selected);
-        saveSessionCache({ projectPath: selected, activeTab }).catch(console.error);
         showNotification('Proyecto guardado como.', 'success');
     }, [pickProjectPath, tryWriteProject, buildProjectPayload, activeMetadata?.conlangName, activeTab, setProjectPath, showNotification]);
 
