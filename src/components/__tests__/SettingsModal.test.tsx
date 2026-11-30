@@ -36,10 +36,14 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 
 let container: HTMLDivElement;
 let root: Root;
+let exportFormatsChange: ReturnType<typeof vi.fn>;
+let exportPathChange: ReturnType<typeof vi.fn>;
 
 async function renderModal(cache: Record<string, unknown>): Promise<void> {
   loadSessionCache.mockResolvedValue(cache);
   loadAIConfig.mockResolvedValue({ activeProviderId: '', providers: [] } as AISettings);
+  exportFormatsChange = vi.fn();
+  exportPathChange = vi.fn();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -49,8 +53,8 @@ async function renderModal(cache: Record<string, unknown>): Promise<void> {
         open
         onClose={vi.fn()}
         exportFormats={['json']}
-        onExportFormatsChange={vi.fn()}
-        onExportPathChange={vi.fn()}
+        onExportFormatsChange={exportFormatsChange}
+        onExportPathChange={exportPathChange}
       />,
     );
     await flush();
@@ -128,5 +132,33 @@ describe('SettingsModal: hidratación de tourOnStart desde tourCompleted', () =>
     expect(saveSessionCache).toHaveBeenCalledWith(
       expect.objectContaining({ tourCompleted: true }),
     );
+  });
+});
+
+describe('SettingsModal: fallo al persistir los ajustes', () => {
+  it('muestra el motivo del fallo y no anuncia guardado ni propaga formato/carpeta', async () => {
+    saveSessionCache.mockRejectedValueOnce(new Error('Disco lleno'));
+    await renderModal({ tourCompleted: false });
+    await click(saveButton());
+
+    const alert = document.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Disco lleno');
+    expect(document.body.textContent).not.toContain('Guardado');
+    expect(exportFormatsChange).not.toHaveBeenCalled();
+    expect(exportPathChange).not.toHaveBeenCalled();
+  });
+
+  it('limpia el error y sí guarda en un reintento exitoso', async () => {
+    saveSessionCache.mockRejectedValueOnce(new Error('Disco lleno'));
+    await renderModal({ tourCompleted: false });
+    await click(saveButton());
+    expect(document.querySelector('[role="alert"]')).not.toBeNull();
+
+    await click(saveButton());
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    expect(document.body.textContent).toContain('Guardado');
+    expect(saveSessionCache).toHaveBeenCalledTimes(2);
+    expect(exportFormatsChange).toHaveBeenCalledTimes(1);
+    expect(exportPathChange).toHaveBeenCalledTimes(1);
   });
 });

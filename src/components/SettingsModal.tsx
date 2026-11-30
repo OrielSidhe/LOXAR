@@ -7,6 +7,7 @@ import { audioService } from '../services/audioService';
 import { type AIProviderConfig } from '../services/aiProviderRegistry';
 import { loadAIConfig } from '../services/geminiService';
 import { EXPORT_FORMATS, EXPORT_FORMAT_LABELS, normalizeExportFormats, type ExportFormat } from '../utils/lexiconExport';
+import { getErrorMessage } from '../utils/entryEditorModel';
 
 type Settings = {
   themeId: ThemeId;
@@ -83,6 +84,7 @@ const SettingsModal: React.FC<{
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [section, setSection] = useState<SectionId>('appearance');
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [activeProvider, setActiveProvider] = useState<AIProviderConfig | null>(null);
 
   useEffect(() => {
@@ -122,6 +124,7 @@ const SettingsModal: React.FC<{
       return next;
     });
     setSaved(false);
+    setSaveError(null);
   };
 
   const toggleArray = (key: 'exportFormats', value: ExportFormat) => {
@@ -130,33 +133,44 @@ const SettingsModal: React.FC<{
       [key]: prev[key].includes(value) ? prev[key].filter((v) => v !== value) : [...prev[key], value],
     }));
     setSaved(false);
+    setSaveError(null);
   };
 
   const handleSave = async () => {
-    // Fusionar con el cache previo: `saveSessionCache` también fusiona, pero
-    // aquí se deja explícito para no depender del orden de llamados.
-    const previous = (await loadSessionCache().catch(() => ({} as SessionCache))) as SessionCache;
-    await saveSessionCache({
-      ...previous,
-      themeId: settings.themeId,
-      soundsEnabled: settings.soundsEnabled,
-      tourCompleted: !settings.tourOnStart,
-      showWelcomeOnStart: settings.showWelcomeOnStart,
-      exportPath: settings.backupFolder || null,
-      exportFormats: settings.exportFormats,
-    });
-    onExportFormatsChange(settings.exportFormats);
-    // Sincronizar también el estado de la app: el cache se lee solo al hidratar,
-    // así que Guardar en Settings debe reflejar la carpeta en la sesión actual.
-    onExportPathChange(settings.backupFolder || null);
-    setSaved(true);
-    if (settings.soundsEnabled) audioService.playClick();
+    setSaved(false);
+    setSaveError(null);
+    try {
+      // Fusionar con el cache previo: `saveSessionCache` también fusiona, pero
+      // aquí se deja explícito para no depender del orden de llamados.
+      const previous = (await loadSessionCache().catch(() => ({} as SessionCache))) as SessionCache;
+      await saveSessionCache({
+        ...previous,
+        themeId: settings.themeId,
+        soundsEnabled: settings.soundsEnabled,
+        tourCompleted: !settings.tourOnStart,
+        showWelcomeOnStart: settings.showWelcomeOnStart,
+        exportPath: settings.backupFolder || null,
+        exportFormats: settings.exportFormats,
+      });
+      onExportFormatsChange(settings.exportFormats);
+      // Sincronizar también el estado de la app: el cache se lee solo al hidratar,
+      // así que Guardar en Settings debe reflejar la carpeta en la sesión actual.
+      onExportPathChange(settings.backupFolder || null);
+      setSaved(true);
+      if (settings.soundsEnabled) audioService.playClick();
+    } catch (e) {
+      // Sin este catch el rejection quedaba sin manejar: el modal seguía diciendo
+      // «Sin cambios» aunque había ediciones pendientes y el formato/carpeta nunca
+      // se reflejaban en la app. Mostrar el motivo y no propagar el éxito.
+      setSaveError(`No se pudieron guardar los ajustes: ${getErrorMessage(e)}`);
+    }
   };
 
   const handleReset = () => {
     setSettings(DEFAULTS);
     applyTheme(DEFAULTS.themeId);
     setSaved(false);
+    setSaveError(null);
     if (settings.soundsEnabled) audioService.playClick();
   };
 
@@ -390,7 +404,11 @@ const SettingsModal: React.FC<{
             <button onClick={handleReset} className="px-4 py-2 bg-background border border-subtle rounded-lg text-sm hover:border-accent/40 transition-colors">
               Restablecer
             </button>
-            <span className={`text-xs ${saved ? 'text-success' : 'text-text-secondary'}`}>{saved ? 'Guardado' : 'Sin cambios'}</span>
+            {saveError ? (
+              <span role="alert" className="text-xs text-danger">{saveError}</span>
+            ) : (
+              <span className={`text-xs ${saved ? 'text-success' : 'text-text-secondary'}`}>{saved ? 'Guardado' : 'Sin cambios'}</span>
+            )}
           </div>
           <button onClick={onClose} className="text-sm text-text-secondary hover:text-white transition-colors">
             Cerrar
