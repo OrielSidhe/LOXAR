@@ -82,7 +82,7 @@ export interface UseAppHandlersResult {
   handleBootstrapOpenFound: (p: string) => Promise<void>;
   handleBootstrapCreate: () => void;
   handleBootstrapOpenOther: () => void;
-  handleBootstrapDismiss: () => void;
+  handleBootstrapDismiss: () => Promise<void>;
   handleBootstrapImportLocal: () => Promise<void>;
   handleWidgetAddWord: (word: string) => void;
   handleWidgetAddInflection: (payload: { word: string; originalMeaning: string; formName: string }) => void;
@@ -324,14 +324,26 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     handleOpenProject();
   }, [setShowProjectBootstrap, handleOpenProject]);
 
-  const handleBootstrapDismiss = useCallback(() => {
+  /**
+   * El aviso «Más tarde» solo se considera aceptado cuando la decisión se
+   * persistió. Antes se marcaba y cerraba de forma optimista y el rechazo
+   * de `saveSessionCache` se tragaba con `console.error`, así que el
+   * bootstrap reaparecía en cada arranque aunque el usuario lo hubiera
+   * descartado.
+   */
+  const handleBootstrapDismiss = useCallback(async () => {
+    try {
+      const cache = await loadSessionCache();
+      await saveSessionCache({ ...cache, bootstrapDismissed: true });
+    } catch (e) {
+      showNotification(
+        `No se pudo recordar tu elección: ${e instanceof Error ? e.message : 'error desconocido'}. El aviso volverá a aparecer al reabrir.`,
+        'error',
+      );
+      return;
+    }
     setShowProjectBootstrap(false);
     setBootstrapDismissed(true);
-    // Persist the dismissal: without it the bootstrap modal would reappear on
-    // every startup for users who chose "Más tarde".
-    loadSessionCache()
-      .then(cache => saveSessionCache({ ...cache, bootstrapDismissed: true }))
-      .catch(console.error);
     showNotification('Tus datos se guardan solo en este equipo. Usá "Nuevo"/"Abrir Proyecto" para fijar una ubicación segura.', 'error');
   }, [setShowProjectBootstrap, setBootstrapDismissed, showNotification]);
 
