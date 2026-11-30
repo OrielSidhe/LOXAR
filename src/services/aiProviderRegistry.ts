@@ -20,6 +20,14 @@ export interface AISettings {
   providers: AIProviderConfig[];
 }
 
+/** Resultado de una escritura de configuracion de IA; el fallo nunca se traga. */
+export type AiSettingsWriteResult = { ok: true } | { ok: false; reason: string };
+
+/** Motivo legible de un rejection, sin depender del tipo concreto del error. */
+export function aiSettingsErrorReason(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export const DEFAULT_PROVIDERS: AIProviderConfig[] = [
   {
     id: 'gemini',
@@ -344,7 +352,7 @@ export async function loadGenericAISettings(): Promise<AISettings> {
   return defaults;
 }
 
-export async function saveGenericAISettings(settings: AISettings): Promise<void> {
+export async function saveGenericAISettings(settings: AISettings): Promise<AiSettingsWriteResult> {
   try {
     const sanitized: AISettings = {
       activeProviderId: sanitizeCredential(settings.activeProviderId),
@@ -353,6 +361,8 @@ export async function saveGenericAISettings(settings: AISettings): Promise<void>
     localStorage.setItem(GENERIC_AI_SETTINGS_KEY, JSON.stringify(sanitized));
   } catch (e) {
     console.error('Error saving generic AI settings', e);
+    return { ok: false, reason: aiSettingsErrorReason(e) };
   }
   invalidateProviderCache();
+  return { ok: true };
 }

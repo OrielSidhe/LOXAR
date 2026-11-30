@@ -72,6 +72,7 @@ const AiSettingsModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
     const [discovering, setDiscovering] = useState(false);
     const [discoveryError, setDiscoveryError] = useState<string | null>(null);
+    const [saveError, setSaveError] = useState<string | null>(null);
 
     const refreshDebug = () => setDebugEntries([...getDebugLog()]);
 
@@ -88,11 +89,21 @@ const AiSettingsModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const activeProvider = providers.find(p => p.id === activeProviderId) || null;
 
     const handleSave = async () => {
-        await saveAIConfig({
-            activeProviderId,
-            providers,
-        });
-        onClose();
+        setSaveError(null);
+        try {
+            const result = await saveAIConfig({
+                activeProviderId,
+                providers,
+            });
+            if (result?.ok === true) {
+                onClose();
+                return;
+            }
+            setSaveError(result && 'reason' in result ? result.reason : 'No se confirmó el guardado de la configuración.');
+        } catch (e: unknown) {
+            const error = e instanceof Error ? e : new Error('Error desconocido');
+            setSaveError(error.message);
+        }
     };
 
     const handleTest = async () => {
@@ -707,6 +718,9 @@ const AiSettingsModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
                 {/* Footer */}
                 <div className="p-4 border-t border-border-dark bg-surface-dark/50 flex justify-end gap-3">
+                    {saveError && (
+                        <p role="alert" className="mr-auto text-sm text-danger">{saveError}</p>
+                    )}
                     <button onClick={onClose} className="px-4 py-2 text-text-secondary hover:text-white transition-colors">
                         Cancelar
                     </button>

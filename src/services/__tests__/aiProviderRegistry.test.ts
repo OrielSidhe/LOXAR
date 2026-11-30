@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { AISettings as GenericAISettings, AIProviderConfig } from '../aiProviderRegistry';
 import {
   PRESET_PROVIDERS,
@@ -434,5 +434,36 @@ describe('buildProvider endpoint style validation', () => {
     } as unknown as AIProviderConfig;
 
     expect(() => getProvider(config)).toThrow('Unsupported provider endpoint style: bogus-style');
+  });
+});
+
+describe('saveGenericAISettings — resultado de escritura', () => {
+  beforeEach(() => mockLocalStorage.clear());
+
+  it('confirma la escritura cuando localStorage la acepta', async () => {
+    const result = await saveGenericAISettings({
+      activeProviderId: 'gemini',
+      providers: DEFAULT_PROVIDERS,
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(mockLocalStorage.getItem('conlang_ai_settings_generic')).not.toBeNull();
+  });
+
+  it('devuelve el motivo cuando localStorage rechaza la escritura', async () => {
+    const setItem = vi.spyOn(mockLocalStorage, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    try {
+      const result = await saveGenericAISettings({
+        activeProviderId: 'gemini',
+        providers: DEFAULT_PROVIDERS,
+      });
+
+      expect(result).toEqual({ ok: false, reason: 'QuotaExceededError' });
+      expect(mockLocalStorage.getItem('conlang_ai_settings_generic')).toBeNull();
+    } finally {
+      setItem.mockRestore();
+    }
   });
 });

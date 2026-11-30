@@ -19,6 +19,8 @@ import {
     getActiveProviderConfig,
     loadGenericAISettings,
     saveGenericAISettings,
+    aiSettingsErrorReason,
+    type AiSettingsWriteResult,
     sanitizeCredential,
     type AISettings as GenericAISettings,
     type AIProviderConfig,
@@ -208,7 +210,7 @@ export const loadAIConfig = async (): Promise<GenericAISettings> => {
  * Save the unified AI configuration (generic format).
  * Also syncs the Gemini API key to the OS keychain when present.
  */
-export const saveAIConfig = async (config: GenericAISettings): Promise<void> => {
+export const saveAIConfig = async (config: GenericAISettings): Promise<AiSettingsWriteResult> => {
   // Sanitize before persistence so no stray quotes/spaces/newlines are written.
   const sanitized: GenericAISettings = {
     activeProviderId: sanitizeCredential(config.activeProviderId),
@@ -221,7 +223,8 @@ export const saveAIConfig = async (config: GenericAISettings): Promise<void> => 
       models: p.models?.map(m => sanitizeCredential(m)) || [],
     })),
   };
-  await saveGenericAISettings(sanitized);
+  const stored = await saveGenericAISettings(sanitized);
+  if (!stored.ok) return stored;
 
   // Sync Gemini key to keychain (if present and active) — key is already sanitized above
   const geminiProvider = sanitized.providers.find(p => p.id === 'gemini');
@@ -229,10 +232,19 @@ export const saveAIConfig = async (config: GenericAISettings): Promise<void> => 
     try {
       await writeSecret(geminiProvider.apiKey);
     } catch (e) {
-      console.warn('[saveAIConfig] Keychain write failed; key stored in localStorage only.', e);
+      console.warn('[saveAIConfig] Keychain write failed; trying localStorage fallback.', e);
+      try {
+        localStorage.setItem(KEYCHAIN_FALLBACK_KEY, geminiProvider.apiKey);
+      } catch (fallbackError) {
+        return {
+          ok: false,
+          reason: `No se pudo guardar la clave del proveedor: ${aiSettingsErrorReason(fallbackError)}`,
+        };
+      }
     }
   }
   invalidateProviderCache();
+  return { ok: true };
 };
 
 export const saveAiSettings = async (settings: AiSettings): Promise<void> => {

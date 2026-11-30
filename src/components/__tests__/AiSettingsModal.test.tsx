@@ -11,6 +11,7 @@ import type { AISettings, AIProviderConfig } from '../../services/aiProviderRegi
 
 const loadAIConfig = vi.fn();
 const saveAIConfig = vi.fn();
+const onCloseMock = vi.fn();
 const discoverModelsMock = vi.fn();
 const testAiConnectionMock = vi.fn();
 
@@ -60,7 +61,7 @@ async function renderModal(settings: AISettings): Promise<void> {
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(<AiSettingsModal onClose={vi.fn()} />);
+    root.render(<AiSettingsModal onClose={onCloseMock} />);
     await flush();
   });
 }
@@ -104,8 +105,9 @@ function formText(): string {
 
 beforeEach(() => {
   loadAIConfig.mockReset();
+  onCloseMock.mockReset();
   saveAIConfig.mockReset();
-  saveAIConfig.mockResolvedValue(undefined);
+  saveAIConfig.mockResolvedValue({ ok: true });
   discoverModelsMock.mockReset();
   testAiConnectionMock.mockReset();
 });
@@ -239,5 +241,27 @@ describe('FASE U: formulario real de proveedor', () => {
     expect(saved.providers).toHaveLength(1);
     expect(saved.providers[0].extraBody).toEqual({ tags: ['user=uid-1'] });
     expect(saved.providers[0].reasoningEffort).toBe('high');
+  });
+
+  it('no cierra ni anuncia guardado cuando falla la persistencia de proveedores', async () => {
+    await renderModal({ activeProviderId: 'nous', providers: [provider({})] });
+    saveAIConfig.mockResolvedValue({ ok: false, reason: 'Cuota de almacenamiento excedida.' });
+
+    await click(buttonByText('Guardar Configuracion'));
+
+    expect(saveAIConfig).toHaveBeenCalledTimes(1);
+    expect(onCloseMock).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('Cuota de almacenamiento excedida.');
+    expect(buttonByText('Guardar Configuracion')).toBeTruthy();
+  });
+
+  it('no cierra cuando saveAIConfig rechaza y muestra el motivo', async () => {
+    await renderModal({ activeProviderId: 'nous', providers: [provider({})] });
+    saveAIConfig.mockRejectedValue(new Error('Almacenamiento deshabilitado'));
+
+    await click(buttonByText('Guardar Configuracion'));
+
+    expect(onCloseMock).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('Almacenamiento deshabilitado');
   });
 });
