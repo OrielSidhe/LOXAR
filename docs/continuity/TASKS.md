@@ -6056,3 +6056,40 @@ este tip.
 demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
 sobre `master`.
 
+## [2026-11-29 23:00] Checkpoint: QA/beta - bootstrap sin exito falso en cache de sesion
+
+**Rama:** `master`, arbol limpio al arrancar en `665bf7d`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` sin CI en
+curso; ultimo run verde `45818130442`. Durante la edicion el cron hermano dejo WIP en los
+dos specs de bootstrap: se consolido en un solo commit con el modelo generado aca, sin
+duplicar tests ni sobrescribir su trabajo.
+
+**Bloque avanzado:** `handleBootstrapOpenFound` y `handleBootstrapImportLocal`
+(`useAppHandlers`) fijaban `projectPath`, limpiaban `isProjectDirty` y anunciaban
+«Proyecto abierto» / «Proyecto creado...» aunque `saveSessionCache` rechazara; el
+`.catch(console.error)` tragaba el rejection y la ruta se perdia al reabrir. Nuevo helper
+`persistBootstrapSession(path)` espera la escritura, notifica el motivo y devuelve
+`boolean`; ambas rutas solo fijan ruta, limpian dirt y emiten exito tras `true`. La
+cancelacion del dialogo sigue silenciosa; `handleBootstrapDismiss` queda fuera de este
+bloque porque no anuncia exito.
+
+**Tests:** `useAppHandlers.bootstrapOpenFound.test.tsx` (4) y
+`useAppHandlers.bootstrapImportLocal.test.tsx` (4), con 1 caso nuevo de control de cache
+en cada uno. Control negativo real: con el codigo de `665bf7d` fallan 2 de 8 (fijan ruta
+y notifican exito); con el fix pasan 8/8.
+
+**Cambio:** commit `a7c5ed9` (`auto: bootstrap no anuncia exito si falla el cache de
+sesion`), 3 archivos, 60 inserciones / 4 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre `a7c5ed9`:** typecheck 0 · check:esc OK · build OK
+(15.00 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1124/1124
+(157 archivos, 63.15 s) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9
+opt-in, sin autorizacion en cron. 114 commits locales sin push, sin numero de run para
+este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
+demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
+sobre `master`.
+
