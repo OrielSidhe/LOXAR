@@ -389,7 +389,6 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
       return;
     }
     if (typeof selected !== 'string' || !selected) return;
-    setShowProjectBootstrap(false);
     try {
       const names = await listLexiconNames();
       const project = createEmptyProject('Proyecto importado', 'Español');
@@ -403,6 +402,7 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
       setProjectPath(selected);
       setIsProjectDirty(false);
       showNotification(`Proyecto creado con ${names.length} léxico(s) importado(s).`, 'success');
+      setShowProjectBootstrap(false);
     } catch (e) {
       showNotification(e instanceof Error ? e.message : 'No se pudo importar.', 'error');
     }

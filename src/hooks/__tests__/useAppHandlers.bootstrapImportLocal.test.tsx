@@ -192,6 +192,7 @@ describe('handleBootstrapImportLocal', () => {
     await importLocal();
 
     expect(setShowProjectBootstrapSpy).toHaveBeenCalledTimes(1);
+    expect(setShowProjectBootstrapSpy).toHaveBeenCalledWith(false);
     expect(writeProjectToPathSpy).toHaveBeenCalledWith(
       project,
       expect.objectContaining({ lexicons: expect.objectContaining({ L1: data }) }),
@@ -219,8 +220,47 @@ describe('handleBootstrapImportLocal', () => {
     expect(restoreProjectFromPathSpy).toHaveBeenCalledWith(project);
     expect(setProjectPathSpy).not.toHaveBeenCalled();
     expect(setIsProjectDirtySpy).not.toHaveBeenCalled();
+    expect(setShowProjectBootstrapSpy).not.toHaveBeenCalled();
     expect(notifications).toEqual([
       { message: 'La ruta del proyecto no se pudo guardar en la sesión: disco lleno', type: 'error' },
+    ]);
+  });
+
+
+  it('mantiene el bootstrap abierto si falla la escritura del proyecto', async () => {
+    const project = 'C:/tmp/importado-sin-escritura.loxar';
+    const data = { entries: [] } as unknown as LexiconData;
+    saveDialogMock.mockResolvedValueOnce(project);
+    listLexiconNamesMock.mockResolvedValueOnce(['L1']);
+    loadLexiconMock.mockResolvedValueOnce(data);
+    writeProjectToPathSpy.mockRejectedValueOnce(new Error('sin espacio'));
+    render();
+
+    await importLocal();
+
+    expect(setShowProjectBootstrapSpy).not.toHaveBeenCalled();
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(setIsProjectDirtySpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([
+      { message: 'sin espacio', type: 'error' },
+    ]);
+  });
+
+  it('mantiene el bootstrap abierto si falla la restauracion del proyecto', async () => {
+    const project = 'C:/tmp/importado-invalido.loxar';
+    const data = { entries: [] } as unknown as LexiconData;
+    saveDialogMock.mockResolvedValueOnce(project);
+    listLexiconNamesMock.mockResolvedValueOnce(['L1']);
+    loadLexiconMock.mockResolvedValueOnce(data);
+    restoreProjectFromPathSpy.mockRejectedValueOnce(new Error('archivo invalido'));
+    render();
+
+    await importLocal();
+
+    expect(setShowProjectBootstrapSpy).not.toHaveBeenCalled();
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([
+      { message: 'archivo invalido', type: 'error' },
     ]);
   });
 });
