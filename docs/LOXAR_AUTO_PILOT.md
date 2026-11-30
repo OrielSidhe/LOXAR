@@ -12,6 +12,16 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-30 05:00 (QA/beta):** los espejos SQLite de `useLexicon` ya no tragan sus
+fallos con `.catch(console.error)`. `mirrorToSqlite` notifica el motivo cuando la copia
+persistente falla (guardar, widget, renombrar, eliminar, importar), sin revertir la
+escritura confirmada en localStorage; Tauri hidrata desde SQLite al arrancar, así que
+antes el cambio podia desaparecer sin aviso. `useLexicon.sqlMirror.test.tsx` 4/4
+(control negativo 3/4 con `473a92a`). Commit `1299555`. Verificado: typecheck 0,
+check:esc OK, build OK 17.18 s, vitest 1145/1145 (162 archivos), audit:orphans 13.
+`test:gui` no ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free`
+responde. 129 commits locales sin push. FASE D y push + CI pendientes.
+
 **2026-11-30 04:00 (QA/beta):** «Reiniciar app» ya no recarga antes de persistir el
 cache. `handleResetApp` espera `saveSessionCache`, limpia `projectPath`, notifica el
 motivo si falla la escritura o el borrado de localStorage y solo recarga tras la

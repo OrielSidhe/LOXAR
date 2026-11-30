@@ -6297,3 +6297,33 @@ locales al verificar, sin numero de run para este tip.
 (persistencia silenciosa / exitos falsos; queda el espejo SQLite de `useLexicon` con
 `.catch(console.error)`); el unico bloqueo estructural sigue siendo la demo del dueno
 y autorizar push + CI sobre `master`.
+## [2026-11-30 05:00] Checkpoint: QA/beta - espejo SQLite sin fallos silenciosos
+
+**Rama:** `master`, arbol limpio al arrancar en `473a92a`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` sin CI en
+curso; ultimo run verde `45818130442`.
+
+**Bloque avanzado:** los cinco espejos SQLite de `useLexicon` (guardar cambios, widget,
+renombrar, eliminar e importar backup) usaban `.catch(console.error)`: la copia
+persistente podia quedar desactualizada y el arranque en Tauri hidrataba desde SQLite
+sin ningun aviso. Nuevo `mirrorToSqlite(label, operation)`, que notifica el error sin
+deshacer la escritura ya confirmada en localStorage. La ruta de guardado captura
+`activeName` para conservar el narrowing de `string` dentro del callback asincrono.
+
+**Tests:** nuevo `useLexicon.sqlMirror.test.tsx` (4/4). Control negativo real: con el
+codigo de `473a92a` fallan 3 de 4 (ninguna notificacion ante el rejection del espejo);
+con el fix pasan 4/4.
+
+**Cambio:** commit `1299555` (`auto: espejo SQLite notifica fallos en vez de
+callarlos`), 2 archivos, 202 inserciones / 23 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre `1299555`:** typecheck 0 · check:esc OK · build OK
+(17.18 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1145/1145
+(162 archivos) · audit:orphans 13 (baseline). `test:gui` NO ejecutado: SOP §9 opt-in,
+sin autorizacion en cron. 129 commits locales sin push, sin numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** continuar cerrando defectos de beta visibles en la demo
+(persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo la
+demo del dueno y autorizar push + CI sobre `master`.
