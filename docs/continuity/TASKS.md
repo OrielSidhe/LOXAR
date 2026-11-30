@@ -6361,3 +6361,35 @@ numero de run para este tip.
 **Proximo frente:** continuar cerrando defectos de beta visibles en la demo
 (persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
 la demo del dueno y autorizar push + CI sobre `master`.
+
+## [2026-11-30 07:00] Checkpoint: QA/beta - guardado de IA sin exito falso
+
+**Rama:** `master`, arbol limpio al arrancar en `d2826e3`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` sin CI en
+curso; ultimo run verde `45818130442`.
+
+**Bloque avanzado:** «Guardar Configuracion» del modal de IA cerraba y daba por guardado
+aunque `localStorage.setItem` fallara: `saveGenericAISettings` tragaba el rejection con
+`console.error` y `saveAIConfig` devolvia `void`, asi que proveedores, clave y flag
+activo podian perderse al reiniciar sin aviso. Ahora
+`saveGenericAISettings`/`saveAIConfig` devuelven `{ ok: true } | { ok: false, reason }`
+(incluido el fallback de clave cuando falla el keychain), y `AiSettingsModal` solo cierra
+con `ok: true`; si falla, mantiene el modal abierto y muestra el motivo en `role="alert"`.
+
+**Tests:** 2 nuevos en `AiSettingsModal.test.tsx` y 2 en `aiProviderRegistry.test.ts`.
+Control negativo real: con el codigo de `d2826e3` fallan 4 de 44 tests del focused run.
+
+**Cambio:** commit `7221e97` (`auto: guardado de IA sin exito falso ni fallo silencioso`),
+5 archivos, 103 inserciones / 12 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre el arbol combinado (`7221e97`):** typecheck 0 ·
+check:esc OK · lint OK · build OK (16.72 s; warning no bloqueante de chunks 1.55 MB /
+348.69 kB) · vitest 1154/1154 (163 archivos) · audit:orphans 13 (baseline).
+`test:gui` NO ejecutado: SOP §9 opt-in, sin autorizacion en cron. 133 commits
+locales al verificar, sin numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** continuar cerrando defectos de beta visibles en la demo
+(persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
+la demo del dueno y autorizar push + CI sobre `master`.
