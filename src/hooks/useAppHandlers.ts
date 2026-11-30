@@ -504,7 +504,17 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     try {
       setAiStatus('working');
       setAiProgress(null);
-      await lexiconHook.aiCompleteFunctions(activeCustomFunctions, (p, t) => setAiProgress({ processed: p, total: t }));
+      // El hook devuelve { count: 0 } cuando no hay léxico, no hay entradas o
+      // ninguna entrada necesita categoría. Anunciar éxito en ese caso sería un
+      // éxito falso: el botón pareciera haber trabajado sin hacer nada.
+      const result = await lexiconHook.aiCompleteFunctions(activeCustomFunctions, (p, t) => setAiProgress({ processed: p, total: t }));
+      const count = result?.count ?? 0;
+      if (count === 0) {
+        setAiStatus('error');
+        setAiProgress(null);
+        showNotification('No hay entradas pendientes de completar funciones con IA.', 'error');
+        return;
+      }
       setAiStatus('complete');
       showNotification(successMessage, 'success');
     } catch (e) {

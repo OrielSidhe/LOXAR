@@ -147,7 +147,7 @@ describe('feedback ante fallo de IA en operaciones masivas', () => {
   });
 
   it('conserva los mensajes de éxito cuando el proveedor responde', async () => {
-    aiCompleteFunctionsSpy.mockResolvedValueOnce(undefined);
+    aiCompleteFunctionsSpy.mockResolvedValueOnce({ count: 2 });
     aiFillMissingFieldsSpy.mockResolvedValueOnce(undefined);
     render();
 
@@ -158,5 +158,21 @@ describe('feedback ante fallo de IA en operaciones masivas', () => {
       { message: 'Funciones completadas', type: 'success' },
       { message: 'Campos completados', type: 'success' },
     ]);
+  });
+
+  it('handleAiCompleteFunctions no anuncia éxito cuando el hook no procesó entradas', async () => {
+    // Sin léxico activo, sin entradas o sin entradas pendientes, el hook
+    // devuelve { count: 0 }. El botón debe decir que no había nada que hacer,
+    // no «Funciones completadas».
+    aiCompleteFunctionsSpy.mockResolvedValueOnce({ count: 0 });
+    render();
+
+    await act(async () => { await latest!.handleAiCompleteFunctions('Básico', 'Funciones completadas'); });
+
+    expect(setAiStatusSpy).toHaveBeenCalledWith('error');
+    expect(notifications).toEqual([
+      { message: 'No hay entradas pendientes de completar funciones con IA.', type: 'error' },
+    ]);
+    expect(notifications.some(n => n.message === 'Funciones completadas')).toBe(false);
   });
 });
