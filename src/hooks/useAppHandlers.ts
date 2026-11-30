@@ -74,7 +74,7 @@ export interface UseAppHandlersResult {
   handleResetApp: () => void;
   handleRestoreBackup: (fileName: string) => Promise<void>;
   handleStartTour: () => void;
-  onTourEnd: () => void;
+  onTourEnd: () => Promise<void>;
   handleOpenInterlinearGloss: () => void;
   handleOpenSoundChangeWorkbench: () => void;
   handleApplySoundChangeBatch: (entries: LexiconEntry[], result: SoundChangeBatchResult) => void;
@@ -246,10 +246,17 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     setIsTourActive(true);
   }, [activeTab, setCurrentTourSteps]);
 
-  const onTourEnd = useCallback(() => {
+  const onTourEnd = useCallback(async () => {
     setIsTourActive(false);
-    saveSessionCache({ tourCompleted: true, activeTab }).catch(console.error);
-  }, [activeTab]);
+    try {
+      await saveSessionCache({ tourCompleted: true, activeTab });
+    } catch (e) {
+      showNotification(
+        `No se pudo recordar que el recorrido ya se completó: ${e instanceof Error ? e.message : 'error desconocido'}`,
+        'error',
+      );
+    }
+  }, [activeTab, setIsTourActive, showNotification]);
 
   const handleOpenInterlinearGloss = useCallback(() => {
     setActiveToolView('interlinear-gloss');
