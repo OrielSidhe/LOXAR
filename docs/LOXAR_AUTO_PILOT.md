@@ -12,6 +12,17 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-30 04:00 (QA/beta):** «Reiniciar app» ya no recarga antes de persistir el
+cache. `handleResetApp` espera `saveSessionCache`, limpia `projectPath`, notifica el
+motivo si falla la escritura o el borrado de localStorage y solo recarga tras la
+confirmacion; antes tragaba el rejection con `.catch(console.error)` y recargaba en el
+mismo tick, dejando la sesion vieja tras el reinicio.
+`useAppHandlers.resetApp.test.tsx` 5/5 (control negativo 4/5 con `dc37f4e`). Commit
+`8506c71`. Verificado: typecheck 0, check:esc OK, build OK 17.06 s, vitest
+1141/1141 (161 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9.
+Sin cambio de modelo: `tencent/hy4-flash:free` responde. 127 commits locales sin
+push. FASE D y push + CI pendientes.
+
 **2026-11-30 03:00 (QA/beta):** «Generación masiva» ya no anuncia éxito cuando no
 completó campos. `aiFillMissingFields` devuelve `{ count, errorNotified }`: con
 `count === 0` no escribe el léxico ni marca sucio el proyecto, y `handleAiFillMissing`

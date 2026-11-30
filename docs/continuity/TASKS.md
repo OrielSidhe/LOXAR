@@ -6265,3 +6265,35 @@ locales sin push, sin numero de run para este tip.
 **Proximo frente:** continuar cerrando defectos de beta visibles en la demo
 (persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
 la demo del dueno y autorizar push + CI sobre `master`.
+## [2026-11-30 04:00] Checkpoint: QA/beta - reset sin recarga prematura
+
+**Rama:** `master`, arbol limpio al arrancar en `dc37f4e`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` sin CI
+en curso; ultimo run verde `45818130442`.
+
+**Bloque avanzado:** `handleResetApp` limpiaba localStorage, escribia el cache de
+sesion con `.catch(console.error)` y llamaba a `window.location.reload()` en el mismo
+tick. Si la escritura fallaba o no terminaba antes de la recarga, la app volvia a
+arrancar con el cache viejo (ruta de proyecto, tour y exportacion) sin ningun aviso.
+Ahora espera la escritura, limpia `projectPath` en el reset, notifica el motivo si
+falla la escritura o el borrado y solo recarga cuando el cache quedo persistido.
+
+**Tests:** nuevo `useAppHandlers.resetApp.test.tsx` (5/5). Control negativo real: con
+el codigo de `dc37f4e` fallan 4 de 5 (recarga prematura, escritura sin await y sin
+manejo de error en `localStorage.clear`).
+
+**Cambio:** commit `8506c71` (`auto: reset de app persiste el cache antes de
+recargar`), 2 archivos, 264 inserciones / 8 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre el arbol combinado (`8506c71`):** typecheck 0 ·
+check:esc OK · build OK (17.06 s; warning no bloqueante de chunks 1.55 MB /
+348.69 kB) · vitest 1141/1141 (161 archivos) · audit:orphans 13 (baseline).
+`test:gui` NO ejecutado: SOP §9 opt-in, sin autorizacion en cron. 127 commits
+locales al verificar, sin numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** continuar cerrando defectos de beta visibles en la demo
+(persistencia silenciosa / exitos falsos; queda el espejo SQLite de `useLexicon` con
+`.catch(console.error)`); el unico bloqueo estructural sigue siendo la demo del dueno
+y autorizar push + CI sobre `master`.
