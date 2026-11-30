@@ -6024,3 +6024,35 @@ este tip.
 **Proximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
 demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
 sobre `master`.
+## [2026-11-29 22:00] Checkpoint: QA/beta - crear/abrir/guardar proyecto sin exito falso en cache
+
+**Rama:** `master`, arbol limpio al arrancar en `64dd1e8`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` sin CI en
+curso; sin WIP de cron hermano.
+
+**Bloque avanzado:** `handleNewProject`, `handleOpenProject`, `handleSaveProject` y
+`handleSaveProjectAs` (`useProjectOperations`) fijaban `projectPath` y anunciaban exito
+antes de confirmar `saveSessionCache`: el `.catch(console.error)` tragaba el rejection
+(cuota, permisos, bridge), asi que la ruta parecia guardada pero se perdia al reabrir.
+Nuevo helper `persistProjectSession(path)` espera la escritura, notifica el motivo y
+devuelve `false`; las cuatro rutas solo fijan ruta y emiten exito tras `true`. La
+cancelacion del dialogo sigue silenciosa. `handleSetExportPath` conserva su logica propia.
+
+**Tests:** nuevo `useProjectOperations.sessionCache.test.tsx` (6 tests). Control
+negativo: con el codigo de HEAD fallan 4 de 6; con el fix pasan 6/6.
+
+**Cambio:** commit `88f7492` (`auto: crear/abrir/guardar proyecto no anuncia exito si
+falla el cache`), 2 archivos, 255 inserciones / 5 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre `88f7492`:** typecheck 0 · check:esc OK · build OK
+(13.00 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1122/1122
+(157 archivos, 51.30 s) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9
+opt-in, sin autorizacion en cron. 113 commits locales sin push, sin numero de run para
+este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
+demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
+sobre `master`.
+
