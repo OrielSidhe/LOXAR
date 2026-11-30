@@ -145,6 +145,23 @@ export const useLexicon = (
     const wordsAddedSinceSave = state.activeLexiconName ? state.lexicons[state.activeLexiconName]?.wordsAddedSinceSave || 0 : 0;
     const lexiconNames = Object.keys(state.lexicons);
 
+    /**
+     * Espejo SQLite: la escritura en localStorage ya ocurrió, así que un fallo
+     * aquí no invalida la operación; pero tragar el rejection dejaba creer al
+     * usuario que el cambio sobreviviría al reinicio (Tauri hidrata desde
+     * SQLite). Notificar el motivo convierte el fallo silencioso en visible.
+     */
+    const mirrorToSqlite = useCallback((label: string, operation: () => Promise<void>): void => {
+        if (!isTauri()) return;
+        operation().catch((error: unknown) => {
+            console.error(`Failed to ${label} in SQLite`, error);
+            showNotification(
+                'Los cambios se guardaron en este equipo, pero no se pudo sincronizar con la base de datos local. Pueden perderse al reiniciar la app.',
+                'error',
+            );
+        });
+    }, [showNotification]);
+
     const updateActiveLexicon = useCallback((updates: Partial<LexiconData>, makeDirty: boolean = true, newWordsCount?: number) => {
         setState(prevState => {
             if (!prevState.activeLexiconName) return prevState;
@@ -242,11 +259,8 @@ export const useLexicon = (
         }
         // El espejo SQLite se reescribe antes de borrar el nombre anterior: si la
         // escritura falla, el léxico original sigue disponible en la base.
-        if (isTauri()) {
-            saveLexicon(newName, plan.renamed)
-                .then(() => sqlDeleteLexicon(oldName))
-                .catch((e) => console.error('Failed to mirror renamed lexicon to SQLite', e));
-        }
+        mirrorToSqlite('mirror renamed lexicon', () =>
+            saveLexicon(newName, plan.renamed).then(() => sqlDeleteLexicon(oldName)));
         setPreviousState(state);
         setState(prevState => ({
             ...prevState,
@@ -255,7 +269,7 @@ export const useLexicon = (
             isDirty: true,
         }));
         return true;
-    }, [state, showNotification]);
+    }, [state, showNotification, mirrorToSqlite]);
 
     /**
      * Elimina el léxico y persiste el resultado antes de confirmar éxito.
@@ -282,7 +296,7 @@ export const useLexicon = (
             showNotification('No se pudo eliminar el léxico: error al guardar los cambios.', 'error');
             return false;
         }
-        if (isTauri()) sqlDeleteLexicon(name).catch((e) => console.error('Failed to delete lexicon from SQLite', e));
+        mirrorToSqlite('delete lexicon from SQLite', () => sqlDeleteLexicon(name));
         setPreviousState(state);
         setState(prevState => ({
             ...prevState,
@@ -291,7 +305,7 @@ export const useLexicon = (
             isDirty: true,
         }));
         return true;
-    }, [state, showNotification]);
+    }, [state, showNotification, mirrorToSqlite]);
 
     const addWord = useCallback((newEntryData: NewLexiconEntry) => {
         if (!state.activeLexiconName) return;
@@ -317,7 +331,7 @@ export const useLexicon = (
             localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${name}`, JSON.stringify(lexiconToSave));
             localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, JSON.stringify(Object.keys(state.lexicons)));
             localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, name);
-            if (isTauri()) saveLexicon(name, lexiconToSave).catch(console.error);
+            mirrorToSqlite('save widget entry', () => saveLexicon(name, lexiconToSave));
         } catch (error) {
             console.error('Failed to save widget entry', error);
             showNotification('Error al guardar los cambios.', 'error');
@@ -332,7 +346,7 @@ export const useLexicon = (
         undoRedo.set(nextState);
         setState(nextState);
         return true;
-    }, [state, showNotification, undoRedo]);
+    }, [state, showNotification, undoRedo, mirrorToSqlite]);
 
     const addBatchWords = useCallback((entries: NewLexiconEntry[]) => {
         if (!state.activeLexiconName) return;
@@ -429,10 +443,7 @@ export const useLexicon = (
                     setImportState({ step: 'error', error: message });
                     return { completed: false, error: message };
                 }
-                if (isTauri()) {
-                    saveLexicon(imported.lexiconName, imported.lexiconData)
-                        .catch((e) => console.error('Failed to mirror imported lexicon to SQLite', e));
-                }
+                mirrorToSqlite('mirror imported lexicon', () => saveLexicon(imported.lexiconName, imported.lexiconData));
                 showNotification(`Léxico "${imported.lexiconName}" importado exitosamente con ${imported.lexiconData.entries.length} entradas.`, 'success');
                 setImportState({ step: 'idle' });
                 return { completed: true };
@@ -454,7 +465,7 @@ export const useLexicon = (
             setImportState({ step: 'error', error: message });
             return { completed: false, error: message };
         }
-    }, [showNotification, state, state.lexicons, state.activeLexiconName, createImportedLexicon]);
+    }, [showNotification, state, state.lexicons, state.activeLexiconName, createImportedLexicon, mirrorToSqlite]);
 
     const proceedWithValidEntries = useCallback(() => {
         if (importState.step !== 'sanitize_file' || !importState.rawData || importState.rawData.length === 0) {
@@ -739,21 +750,21 @@ export const useLexicon = (
     }, []);
 
     const saveChanges = useCallback((): boolean => {
-        if (!state.activeLexiconName) return false;
+        const activeName = state.activeLexiconName;
+        if (!activeName) return false;
         try {
-            const lexiconToSave = { ...state.lexicons[state.activeLexiconName], wordsAddedSinceSave: 0 };
-            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${state.activeLexiconName}`, JSON.stringify(lexiconToSave));
+            const lexiconToSave = { ...state.lexicons[activeName], wordsAddedSinceSave: 0 };
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${activeName}`, JSON.stringify(lexiconToSave));
             localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, JSON.stringify(Object.keys(state.lexicons)));
-            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, state.activeLexiconName);
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, activeName);
 
             // Mirror to SQLite when running inside Tauri.
-            if (isTauri()) saveLexicon(state.activeLexiconName, lexiconToSave).catch(console.error);
+            mirrorToSqlite('save lexicon', () => saveLexicon(activeName, lexiconToSave));
 
             setState(prev => {
-                if (!state.activeLexiconName) return prev;
                 return {
                     ...prev,
-                    lexicons: { ...prev.lexicons, [state.activeLexiconName!]: { ...prev.lexicons[state.activeLexiconName!], wordsAddedSinceSave: 0 } },
+                    lexicons: { ...prev.lexicons, [activeName]: { ...prev.lexicons[activeName], wordsAddedSinceSave: 0 } },
                     isDirty: false,
                 };
             });
@@ -764,7 +775,7 @@ export const useLexicon = (
             showNotification('Error al guardar los cambios.', 'error');
             return false;
         }
-    }, [state, showNotification]);
+    }, [state, showNotification, mirrorToSqlite]);
 
     return {
         activeLexicon, activeLexiconName: state.activeLexiconName, activeProfile, activeNeographyProfile,
