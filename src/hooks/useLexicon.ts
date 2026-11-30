@@ -488,6 +488,12 @@ export const useLexicon = (
         });
         if (conflicts.length > 0) {
             setImportState(prev => ({ ...prev, step: 'resolve_conflicts', processedData: nonConflicts, conflicts }));
+        } else if (nonConflicts.length === 0) {
+            // Reimportar un archivo ya presente no incorpora nada: anunciar
+            // «0 entradas importadas.» como éxito engañaba al usuario y, además,
+            // addBatchWords([]) marcaba el léxico como sucio sin ningún cambio.
+            showNotification('No se importaron entradas: las filas ya existen en el léxico o no son válidas.', 'error');
+            setImportState({ step: 'idle' });
         } else {
             addBatchWords(nonConflicts);
             showNotification(`${nonConflicts.length} entradas importadas.`, 'success');
@@ -507,8 +513,14 @@ export const useLexicon = (
         if (remainingConflicts.length > 0) {
             setImportState(prev => ({ ...prev, processedData: newProcessed, conflicts: remainingConflicts }));
         } else {
-            addBatchWords(newProcessed);
-            showNotification(`${newProcessed.length} entradas importadas.`, 'success');
+            // «Conservar» en todos los conflictos sin entradas nuevas previas
+            // deja el léxico intacto: eso no es un éxito de importación.
+            if (newProcessed.length === 0) {
+                showNotification('No se importaron entradas: conservaste todas las existentes.', 'error');
+            } else {
+                addBatchWords(newProcessed);
+                showNotification(`${newProcessed.length} entradas importadas.`, 'success');
+            }
             setImportState({ step: 'idle' });
         }
     }, [importState.conflicts, importState.processedData, addBatchWords, deleteWord, showNotification]);
