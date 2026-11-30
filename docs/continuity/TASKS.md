@@ -6166,3 +6166,33 @@ este tip.
 **Proximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
 demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
 sobre `master`.
+
+## [2026-11-30 01:00] Checkpoint: QA/beta - final del tour sin fallo silencioso
+
+**Rama:** `master`, arbol limpio al arrancar en `4af3c89`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` sin CI en
+curso; ultimo run verde `45818130442`. Sin WIP de cron hermano.
+
+**Bloque avanzado:** `onTourEnd` (`useAppHandlers`) marcaba `tourCompleted: true` con
+`.catch(console.error)`: ante un fallo de cuota o permisos el rejection se tragaba y el
+tour volvia a aparecer en cada arranque sin aviso. Ahora el handler es async, espera
+`saveSessionCache`, notifica el motivo con tipo `error` y cierra el tour solo por la
+interaccion del usuario, no por el resultado de la escritura.
+
+**Tests:** nuevo `useAppHandlers.tourEnd.test.tsx` (3 tests: persistencia confirmada,
+fallo notificado y espera de la escritura). Control negativo real: con el codigo de
+`4af3c89` fallan 2 de 3 (sin notificacion y handler sincrono); con el fix pasan 3/3.
+
+**Cambio:** commit `4ab1b77` (`auto: final del tour persiste sin fallo silencioso`),
+2 archivos, 194 inserciones / 4 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre `4ab1b77`:** typecheck 0 · check:esc OK · build OK
+(10.98 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1133/1133
+(160 archivos) · audit:orphans 13 (baseline). `test:gui` NO ejecutado: SOP §9 opt-in,
+sin autorizacion en cron. 121 commits locales sin push, sin numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** continuar cerrando defectos de beta visibles en la demo
+(persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo la
+demo del dueno y autorizar push + CI sobre `master`.
