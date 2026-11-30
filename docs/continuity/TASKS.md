@@ -6132,3 +6132,37 @@ autorizacion en cron. 115 commits locales sin push, sin numero de run para este 
 **Proximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
 demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
 sobre `master`.
+
+## [2026-11-30 00:10] Checkpoint: QA/beta - importar sin entradas nuevas sin exito falso
+
+**Rama:** `master`, arbol limpio al arrancar en `6f02cac`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` sin CI en
+curso; ultimo run verde `45818130442`. Cron hermano activo: cerro su frente en
+`38c9859`/`49ebde4` e incluyo este WIP en el commit `0327fb8`; no se sobrescribio su
+trabajo ni se duplicaron tests.
+
+**Bloque avanzado:** `setImportMapping` y `resolveConflict` (`useLexicon`) anunciaban
+«0 entradas importadas.» con tipo `success` cuando `nonConflicts`/`newProcessed` estaban
+vacíos (reimportar un archivo ya presente o conservar todos los conflictos), y ademas
+llamaban a `addBatchWords([])`, que escribe el lexico y marca el proyecto como sucio sin
+ningun cambio. Ahora ese caso notifica el motivo con tipo `error`, no escribe y cierra
+el flujo; el exito queda reservado a `count > 0`.
+
+**Tests:** nuevo `useLexicon.importFeedback.test.tsx` (3 tests: duplicados,
+conservar todos los conflictos y control positivo). Control negativo real: con el
+codigo anterior fallan 2 de 3 (ambos por exito falso); con el fix pasan 3/3.
+
+**Cambio:** commit `0327fb8` (`auto: importar sin entradas nuevas no anuncia exito
+falso`), 2 archivos, 166 inserciones / 2 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre el arbol combinado (`0327fb8`):** typecheck 0 · check:esc
+OK · build OK (18.87 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest
+1130/1130 (159 archivos) · audit:orphans 13 (baseline). `test:gui` NO ejecutado: SOP §9
+opt-in, sin autorizacion en cron. 117 commits locales sin push, sin numero de run para
+este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
+demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
+sobre `master`.
