@@ -6093,3 +6093,40 @@ este tip.
 demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
 sobre `master`.
 
+
+## [2026-11-30 00:00] Checkpoint: QA/beta - descartar bootstrap solo tras persistir
+
+**Rama:** `master`, arbol limpio al arrancar en `6f02cac`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. Otro cron dejo WIP
+ajeno en `src/hooks/__tests__/useLexicon.importFeedback.test.tsx` durante la corrida:
+no se toco; la suite completa sobre el arbol propio (158 archivos / 1127 tests) pasa,
+y el par de fallos del arbol combinado pertenece a ese spec en fase de control
+negativo.
+
+**Bloque avanzado:** `handleBootstrapDismiss` (`useAppHandlers`) cerraba el modal y
+fijaba `bootstrapDismissed(true)` de forma optimista, y persistia el cache con
+`loadSessionCache().then(...).catch(console.error)`: un fallo de cuota o permisos se
+tragaba en silencio y el bootstrap volvia a aparecer en cada arranque aunque el
+usuario hubiera elegido «Mas tarde». Ahora espera lectura+escritura del cache dentro
+de `try/catch`; solo cierra y marca la decision tras la confirmacion, y ante un
+fallo notifica el motivo y mantiene el modal abierto. Firma del handler ajustada a
+`() => Promise<void>`.
+
+**Tests:** nuevo `useAppHandlers.bootstrapDismiss.test.tsx` (3 tests, jsdom manual).
+Control negativo real: con el codigo de `6f02cac` fallan 2 de 3 (cerraba el modal y
+marcaba la decision aunque fallara la persistencia); con el fix pasan 3/3.
+
+**Cambio:** commit `38c9859` (`auto: descartar bootstrap solo tras persistir la
+decision`), 2 archivos, 222 inserciones / 7 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre `38c9859`:** typecheck 0 · check:esc OK · build OK
+(13.91 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1127/1127
+(158 archivos, 59.74 s; `useLexicon.importFeedback.test.tsx` excluido por WIP ajeno)
+· audit:orphans 13 (baseline). `test:gui` NO ejecutado: SOP §9 opt-in, sin
+autorizacion en cron. 115 commits locales sin push, sin numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
+demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
+sobre `master`.
