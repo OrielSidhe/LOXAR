@@ -12,6 +12,18 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-30 02:00 (QA/beta):** `useAppSessionHydration` leia el cache de sesion dos
+veces al arrancar (bienvenida y bootstrap): un cambio del archivo entre lecturas dejaba
+ambas capas con snapshots distintos y duplicaba la I/O. Ahora un `useRef` comparte la
+promesa de lectura entre los dos efectos. `useAppSessionHydration.test.tsx` 13/13
+(control negativo 1/13 con `bea7cff`). Commit `30b697a`. Verificado: typecheck 0,
+check:esc OK, build OK 10.32 s, vitest 1133/1134 (160 archivos; 1 fallo ajeno en
+`useAppHandlers.aiFeedback.test.tsx` por el WIP del cron hermano), audit:orphans 13.
+`test:gui` no ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free`
+responde. 122 commits locales sin push. FASE D y push + CI pendientes.
+
+
+
 **2026-11-30 01:00 (QA/beta):** `onTourEnd` de `useAppHandlers` guardaba `tourCompleted` con `.catch(console.error)`: un fallo de escritura se tragaba y el tour reaparecia en cada arranque sin aviso. Ahora espera `saveSessionCache`, notifica el motivo con tipo `error` y cierra el tour solo por la interaccion del usuario. `useAppHandlers.tourEnd.test.tsx` 3/3 (control negativo 2/3 con `4af3c89`). Commit `4ab1b77`. Verificado: typecheck 0, check:esc OK, build OK 10.98 s, vitest 1133/1133 (160 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free` responde. 121 commits locales sin push. FASE D y push + CI pendientes.
 
 **2026-11-30 00:10 (QA/beta):** `setImportMapping`/`resolveConflict` de `useLexicon` anunciaban «0 entradas importadas.» como éxito y llamaban a `addBatchWords([])` (escritura y marca de sucio sin cambios) cuando todas las filas eran duplicados o se conservaban todos los conflictos. Ahora ese caso notifica error, no escribe y cierra el flujo; el éxito queda reservado a `count > 0`. `useLexicon.importFeedback.test.tsx` 3/3 (control negativo 2/3 con el código anterior: fallaban por éxito falso). Commit `0327fb8` (el cron hermano incluyó el WIP al cerrar su propio frente). Verificado: typecheck 0, check:esc OK, build OK 18.87 s, vitest 1130/1130 (159 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free` responde. 117 commits locales sin push. FASE D y push + CI pendientes.

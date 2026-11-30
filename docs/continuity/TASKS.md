@@ -6196,3 +6196,37 @@ sin autorizacion en cron. 121 commits locales sin push, sin numero de run para e
 **Proximo frente:** continuar cerrando defectos de beta visibles en la demo
 (persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo la
 demo del dueno y autorizar push + CI sobre `master`.
+## [2026-11-30 02:00] Checkpoint: QA/beta - una sola lectura del cache al arrancar
+
+**Rama:** `master`, arbol limpio al arrancar en `bea7cff`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` sin CI en
+curso; ultimo run verde `45818130442`. WIP ajeno en `useAppHandlers.ts`/`useLexicon.ts`
+(exitos falsos de IA): no se sobrescribio ni se incluyo en el commit.
+
+**Bloque avanzado:** `useAppSessionHydration` llamaba `loadSessionCache()` dos veces en
+el arranque (bienvenida y bootstrap). Si el archivo cambiaba entre lecturas, la
+bienvenida y el proyecto se hidrataban de snapshots distintos; ademas se duplicaba la
+I/O. Un `useRef` con la promesa compartida hace que ambos efectos consuman el mismo
+snapshot.
+
+**Tests:** nuevo caso en `useAppSessionHydration.test.tsx` (13/13 en el archivo).
+Control negativo real: con el hook de `HEAD`, falla 1/13 ("spy ... called 2 times");
+con el fix pasan 13/13.
+
+**Cambio:** commit `30b697a` (`auto: hidratacion de sesion con una sola lectura del
+cache`), 2 archivos, 29 inserciones / 5 borrados. Solo se commitearon estos dos
+archivos con `git commit --only`; el WIP del cron hermano sigue sin stagear.
+
+**Validaciones reales sobre el arbol combinado (`30b697a` + WIP ajeno):** typecheck 0 ·
+check:esc OK · build OK (10.32 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) ·
+vitest 1133/1134 (160 archivos; 1 fallo ajeno en `useAppHandlers.aiFeedback.test.tsx`
+por el WIP de `aiFillMissingFields`, no tocado aqui) · audit:orphans 13 (baseline).
+`test:gui` NO ejecutado: SOP §9 opt-in, sin autorizacion en cron. 122 commits locales
+sin push, sin numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
+demo (persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
+la demo del dueno y autorizar push + CI sobre `master`.
+
