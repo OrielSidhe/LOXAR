@@ -12,6 +12,19 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-30 08:00 (QA/beta):** al restaurar un proyecto, `upsertLexiconData`
+calculaba la clave `list` desde el closure `state.lexicons`, que no se actualiza
+entre iteraciones del bucle: con varios léxicos solo sobrevivía el último en la
+lista persistida y los demás desaparecían al recargar. Ahora la lista se
+reconstruye desde localStorage (acumulando y deduplicando), la escritura ocurre
+ANTES de mutar el estado y un fallo de cuota/permisos se propaga como error para
+que `handleOpenProject`/`handleBootstrapOpenFound` no anuncien apertura exitosa
+con un proyecto a medias. `useLexicon.upsertLexiconData.test.tsx` 3/3 (control
+negativo 3/3 sobre `a98bb4e^`). Commit `a98bb4e`. Verificado: typecheck 0,
+check:esc OK, build OK 13.25 s, vitest 1157/1157 (164 archivos), audit:orphans
+13. `test:gui` no ejecutado por SOP §9. Sin cambio de modelo:
+`tencent/hy4-flash:free` responde. 135 commits locales sin push. FASE D y push +
+CI pendientes.
 **2026-11-30 07:00 (QA/beta):** el modal de ajustes de IA ya no cierra ni anuncia
 guardado cuando falla la persistencia. `saveGenericAISettings`/`saveAIConfig` devuelven
 `{ ok, reason }` (tambien si falla el fallback de clave tras el keychain) y
@@ -421,6 +434,7 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
+**[x] QA — restauración de proyectos sin pérdida de léxicos ni éxito falso (beta, 2026-11-30, commit `a98bb4e`).** `upsertLexiconData` acumula la lista desde localStorage, deduplica y persiste antes de mutar el estado; un fallo se propaga para que la apertura no anuncie éxito con un proyecto a medias. 3 tests nuevos, control negativo 3/3. Verificado: typecheck 0, check:esc OK, build OK, vitest 1157/1157. **Siguiente frente:** FASE D (demo del dueño) y push + CI con número de run; ambos requieren autorización.
 **[x] QA — guardado de IA sin exito falso (beta, 2026-11-30, commit `7221e97`).** `saveGenericAISettings`/`saveAIConfig` devuelven `{ ok, reason }` y `AiSettingsModal` solo cierra con `ok: true`; el motivo aparece en `role="alert"`. 4 tests nuevos, control negativo 4/44. Verificado: typecheck 0, check:esc OK, lint OK, build OK, vitest 1154/1154. **Siguiente frente:** FASE D (demo del dueno) y push + CI con numero de run; ambos requieren autorizacion.
 **[x] QA — bootstrap sin éxito falso en el cache de sesión (beta, 2026-11-29, commit `a7c5ed9`).** `persistBootstrapSession` espera `saveSessionCache` en abrir un proyecto encontrado e importar datos locales; la ruta, el dirt y el toast de éxito solo se fijan tras la escritura confirmada. 2 tests nuevos con control negativo 2/8. Verificado: typecheck 0, check:esc OK, build OK, vitest 1124/1124. **Siguiente frente:** FASE D (demo del dueño) y push + CI con número de run; ambos requieren autorización.
 **[x] QA — operaciones de proyecto sin éxito falso en el cache de sesión (beta, 2026-11-29, commit `88f7492`).** `persistProjectSession` espera `saveSessionCache` en crear/abrir/guardar/guardar como; la ruta y el toast de éxito solo se fijan tras la escritura confirmada. 6 tests con control negativo 4/6. Verificado: typecheck 0, check:esc OK, build OK, vitest 1122/1122. **Siguiente frente:** FASE D (demo del dueño) y push + CI con número de run; ambos requieren autorización.

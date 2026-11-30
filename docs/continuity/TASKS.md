@@ -6393,3 +6393,38 @@ locales al verificar, sin numero de run para este tip.
 **Proximo frente:** continuar cerrando defectos de beta visibles en la demo
 (persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
 la demo del dueno y autorizar push + CI sobre `master`.
+## [2026-11-30 08:00] Checkpoint: QA/beta - restauracion de lexicos sin perdida ni exito falso
+
+**Rama:** `master`, arbol limpio al arrancar en `b51fb46`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** `upsertLexiconData` (useLexicon) persistia la clave `list`
+desde `state.lexicons` del closure: en el bucle de `restoreProjectFromPath` todas
+las iteraciones veian el estado previo al bucle, asi que solo el ultimo lexico
+quedaba en la lista persistida y los anteriores se perdian al recargar. Ademas
+escribia despues de mutar el estado y sin manejar rejection, dejando un proyecto
+a medias en memoria cuando la apertura anunciaba exito. Ahora la lista se lee del
+almacenamiento real, se acumula deduplicando, la escritura va antes del `setState`
+y cualquier fallo se propaga con motivo: los callers (`handleOpenProject`,
+`handleBootstrapOpenFound`, `handleBootstrapImportLocal`) ya tienen catch que
+notifica error y no fijan ruta ni exito.
+
+**Tests:** nuevo `useLexicon.upsertLexiconData.test.tsx` (3/3). Control negativo
+real: 3/3 fallan con el codigo de `a98bb4e^` (un lexico perdido en el bucle,
+duplicado al reinsertar, y estado mutado ante fallo de escritura).
+
+**Cambio:** commit `a98bb4e` (`auto: restaurar lexicos sin perder la lista ni
+anunciar exito falso`), 2 archivos, 176 inserciones / 3 borrados. Sin push por
+diseno del skill.
+
+**Validaciones reales sobre `a98bb4e`:** typecheck 0 · check:esc OK · build OK
+(13.25 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1157/1157
+(164 archivos) · audit:orphans 13 (baseline). `test:gui` NO ejecutado: SOP §9
+opt-in, sin autorizacion en cron. 135 commits locales sin push, sin numero de run
+para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** continuar cerrando defectos de beta visibles en la demo
+(persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
+la demo del dueno y autorizar push + CI sobre `master`.
