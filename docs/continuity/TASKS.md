@@ -5957,3 +5957,37 @@ este tip.
 **Próximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
 demo; el único bloqueo estructural sigue siendo la demo del dueño y autorizar push + CI
 sobre `master`.
+
+## [2026-11-29 20:10] Checkpoint: QA/beta - guardar ajustes sin exito falso
+
+**Rama:** `master`, arbol limpio al arrancar en `d2978dd`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. El WIP del cron hermano
+se cerro en `d532727` (completar funciones con `count: 0` ya no anuncia exito) y su
+checkpoint documental en `f7982ab`; la suite final se verifico sobre el arbol combinado.
+
+**Bloque avanzado:** `handleSave` de `SettingsModal` esperaba `saveSessionCache` sin
+try/catch. Ante un fallo de escritura (cuota, permisos, bridge) el rejection quedaba sin
+manejar, el modal decia «Sin cambios» aunque habia ediciones pendientes y nunca se
+llamaban `onExportFormatsChange`/`onExportPathChange`, asi que el formato y la carpeta
+elegidos no se reflejaban en la sesion. Ahora se muestra el motivo en un `role="alert"`
+inline, no se anuncia guardado y los callbacks solo se disparan tras la escritura
+confirmada. Los estados de exito/error se limpian al editar, togglear y restablecer.
+
+**Tests:** `src/components/__tests__/SettingsModal.test.tsx` pasa de 4 a 6 (fallo de
+persistencia y reintento exitoso). Control negativo: con el componente de HEAD fallan
+2 de 6; con el fix pasan 6/6.
+
+**Cambio:** commit `9ed3607` (`auto: guardar ajustes informa el fallo sin anunciar exito
+falso`), 2 archivos, 71 inserciones / 21 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre `9ed3607`:** typecheck 0 · `check:esc` OK · build OK
+(12.88 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1115/1115
+(156 archivos, 43.87 s) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9
+opt-in, sin autorizacion en cron. 108 commits locales sin push, sin numero de run para
+este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Próximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
+demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
+sobre `master`.
