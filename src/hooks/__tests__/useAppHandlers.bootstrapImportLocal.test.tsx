@@ -203,4 +203,24 @@ describe('handleBootstrapImportLocal', () => {
       { message: 'Proyecto creado con 1 léxico(s) importado(s).', type: 'success' },
     ]);
   });
+
+  it('no anuncia éxito ni fija ruta si falla la persistencia de la sesión', async () => {
+    const project = 'C:/tmp/importado-sin-cache.loxar';
+    const data = { entries: [] } as unknown as LexiconData;
+    saveDialogMock.mockResolvedValueOnce(project);
+    listLexiconNamesMock.mockResolvedValueOnce(['L1']);
+    loadLexiconMock.mockResolvedValueOnce(data);
+    saveSessionCacheMock.mockRejectedValueOnce(new Error('disco lleno'));
+    render();
+
+    await importLocal();
+
+    expect(writeProjectToPathSpy).toHaveBeenCalled();
+    expect(restoreProjectFromPathSpy).toHaveBeenCalledWith(project);
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(setIsProjectDirtySpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([
+      { message: 'La ruta del proyecto no se pudo guardar en la sesión: disco lleno', type: 'error' },
+    ]);
+  });
 });

@@ -282,18 +282,37 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     setActiveToolView('dashboard');
   }, [setActiveToolView]);
 
+  /**
+   * Persiste la ruta del proyecto antes de anunciar éxito. Antes ambos
+   * handlers del bootstrap escribían con `.catch(console.error)` y emitían el
+   * toast de éxito sin esperar: un fallo de cuota o permisos perdía la ruta al
+   * reabrir mientras la UI decía que el proyecto estaba guardado.
+   */
+  const persistBootstrapSession = useCallback(async (path: string): Promise<boolean> => {
+    try {
+      await saveSessionCache({ projectPath: path, activeTab });
+      return true;
+    } catch (e) {
+      showNotification(
+        `La ruta del proyecto no se pudo guardar en la sesión: ${e instanceof Error ? e.message : 'error desconocido'}`,
+        'error',
+      );
+      return false;
+    }
+  }, [activeTab, showNotification]);
+
   const handleBootstrapOpenFound = useCallback(async (p: string) => {
     try {
       await restoreProjectFromPath(p);
+      if (!(await persistBootstrapSession(p))) return;
       setProjectPath(p);
       setIsProjectDirty(false);
-      saveSessionCache({ projectPath: p, activeTab }).catch(console.error);
       showNotification('Proyecto abierto.', 'success');
       setShowProjectBootstrap(false);
     } catch (e) {
       showNotification(e instanceof Error ? e.message : 'No se pudo abrir el proyecto.', 'error');
     }
-  }, [restoreProjectFromPath, activeTab, showNotification, setProjectPath, setIsProjectDirty, setShowProjectBootstrap]);
+  }, [restoreProjectFromPath, persistBootstrapSession, showNotification, setProjectPath, setIsProjectDirty, setShowProjectBootstrap]);
 
   const handleBootstrapCreate = useCallback(() => {
     setShowProjectBootstrap(false);
@@ -344,14 +363,14 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
       }
       await writeProjectToPath(selected, project);
       await restoreProjectFromPath(selected);
+      if (!(await persistBootstrapSession(selected))) return;
       setProjectPath(selected);
       setIsProjectDirty(false);
-      saveSessionCache({ projectPath: selected, activeTab }).catch(console.error);
       showNotification(`Proyecto creado con ${names.length} léxico(s) importado(s).`, 'success');
     } catch (e) {
       showNotification(e instanceof Error ? e.message : 'No se pudo importar.', 'error');
     }
-  }, [writeProjectToPath, restoreProjectFromPath, setProjectPath, setIsProjectDirty, showNotification, setShowProjectBootstrap, activeTab]);
+  }, [writeProjectToPath, restoreProjectFromPath, setProjectPath, setIsProjectDirty, showNotification, setShowProjectBootstrap, persistBootstrapSession]);
 
   const handleWidgetAddWord = useCallback((word: string) => {
     // saveChanges() posterior leía el state del render anterior y perdía

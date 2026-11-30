@@ -186,4 +186,21 @@ describe('handleBootstrapOpenFound', () => {
       { message: 'No se pudo abrir el proyecto.', type: 'error' },
     ]);
   });
+
+  it('no fija ruta ni anuncia éxito si falla la persistencia de la sesión', async () => {
+    const path = 'C:/tmp/proyecto-sin-cache.loxar';
+    saveSessionCacheMock.mockRejectedValueOnce(new Error('cuota excedida'));
+    render();
+
+    await openFound(path);
+
+    expect(restoreProjectFromPathSpy).toHaveBeenCalledWith(path);
+    expect(setProjectPathSpy).not.toHaveBeenCalled();
+    expect(setIsProjectDirtySpy).not.toHaveBeenCalled();
+    expect(setShowProjectBootstrapSpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([
+      { message: 'La ruta del proyecto no se pudo guardar en la sesión: cuota excedida', type: 'error' },
+    ]);
+  });
+
 });
