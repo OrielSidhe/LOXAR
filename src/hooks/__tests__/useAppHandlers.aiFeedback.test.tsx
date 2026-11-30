@@ -148,7 +148,7 @@ describe('feedback ante fallo de IA en operaciones masivas', () => {
 
   it('conserva los mensajes de éxito cuando el proveedor responde', async () => {
     aiCompleteFunctionsSpy.mockResolvedValueOnce({ count: 2 });
-    aiFillMissingFieldsSpy.mockResolvedValueOnce(undefined);
+    aiFillMissingFieldsSpy.mockResolvedValueOnce({ count: 1, errorNotified: false });
     render();
 
     await act(async () => { await latest!.handleAiCompleteFunctions('Básico', 'Funciones completadas'); });
@@ -174,5 +174,34 @@ describe('feedback ante fallo de IA en operaciones masivas', () => {
       { message: 'No hay entradas pendientes de completar funciones con IA.', type: 'error' },
     ]);
     expect(notifications.some(n => n.message === 'Funciones completadas')).toBe(false);
+  });
+
+  it('handleAiFillMissing no anuncia éxito cuando el hook no completó campos', async () => {
+    // Perfil incompleto, sin pendientes o proveedor caído: el hook devuelve
+    // { count: 0 }. El botón debe decir que no había nada que hacer, no
+    // «Campos completados».
+    aiFillMissingFieldsSpy.mockResolvedValueOnce({ count: 0, errorNotified: false });
+    render();
+
+    await act(async () => { await latest!.handleAiFillMissing('Básico', 'Campos completados'); });
+
+    expect(setAiStatusSpy).toHaveBeenCalledWith('error');
+    expect(setAiProgressSpy).toHaveBeenCalledWith(null);
+    expect(notifications).toEqual([
+      { message: 'No hay campos pendientes de completar con IA.', type: 'error' },
+    ]);
+    expect(notifications.some(n => n.message === 'Campos completados')).toBe(false);
+  });
+
+  it('handleAiFillMissing no duplica el aviso cuando el hook ya notificó el fallo', async () => {
+    // El hook avisa del perfil incompleto o del fallo del proveedor; el
+    // handler sólo debe marcar el estado, no emitir un segundo toast.
+    aiFillMissingFieldsSpy.mockResolvedValueOnce({ count: 0, errorNotified: true });
+    render();
+
+    await act(async () => { await latest!.handleAiFillMissing('Básico', 'Campos completados'); });
+
+    expect(setAiStatusSpy).toHaveBeenCalledWith('error');
+    expect(notifications).toEqual([]);
   });
 });

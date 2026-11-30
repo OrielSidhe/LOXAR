@@ -25,6 +25,14 @@ export interface Conflict {
     incoming: NewLexiconEntry;
 }
 
+/** Resultado observable de `aiFillMissingFields` para el botón que lo dispara. */
+export interface AiFillMissingResult {
+    /** Campos realmente completados. `0` significa que no había nada que hacer. */
+    count: number;
+    /** `true` cuando el hook ya emitió una notificación de error (perfil incompleto o proveedor caído). */
+    errorNotified: boolean;
+}
+
 export interface ImportState {
     step: 'idle' | 'map_headers' | 'resolve_conflicts' | 'sanitize_file' | 'repair_characters' | 'error';
     rawData?: LexiconRow[];
@@ -564,9 +572,9 @@ export const useLexicon = (
         return { count: results.length };
     }, [activeLexicon, updateActiveLexicon]);
 
-    const aiFillMissingFields = useCallback(async (onProgress?: (p: number, t: number) => void) => {
+    const aiFillMissingFields = useCallback(async (onProgress?: (p: number, t: number) => void): Promise<AiFillMissingResult> => {
         if (!activeProfile?.consonants?.length || !activeProfile.vowels?.length || !activeProfile.syllableStructures?.length) {
-            showNotification("Por favor, completa el Perfil Generativo antes de usar esta función.", "error"); return;
+            showNotification("Por favor, completa el Perfil Generativo antes de usar esta función.", "error"); return { count: 0, errorNotified: true };
         }
         setIsLoading(true);
         let currentEntries = [...activeLexicon];
@@ -606,10 +614,16 @@ export const useLexicon = (
                 }
                 return e;
             });
+            const count = totalFuncs + totalLex + totalRoots;
+            // Sin cambios reales no se escribe el léxico (marcaría el proyecto
+            // como sucio) ni se anuncia éxito: el botón haría creer que trabajó.
+            if (count === 0) return { count: 0, errorNotified: false };
             updateActiveLexiconEntries(sortAndReindex(currentEntries));
             showNotification(`¡Proceso finalizado! ${totalFuncs} categorías, ${totalLex} lexemas, y ${totalRoots} raíces completadas.`, 'success');
+            return { count, errorNotified: false };
         } catch (e) {
             showNotification(e instanceof Error ? e.message : "Ocurrió un error.", 'error');
+            return { count: 0, errorNotified: true };
         }
         finally { setIsLoading(false); }
     }, [activeLexicon, activeProfile, activeCustomFunctions, getLexiconSample, showNotification, setIsLoading, setLoadingMessage, updateActiveLexiconEntries]);

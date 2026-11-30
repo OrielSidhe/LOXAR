@@ -566,7 +566,21 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     try {
       setAiStatus('working');
       setAiProgress(null);
-      await lexiconHook.aiFillMissingFields((p, t) => setAiProgress({ processed: p, total: t }));
+      const result = await lexiconHook.aiFillMissingFields((p, t) => setAiProgress({ processed: p, total: t }));
+      // El hook devuelve { count: 0 } cuando no hay perfil generativo, no hay
+      // entradas pendientes o falla el proveedor. Anunciar éxito en ese caso
+      // sería un éxito falso, igual que en `handleAiCompleteFunctions`.
+      const count = result?.count ?? 0;
+      if (count === 0) {
+        setAiStatus('error');
+        setAiProgress(null);
+        // El hook ya avisó del perfil incompleto o del fallo del proveedor;
+        // sólo el no-op llega sin notificación previa.
+        if (!result?.errorNotified) {
+          showNotification('No hay campos pendientes de completar con IA.', 'error');
+        }
+        return;
+      }
       setAiStatus('complete');
       showNotification(successMessage, 'success');
     } catch (e) {
