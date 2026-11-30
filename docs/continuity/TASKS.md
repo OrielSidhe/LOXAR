@@ -6428,3 +6428,43 @@ para este tip.
 **Proximo frente:** continuar cerrando defectos de beta visibles en la demo
 (persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
 la demo del dueno y autorizar push + CI sobre `master`.
+
+
+## [2026-11-30 09:00] Checkpoint: QA/beta - bootstrap sin cierre falso al importar datos locales
+
+**Rama:** `master`, arbol limpio al arrancar en `2d6da0b`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. Un cron hermano dejo
+frente en `useAiHandlers.ts` que cerro en `b105b4a` (`aiCompleteFunctions` no
+anuncia exito con 0 sugerencias, 56+9 lineas); no se toco ni se incluyo en el
+commit, y la suite final se verifico sobre el arbol combinado.
+
+**Bloque avanzado:** `handleBootstrapImportLocal` (`useAppHandlers.ts`) cerraba el
+modal de bootstrap de proyecto (`setShowProjectBootstrap(false)`) en cuanto se
+elegia una ruta, ANTES de escribir el `.loxar`, restaurarlo y persistir la sesion.
+Si la escritura fallaba (sin espacio/permisos), el archivo era invalido o
+`saveSessionCache` rechazaba, el usuario recibia el error pero el modal ya habia
+desaparecido: perdia la lista de opciones de arranque sin poder corregir ni
+reintentar. El hermano `handleBootstrapOpenFound` ya cerraba solo en exito
+(`4855d71`); este handler quedaba con el mismo defecto. Ahora el cierre ocurre
+despues de la notificacion de exito, una vez confirmadas las cuatro operaciones.
+
+**Tests:** `useAppHandlers.bootstrapImportLocal.test.tsx` pasa de 4 a 6: fallo de
+escritura y fallo de restauracion con bootstrap abierto, ruta/dirty intactos y
+notificacion de error; ademas se afirma que el exito cierra con `false` y que el
+fallo de cache NO cierra. Control negativo real: 3/6 fallan con el codigo de HEAD
+(0916131^) al-restaurar el handler anterior.
+
+**Cambio:** commit `0916131` (`auto: bootstrap no cierra si importar datos locales
+falla`), 2 archivos, 41 inserciones / 1 borrado. Sin push por diseno del skill.
+
+**Validaciones reales sobre el arbol combinado (`0916131` + `b105b4a`):** typecheck
+0 · check:esc OK · build OK (18.93 s; warning no bloqueante de chunks 1.55 MB /
+348.69 kB) · vitest 1161/1161 (164 archivos) · audit:orphans 13 (baseline).
+`test:gui` NO ejecutado: SOP §9 opt-in, sin autorizacion en cron. 138 commits
+locales sin push, sin numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** continuar cerrando defectos de beta visibles en la demo
+(persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
+la demo del dueno y autorizar push + CI sobre `master`.
