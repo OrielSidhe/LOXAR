@@ -12,6 +12,8 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-29 21:00 (QA/beta):** `handleSetExportPath` anunciaba «Carpeta de exportación establecida.» y fijaba la ruta aunque `saveSessionCache` rechazara; el `.catch(console.error)` tragaba el fallo y la carpeta se perdia al reabrir. Ahora espera la escritura, notifica el motivo y no fija ruta ni exito si falla. `useProjectOperations.exportPath.test.tsx` 4/4 (control negativo 1/4 con HEAD). Commit `26c92d7`. Verificado: typecheck 0, check:esc OK, build OK 15.48 s, vitest 1116/1116 (156 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free` responde. 110 commits locales sin push. FASE D y push + CI pendientes.
+
 **2026-11-29 20:10 (QA/beta):** `handleSave` de `SettingsModal` no capturaba el rejection de `saveSessionCache`: ante un fallo de escritura no habia aviso, el modal seguia en «Sin cambios» y el formato/carpeta elegidos no llegaban a la app. Ahora muestra el motivo en un `role="alert"`, no anuncia guardado y solo propaga los callbacks tras la escritura confirmada. `SettingsModal.test.tsx` 6/6 (control negativo 2/6 con HEAD). Commit `9ed3607`. Verificado: typecheck 0, check:esc OK, build OK (12.88 s), vitest 1115/1115 (156 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free` responde. 108 commits locales sin push. FASE D y push + CI pendientes.
 
 **2026-11-29 20:00 (QA/beta):** `handleAiCompleteFunctions` (`useAppHandlers`) anunciaba

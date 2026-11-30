@@ -5991,3 +5991,36 @@ este tip.
 **Próximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
 demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
 sobre `master`.
+
+## [2026-11-29 21:00] Checkpoint: QA/beta - elegir carpeta sin exito falso
+
+**Rama:** `master`, arbol limpio al arrancar en `371fd77`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` muestra
+runs completados en `success`, sin CI en curso ni WIP ajeno.
+
+**Bloque avanzado:** `handleSetExportPath` (`useProjectOperations`) fijaba la ruta de
+exportacion y anunciaba «Carpeta de exportación establecida.» antes de confirmar la
+escritura del cache: `saveSessionCache(...).catch(console.error)` tragaba cualquier
+rejection (cuota, permisos), asi que la carpeta parecia configurada pero se perdia al
+reabrir la app. Ahora se espera la persistencia; un fallo notifica el motivo, no fija
+la ruta y no emite exito. La cancelacion del dialogo sigue silenciosa.
+
+**Tests:** nuevo caso en `src/hooks/__tests__/useProjectOperations.exportPath.test.tsx`
+(4/4). Control negativo: con el codigo de HEAD falla 1 de 4 (fijaba la ruta y
+notificaba exito); con el fix pasan 4/4.
+
+**Cambio:** commit `26c92d7` (`auto: elegir carpeta de exportacion no anuncia exito si
+falla el cache`), 2 archivos, 26 inserciones / 2 borrados. Sin push por diseno del
+skill.
+
+**Validaciones reales sobre `26c92d7`:** typecheck 0 · lint/check:esc OK · build OK
+(15.48 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1116/1116
+(156 archivos, 58.83 s) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9
+opt-in, sin autorizacion en cron. 110 commits locales sin push, sin numero de run para
+este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
+demo; el unico bloqueo estructural sigue siendo la demo del dueno y autorizar push + CI
+sobre `master`.
