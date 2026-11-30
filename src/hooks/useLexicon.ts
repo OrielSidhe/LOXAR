@@ -711,14 +711,32 @@ export const useLexicon = (
     }, [state.activeLexiconName]);
 
     const upsertLexiconData = useCallback((name: string, data: LexiconData) => {
+        // Persistir ANTES de mutar el estado: si una escritura falla (cuota o
+        // permisos), el caller aborta y no queda un proyecto restaurado a medias.
+        // La lista se reconstruye desde el almacenamiento real, no desde
+        // `state.lexicons`: en un bucle de restauración el closure es obsoleto
+        // y solo sobrevivía el último léxico.
+        const listKey = `${LEXICON_STORAGE_KEY_PREFIX}list`;
+        let names: string[];
+        try {
+            const stored = localStorage.getItem(listKey);
+            const parsed: unknown = stored ? JSON.parse(stored) : [];
+            names = Array.isArray(parsed)
+                ? parsed.filter((entry): entry is string => typeof entry === 'string')
+                : [];
+            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${name}`, JSON.stringify(data));
+            localStorage.setItem(listKey, JSON.stringify([...new Set([...names, name])]));
+        } catch (error) {
+            throw new Error(
+                `No se pudo restaurar el léxico "${name}": ${error instanceof Error ? error.message : 'error desconocido'}`,
+            );
+        }
         setState(prev => ({
             ...prev,
             lexicons: { ...prev.lexicons, [name]: normalizeLexiconData(data, name, data.metadata?.mainLanguage || 'Español') },
             activeLexiconName: prev.activeLexiconName || name,
         }));
-        localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}list`, JSON.stringify([...Object.keys(state.lexicons), name]));
-        localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}${name}`, JSON.stringify(data));
-    }, [state.lexicons]);
+    }, []);
 
     const undoChange = useCallback(() => {
         if (undoRedo.canUndo) {
