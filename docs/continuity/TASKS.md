@@ -5887,3 +5887,35 @@ pendientes.
 **Proximo frente:** verificar y cerrar el WIP del cron hermano; mantener la suite
 verde hasta que el dueno ejecute FASE D y autorice push + CI sobre `master`.
 
+## [2026-11-29 19:30] Checkpoint: QA/beta - apertura del bootstrap sin cierre falso
+
+**Rama:** `master`, árbol limpio al arrancar en `609ad11`; typecheck 0. Sin señal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Bloque avanzado:** defecto real de beta en `handleBootstrapOpenFound` (`useAppHandlers`):
+`setShowProjectBootstrap(false)` estaba en un `finally`, así que un proyecto listado en
+el bootstrap que era inválido o ilegible (`restoreProjectFromPath` lanza al validar con
+`isLoxarProject`) cerraba el modal y notificaba el error, sin dejar al usuario elegir
+otro proyecto ni descartar de forma consciente en la misma sesión. Ahora el bootstrap
+se cierra solo en la rama de éxito, después de fijar ruta, limpiar `isProjectDirty` y
+persistir la sesión.
+
+**Tests:** nuevo `src/hooks/__tests__/useAppHandlers.bootstrapOpenFound.test.tsx` (3:
+apertura confirmada cierra y fija ruta; proyecto inválido mantiene el modal abierto sin
+tocar ruta ni caché; rechazo sin `Error` notifica el motivo genérico y tampoco cierra).
+Control negativo: con el código de HEAD fallan 2 de 3; con el fix pasan 3/3.
+
+**Cambio:** commit `4855d71` (`auto: abrir proyecto del bootstrap no cierra el modal si
+falla`), 2 archivos, 190 inserciones / 2 borrados. Sin push por diseño del skill.
+
+**Validaciones reales sobre `4855d71`:** typecheck 0 · `check:esc` OK · build OK
+(18.62 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1112/1112
+(156 archivos, 55.83 s) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9
+opt-in, sin autorización en cron. 104 commits locales sin push, sin número de run para
+este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes.
+
+**Próximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
+demo; el único bloqueo estructural sigue siendo la demo del dueño y autorizar push + CI
+sobre `master`.

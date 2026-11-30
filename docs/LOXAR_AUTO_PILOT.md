@@ -12,6 +12,17 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-29 19:30 (QA/beta):** `handleBootstrapOpenFound` (`useAppHandlers`) cerraba el
+modal de bootstrap en un `finally` aunque `restoreProjectFromPath` lanzara por un proyecto
+inválido o ilegible; el usuario perdía la lista de proyectos encontrados sin poder elegir
+otro. Ahora el bootstrap se cierra solo en la rama de éxito, tras fijar ruta, limpiar
+`isProjectDirty` y persistir la sesión. Nuevo
+`useAppHandlers.bootstrapOpenFound.test.tsx` (3 tests; control negativo 2/3 con el código
+de HEAD). Commit `4855d71`. Verificado: typecheck 0, check:esc OK, build OK (18.62 s),
+vitest 1112/1112 (156 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9. Sin
+cambio de modelo: `tencent/hy4-flash:free` responde. 104 commits locales sin push. FASE D y
+push + CI pendientes.
+
 **2026-11-27 22:00 (QA/beta):** restaurar un backup ya no cierra el modal ni anuncia éxito si el
 léxico no se persistió. `startImportProcess` devuelve `ImportStartResult`, escribe léxico → lista →
 activo y revierte activo/lista ante un fallo de cuota (evita un puntero `active` huérfano); el espejo
