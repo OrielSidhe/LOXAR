@@ -71,7 +71,7 @@ export interface UseAppHandlersResult {
   handleDeleteLexicon: (name: string) => void;
   confirmDiscardUnsaved: (message?: string) => boolean;
   handleQuit: () => void;
-  handleResetApp: () => void;
+  handleResetApp: () => Promise<void>;
   handleRestoreBackup: (fileName: string) => Promise<void>;
   handleStartTour: () => void;
   onTourEnd: () => Promise<void>;
@@ -212,16 +212,33 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     }
   }, [confirmDiscardUnsaved]);
 
-  const handleResetApp = useCallback(() => {
+  const handleResetApp = useCallback(async () => {
     if (
-      confirmDiscardUnsaved("Tienes cambios sin guardar. Reiniciar borrará TODOS los léxicos locales. ¿Continuar?")
-      && window.confirm("¿Seguro? Se borrarán TODOS los léxicos.")
-    ) {
+      !confirmDiscardUnsaved("Tienes cambios sin guardar. Reiniciar borrará TODOS los léxicos locales. ¿Continuar?")
+      || !window.confirm("¿Seguro? Se borrarán TODOS los léxicos.")
+    ) return;
+
+    try {
       localStorage.clear();
-      saveSessionCache({ activeTab: 'dashboard', activeProfile: null, exportPath: null, tourCompleted: false }).catch(console.error);
-      window.location.reload();
+    } catch (e) {
+      showNotification(`No se pudieron borrar los léxicos locales: ${e instanceof Error ? e.message : 'error desconocido'}. La app no se reinició.`, 'error');
+      return;
     }
-  }, [confirmDiscardUnsaved, activeTab, exportPath]);
+
+    try {
+      await saveSessionCache({
+        activeTab: 'dashboard',
+        activeProfile: null,
+        exportPath: null,
+        projectPath: null,
+        tourCompleted: false,
+      });
+    } catch (e) {
+      showNotification(`No se pudo guardar el reinicio de la sesión: ${e instanceof Error ? e.message : 'error desconocido'}. La app no se recargó para no perder el cambio.`, 'error');
+      return;
+    }
+    window.location.reload();
+  }, [confirmDiscardUnsaved, showNotification]);
 
   const handleRestoreBackup = useCallback(async (fileName: string) => {
     if (!exportPath || !window.confirm("Restaurar esta copia cargará el backup como léxico activo. ¿Continuar?")) return;
