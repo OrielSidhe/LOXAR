@@ -252,4 +252,19 @@ describe('useAppSessionHydration', () => {
     expect(latest!.showProjectBootstrap).toBe(true);
     expect(latest!.showWelcome).toBe(false);
   });
+
+  it('lee el cache una sola vez y usa el mismo snapshot para bienvenida y bootstrap', async () => {
+    backend.loadSessionCache
+      .mockResolvedValueOnce({ showWelcomeOnStart: false, projectPath: 'C:/loxar/primero' })
+      .mockResolvedValueOnce({ showWelcomeOnStart: true, projectPath: 'C:/loxar/segundo' });
+    backend.listLexiconNames.mockResolvedValue([]);
+    renderProbe();
+    await flush();
+
+    expect(backend.loadSessionCache).toHaveBeenCalledTimes(1);
+    expect(latest!.showWelcome).toBe(false);
+    expect(latest!.projectPath).toBe('C:/loxar/primero');
+    expect(latest!.showProjectBootstrap).toBe(false);
+    expect(latest!.isAppLoaded).toBe(true);
+  });
 });

@@ -22,7 +22,7 @@
  *    encontrados en este equipo"); el scan fallido degrada a `[]`.
  */
 
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { loadSessionCache, type SessionCache } from '../services/sessionCache';
 import { listLexiconNames } from '../services/sqlStorage';
 import { scanForLoxarProjects } from '../services/projectDiscovery';
@@ -65,11 +65,20 @@ export function useAppSessionHydration(): UseAppSessionHydrationResult {
   const [showProjectBootstrap, setShowProjectBootstrap] = useState(false);
   const [availableProjects, setAvailableProjects] = useState<string[]>([]);
 
+  // Ambos efectos de arranque necesitan EL MISMO cache: con dos lecturas
+  // independientes, un archivo reescrito entre ellas dejaba la bienvenida con
+  // un `showWelcomeOnStart` y el bootstrap con un `projectPath` distintos.
+  const cachePromiseRef = useRef<Promise<SessionCache> | null>(null);
+  const readSessionCache = useCallback((): Promise<SessionCache> => {
+    if (!cachePromiseRef.current) cachePromiseRef.current = loadSessionCache();
+    return cachePromiseRef.current;
+  }, []);
+
   // ── Pantalla de bienvenida: respetar el opt-out `showWelcomeOnStart` ──
   useEffect(() => {
     if (hasSeenWelcome) return;
     let cancelled = false;
-    loadSessionCache()
+    readSessionCache()
       .then((cache) => {
         if (cancelled) return;
         setShowWelcome(shouldShowWelcomeOnStart(cache));
@@ -83,7 +92,7 @@ export function useAppSessionHydration(): UseAppSessionHydrationResult {
     return () => {
       cancelled = true;
     };
-  }, [hasSeenWelcome]);
+  }, [hasSeenWelcome, readSessionCache]);
 
   // ── B0: bootstrap de proyecto — hidratar la sesion y activar la capa ──
   // `isAppLoaded` solo se elevaba aqui; antes ningun setter se invocaba, asi que
@@ -93,7 +102,7 @@ export function useAppSessionHydration(): UseAppSessionHydrationResult {
     let cancelled = false;
     (async () => {
       try {
-        const cache = await loadSessionCache();
+        const cache = await readSessionCache();
         if (cancelled) return;
         let hasLexicons = false;
         try {
@@ -134,7 +143,7 @@ export function useAppSessionHydration(): UseAppSessionHydrationResult {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [readSessionCache]);
 
   const setters = useMemo(
     () => ({
