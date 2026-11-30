@@ -37,6 +37,7 @@ export type AppWelcomeLayerProps = {
   onTourEnd: () => void;
   step: WizardStep;
   dataFolder: string | null;
+  wizardPersistError?: string | null;
   onWizardNext: () => void;
   onWizardPrev: () => void;
   onWizardSkip: () => void;
@@ -60,6 +61,7 @@ const AppWelcomeLayer: React.FC<AppWelcomeLayerProps> = ({
   onTourEnd,
   step,
   dataFolder,
+  wizardPersistError,
   onWizardNext,
   onWizardPrev,
   onWizardSkip,
@@ -88,6 +90,7 @@ const AppWelcomeLayer: React.FC<AppWelcomeLayerProps> = ({
         <FirstRunWizard
           step={step}
           dataFolder={dataFolder}
+          persistError={wizardPersistError}
           onNext={onWizardNext}
           onPrev={onWizardPrev}
           onSkip={onWizardSkip}

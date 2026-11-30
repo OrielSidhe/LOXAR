@@ -6,6 +6,8 @@
  * reappears.
  */
 
+import { getErrorMessage } from '../utils/entryEditorModel';
+
 const ONBOARDING_FLAG_KEY = 'loxar_onboarding_v1_done';
 const DATA_FOLDER_KEY = 'loxar_data_folder_v1';
 
@@ -16,6 +18,20 @@ function isTauri(): boolean {
     // @ts-expect-error - injected by Tauri at runtime
     !!window.__TAURI_INTERNALS__
   );
+}
+
+export type OnboardingWriteResult = { ok: true } | { ok: false; reason: string };
+
+function writeStorage(key: string, value: string): OnboardingWriteResult {
+  try {
+    if (typeof localStorage === 'undefined') {
+      return { ok: false, reason: 'Almacenamiento local no disponible.' };
+    }
+    localStorage.setItem(key, value);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: getErrorMessage(error) };
+  }
 }
 
 /**
@@ -37,15 +53,8 @@ export function hasCompletedOnboarding(): boolean {
 /**
  * Mark the first-run wizard as completed so it never reappears.
  */
-export function setOnboardingCompleted(): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(ONBOARDING_FLAG_KEY, 'true');
-    }
-  } catch {
-    // Best-effort — if localStorage is unavailable, the wizard will
-    // technically reappear, but this only happens in restricted environments.
-  }
+export function setOnboardingCompleted(): OnboardingWriteResult {
+  return writeStorage(ONBOARDING_FLAG_KEY, 'true');
 }
 
 /**
@@ -66,14 +75,8 @@ export function getDataFolder(): string | null {
 /**
  * Persist the data folder path for future sessions.
  */
-export function setDataFolder(folder: string): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(DATA_FOLDER_KEY, folder);
-    }
-  } catch {
-    // Best-effort persistence
-  }
+export function setDataFolder(folder: string): OnboardingWriteResult {
+  return writeStorage(DATA_FOLDER_KEY, folder);
 }
 
 /**

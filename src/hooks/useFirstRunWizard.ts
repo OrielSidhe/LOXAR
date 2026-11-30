@@ -22,6 +22,7 @@ export interface UseFirstRunWizardResult {
   showWizard: boolean;
   step: WizardStep;
   dataFolder: string | null;
+  persistError: string | null;
   goToStep: (step: WizardStep) => void;
   nextStep: () => void;
   prevStep: () => void;
@@ -43,6 +44,7 @@ export function useFirstRunWizard(): UseFirstRunWizardResult {
   const [step, setStep] = useState<WizardStep>('ai');
   const [dataFolder, setDataFolderState] = useState<string | null>(null);
   const [hasChecked, setHasChecked] = useState(false);
+  const [persistError, setPersistError] = useState<string | null>(null);
 
   // On mount, determine if this is a first run
   useEffect(() => {
@@ -76,32 +78,44 @@ export function useFirstRunWizard(): UseFirstRunWizardResult {
     }
   }, [step]);
 
-  const skipWizard = useCallback(() => {
-    setShowWizard(false);
-    setOnboardingCompleted();
+  const writeCompletion = useCallback((): boolean => {
+    const result = setOnboardingCompleted();
+    if (!result.ok) {
+      setPersistError(`No se pudo guardar la configuración inicial: ${result.reason}. El asistente sigue abierto.`);
+      return false;
+    }
+    setPersistError(null);
+    return true;
   }, []);
+
+  const skipWizard = useCallback(() => {
+    if (writeCompletion()) setShowWizard(false);
+  }, [writeCompletion]);
 
   const completeWizard = useCallback(() => {
-    setShowWizard(false);
-    setOnboardingCompleted();
-  }, []);
+    if (writeCompletion()) setShowWizard(false);
+  }, [writeCompletion]);
 
   const updateDataFolder = useCallback((folder: string) => {
+    const result = setDataFolder(folder);
+    if (!result.ok) {
+      setPersistError(`No se pudo guardar la carpeta de datos: ${result.reason}.`);
+      return;
+    }
+    setPersistError(null);
     setDataFolderState(folder);
-    setDataFolder(folder);
   }, []);
 
   const setHasShownWizard = useCallback((val: boolean) => {
+    if (val === false && !writeCompletion()) return;
     setShowWizard(val);
-    if (val === false) {
-      setOnboardingCompleted();
-    }
-  }, []);
+  }, [writeCompletion]);
 
   return {
     showWizard: hasChecked && showWizard,
     step,
     dataFolder,
+    persistError,
     goToStep,
     nextStep,
     prevStep,

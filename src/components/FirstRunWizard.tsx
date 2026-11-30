@@ -17,6 +17,7 @@ import { WizardStep } from '../hooks/useFirstRunWizard';
 export interface FirstRunWizardProps {
   step: WizardStep;
   dataFolder: string | null;
+  persistError?: string | null;
   onNext: () => void;
   onPrev: () => void;
   onSkip: () => void;
@@ -29,6 +30,7 @@ export interface FirstRunWizardProps {
 const FirstRunWizard: React.FC<FirstRunWizardProps> = ({
   step,
   dataFolder,
+  persistError,
   onNext,
   onPrev,
   onSkip,
@@ -152,6 +154,12 @@ const FirstRunWizard: React.FC<FirstRunWizardProps> = ({
               Sin IA configurada, algunas funciones de análisis profundo podrían ser poco precisas.
               Puedes configurar la IA más tarde desde Ajustes.
             </p>
+          </div>
+        )}
+
+        {persistError && (
+          <div role="alert" className="mb-4 p-3 bg-warning/10 border border-warning/20 rounded-md">
+            <p className="text-xs text-warning">{persistError}</p>
           </div>
         )}
 

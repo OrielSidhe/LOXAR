@@ -66,7 +66,7 @@ const App = () => {
   } = useModalCoordination();
 
   // I1: First-run wizard state
-  const { showWizard, step, dataFolder, nextStep, prevStep, skipWizard, completeWizard, updateDataFolder } = useFirstRunWizard();
+  const { showWizard, step, dataFolder, persistError, nextStep, prevStep, skipWizard, completeWizard, updateDataFolder } = useFirstRunWizard();
 
   // Handlers del wizard de primer arranque (logica pura en `wizardActionsModel`).
   const {
@@ -403,6 +403,7 @@ const App = () => {
           onTourEnd={onTourEnd}
           step={step}
           dataFolder={dataFolder}
+          wizardPersistError={persistError}
           onWizardNext={nextStep}
           onWizardPrev={prevStep}
           onWizardSkip={handleWizardSkip}
