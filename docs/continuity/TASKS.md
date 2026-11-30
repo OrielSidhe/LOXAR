@@ -6230,3 +6230,38 @@ sin push, sin numero de run para este tip.
 demo (persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
 la demo del dueno y autorizar push + CI sobre `master`.
 
+## [2026-11-30 03:00] Checkpoint: QA/beta - generacion masiva sin exito falso
+
+**Rama:** `master`, arbol limpio al arrancar en `abb4899` salvo el WIP ajeno de
+`useAppHandlers.ts`/`useLexicon.ts` (0:05, sin cambios en 55 min). typecheck 0 sobre
+ese arbol. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de
+modelo. `gh run list` sin CI en curso; ultimo run verde `45818130442`.
+
+**Bloque avanzado:** se cerro el WIP del cron hermano y se completo con tests.
+`aiFillMissingFields` (`useLexicon`) devuelve `AiFillMissingResult` (`count`,
+`errorNotified`): con `count === 0` no escribe el lexico ni marca el proyecto como
+sucio, y avisa si el proveedor fallo o el perfil generativo esta incompleto.
+`handleAiFillMissing` (`useAppHandlers`) fija `aiStatus('error')`, limpia el
+progreso, no anuncia «Campos completados» y evita duplicar el toast cuando el hook
+ya notifico el motivo.
+
+**Tests:** `useAppHandlers.aiFeedback.test.tsx` 6/6 (2 nuevos: sin cambios y aviso
+ya emitido). Control negativo real: con el codigo de `abb4899` fallan 2 de 6 (el
+handler ignoraba el resultado y marcaba `complete` con exito falso); con el fix
+pasan 6/6. El control positivo existente se actualizo a un resultado con
+`count: 1`, ya que `undefined` ya no representa exito.
+
+**Cambio:** commit `e70c284` (`auto: generacion masiva sin cambios no anuncia exito
+falso`), 3 archivos, 61 inserciones / 4 borrados. Sin push por diseno del skill.
+
+**Validaciones reales sobre el arbol combinado (`e70c284`):** typecheck 0 ·
+check:esc OK · build OK (10.65 s; warning no bloqueante de chunks 1.55 MB /
+348.69 kB) · vitest 1136/1136 (160 archivos) · audit:orphans 13 (baseline).
+`test:gui` NO ejecutado: SOP §9 opt-in, sin autorizacion en cron. 125 commits
+locales sin push, sin numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** continuar cerrando defectos de beta visibles en la demo
+(persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
+la demo del dueno y autorizar push + CI sobre `master`.

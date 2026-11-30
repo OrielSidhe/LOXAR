@@ -12,6 +12,17 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-30 03:00 (QA/beta):** «Generación masiva» ya no anuncia éxito cuando no
+completó campos. `aiFillMissingFields` devuelve `{ count, errorNotified }`: con
+`count === 0` no escribe el léxico ni marca sucio el proyecto, y `handleAiFillMissing`
+fija `aiStatus('error')`, no muestra el toast de éxito y evita duplicar el aviso
+cuando el hook ya notificó perfil incompleto o fallo del proveedor.
+`useAppHandlers.aiFeedback.test.tsx` 6/6 (control negativo 2/6 con `abb4899`).
+Commit `e70c284`. Verificado: typecheck 0, check:esc OK, build OK 10.65 s, vitest
+1136/1136 (160 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9.
+Sin cambio de modelo: `tencent/hy4-flash:free` responde. 125 commits locales sin
+push. FASE D y push + CI pendientes.
+
 **2026-11-30 02:00 (QA/beta):** `useAppSessionHydration` leia el cache de sesion dos
 veces al arrancar (bienvenida y bootstrap): un cambio del archivo entre lecturas dejaba
 ambas capas con snapshots distintos y duplicaba la I/O. Ahora un `useRef` comparte la
