@@ -12,6 +12,17 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-29 20:00 (QA/beta):** `handleAiCompleteFunctions` (`useAppHandlers`) anunciaba
+«Funciones completadas» y fijaba `aiStatus('complete')` aunque `aiCompleteFunctions`
+devolviera `{ count: 0 }` (sin léxico, sin entradas o sin categorías pendientes). Ahora
+`count === 0` notifica «No hay entradas pendientes de completar funciones con IA.», fija
+`aiStatus('error')` y limpia el progreso; el éxito queda reservado a `count > 0`.
+`useAppHandlers.aiFeedback.test.tsx` 4/4 (control negativo 1/4 con HEAD). Commit
+`d532727`. Verificado: typecheck 0, check:esc OK, build OK (13.66 s), vitest 1113/1113
+(156 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9. Sin cambio de
+modelo: `tencent/hy4-flash:free` responde. 106 commits locales sin push. FASE D y push +
+CI pendientes.
+
 **2026-11-29 19:30 (QA/beta):** `handleBootstrapOpenFound` (`useAppHandlers`) cerraba el
 modal de bootstrap en un `finally` aunque `restoreProjectFromPath` lanzara por un proyecto
 inválido o ilegible; el usuario perdía la lista de proyectos encontrados sin poder elegir

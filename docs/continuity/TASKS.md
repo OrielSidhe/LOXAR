@@ -5919,3 +5919,41 @@ este tip.
 **Próximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
 demo; el único bloqueo estructural sigue siendo la demo del dueño y autorizar push + CI
 sobre `master`.
+
+## [2026-11-29 20:00] Checkpoint: QA/beta - completar funciones sin éxito falso
+
+**Rama:** `master`, árbol limpio al arrancar en `d2978dd`; typecheck 0. Sin señal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` muestra
+todos los runs completados en `success`, sin CI `in_progress` ni WIP ajeno: corrida
+autónoma habilitada.
+
+**Bloque avanzado:** `handleAiCompleteFunctions` (`useAppHandlers`) ignoraba el
+`{ count }` que devuelve `aiCompleteFunctions`: el hook responde `{ count: 0 }` cuando
+no hay léxico activo, no hay entradas o ninguna entrada tiene significado con categoría
+pendiente. El handler ponía `aiStatus('complete')` y notificaba «Funciones completadas»
+de todos modos — éxito falso en un botón visible de la demo. Ahora `count === 0` fija
+`aiStatus('error')`, limpia el progreso y notifica «No hay entradas pendientes de
+completar funciones con IA.»; el mensaje de éxito y `aiStatus('complete')` quedan
+reservados a `count > 0`. Defensivamente, un retorno `undefined` del hook también se
+trata como `count: 0`.
+
+**Tests:** `src/hooks/__tests__/useAppHandlers.aiFeedback.test.tsx` pasa de 3 a 4
+(nuevo caso `count: 0`; el caso de éxito pasa a simular `{ count: 2 }` para reflejar el
+contrato real del hook). Control negativo: con el código de HEAD falla 1 de 4 (ve
+`working`/`complete` donde el test exige `error`); con el fix pasan 4/4.
+
+**Cambio:** commit `d532727` (`auto: completar funciones no anuncia exito cuando no
+procesa entradas`), 2 archivos, 28 inserciones / 2 borrados. Sin push por diseño del
+skill.
+
+**Validaciones reales sobre `d532727`:** typecheck 0 · `check:esc` OK · build OK
+(13.66 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest 1113/1113
+(156 archivos, 53.86 s) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado: SOP §9
+opt-in, sin autorización en cron. 106 commits locales sin push, sin número de run para
+este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueño) y cierre formal de R siguen pendientes.
+
+**Próximo frente:** mantener la suite verde cerrando defectos de beta visibles en la
+demo; el único bloqueo estructural sigue siendo la demo del dueño y autorizar push + CI
+sobre `master`.
