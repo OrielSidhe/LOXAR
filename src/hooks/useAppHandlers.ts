@@ -289,10 +289,9 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
       setIsProjectDirty(false);
       saveSessionCache({ projectPath: p, activeTab }).catch(console.error);
       showNotification('Proyecto abierto.', 'success');
+      setShowProjectBootstrap(false);
     } catch (e) {
       showNotification(e instanceof Error ? e.message : 'No se pudo abrir el proyecto.', 'error');
-    } finally {
-      setShowProjectBootstrap(false);
     }
   }, [restoreProjectFromPath, activeTab, showNotification, setProjectPath, setIsProjectDirty, setShowProjectBootstrap]);
 
