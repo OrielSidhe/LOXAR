@@ -6327,3 +6327,37 @@ sin autorizacion en cron. 129 commits locales sin push, sin numero de run para e
 **Proximo frente:** continuar cerrando defectos de beta visibles en la demo
 (persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo la
 demo del dueno y autorizar push + CI sobre `master`.
+
+## [2026-11-30 06:00] Checkpoint: QA/beta - wizard sin exito falso
+
+**Rama:** `master`, arbol limpio al arrancar en `8b01f23`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `gh run list` sin CI
+en curso; ultimo run verde `45818130442`.
+
+**Bloque avanzado:** el wizard de primer arranque cerraba y marcaba la configuracion
+como guardada aunque `localStorage.setItem` fallara (cuota/permisos): el flag de
+onboarding se tragaba el rejection y el asistente reaparecia en cada arranque sin
+motivo; la carpeta de datos tambien se mostraba como elegida sin haberse persistido.
+`setOnboardingCompleted`/`setDataFolder` devuelven ahora
+`{ ok: true } | { ok: false, reason }`; `useFirstRunWizard` conserva el modal abierto,
+expone `persistError` y no mueve la carpeta al estado cuando la escritura falla;
+`AppWelcomeLayer`/`FirstRunWizard` muestran el motivo en un `role="alert"`.
+
+**Tests:** nuevo `useFirstRunWizard.persistence.test.tsx` (5/5). Control negativo real:
+con el codigo de `8b01f23` fallan 5 de 5; con el fix pasan 5/5.
+
+**Cambio:** commit `5dd986a` (`auto: wizard de primer arranque no cierra si falla la
+persistencia`), 6 archivos, 197 inserciones / 29 borrados. Sin push por diseno del
+skill.
+
+**Validaciones reales sobre `5dd986a`:** typecheck 0 · check:esc OK · lint OK ·
+build OK (12.60 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB) · vitest
+1150/1150 (163 archivos) · audit:orphans 13 (baseline). `test:gui` NO ejecutado:
+SOP §9 opt-in, sin autorizacion en cron. 131 commits locales al verificar, sin
+numero de run para este tip.
+
+**GAUNTLET v3.14:** FASE D (demo del dueno) y cierre formal de R siguen pendientes.
+
+**Proximo frente:** continuar cerrando defectos de beta visibles en la demo
+(persistencia silenciosa / exitos falsos); el unico bloqueo estructural sigue siendo
+la demo del dueno y autorizar push + CI sobre `master`.

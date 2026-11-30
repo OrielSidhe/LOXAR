@@ -12,6 +12,17 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-30 06:00 (QA/beta):** el wizard de primer arranque ya no cierra ni
+marca «configuracion guardada» si falla la escritura del flag o de la carpeta de
+datos. `setOnboardingCompleted`/`setDataFolder` devuelven resultado con motivo;
+`useFirstRunWizard` mantiene el modal abierto, expone `persistError` y conserva la
+carpeta anterior si no se pudo persistir; el aviso llega a `FirstRunWizard` como
+`role="alert"`. `useFirstRunWizard.persistence.test.tsx` 5/5 (control negativo 5/5
+con `8b01f23`). Commit `5dd986a`. Verificado: typecheck 0, check:esc OK, lint OK,
+build OK 12.60 s, vitest 1150/1150 (163 archivos), audit:orphans 13. `test:gui` no
+ejecutado por SOP §9. Sin cambio de modelo: `tencent/hy4-flash:free` responde. 131
+commits locales sin push. FASE D y push + CI pendientes.
+
 **2026-11-30 05:00 (QA/beta):** los espejos SQLite de `useLexicon` ya no tragan sus
 fallos con `.catch(console.error)`. `mirrorToSqlite` notifica el motivo cuando la copia
 persistente falla (guardar, widget, renombrar, eliminar, importar), sin revertir la
