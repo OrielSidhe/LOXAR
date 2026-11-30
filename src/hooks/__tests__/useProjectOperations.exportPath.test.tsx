@@ -5,7 +5,9 @@
  * nativo de Tauri) podía rechazarse por permisos o error del diálogo. El handler
  * no lo capturaba: producía un rejection no controlado y ningún aviso visible.
  * Ahora un fallo se notifica como error, no fija la ruta ni persiste el cache;
- * una cancelación (`null`) sigue siendo silenciosa por diseño.
+ * una cancelación (`null`) sigue siendo silenciosa por diseño. Tampoco se anuncia
+ * éxito si la escritura del cache falla: antes `.catch(console.error)` tragaba el
+ * rejection, fijaba la ruta y la carpeta se perdía al reabrir la app.
  *
  * Environment: jsdom manual (mismo patrón que `useProjectOperations.saveChanges.test.tsx`).
  */
@@ -159,6 +161,20 @@ describe('handleSetExportPath', () => {
     expect(setExportPathSpy).not.toHaveBeenCalled();
     expect(saveSessionCacheMock).not.toHaveBeenCalled();
     expect(notifications).toEqual([]);
+  });
+
+  it('no anuncia éxito ni fija la ruta si falla la escritura del cache', async () => {
+    getDirectoryPathMock.mockResolvedValueOnce('C:/loxar/export');
+    saveSessionCacheMock.mockRejectedValueOnce(new Error('disco lleno'));
+    render();
+
+    await setExportPath();
+
+    expect(saveSessionCacheMock).toHaveBeenCalledWith({ exportPath: 'C:/loxar/export', activeTab: 'workbench' });
+    expect(setExportPathSpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([
+      { message: 'No se pudo guardar la carpeta de exportación: disco lleno', type: 'error' },
+    ]);
   });
 
   it('fija y persiste la carpeta elegida solo tras una selección válida', async () => {

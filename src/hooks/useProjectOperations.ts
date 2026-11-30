@@ -257,8 +257,16 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
         try {
             const path = await window.loxarBridge.getDirectoryPath();
             if (!path) return;
+            // La ruta sólo es efectiva si sobrevive al cache: un rejection con
+            // .catch(console.error) anunciaba éxito y la carpeta se perdía al
+            // reabrir la app. No fijar el estado ni notificar guardado si falla.
+            try {
+                await saveSessionCache({ exportPath: path, activeTab });
+            } catch (e) {
+                showNotification(`No se pudo guardar la carpeta de exportación: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
+                return;
+            }
             setExportPath(path);
-            saveSessionCache({ exportPath: path, activeTab }).catch(console.error);
             showNotification('Carpeta de exportación establecida.', 'success');
         } catch (e) {
             showNotification(`No se pudo seleccionar la carpeta de exportación: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
