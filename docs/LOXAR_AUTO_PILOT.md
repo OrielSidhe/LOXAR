@@ -12,6 +12,16 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-11-30 09:00 (QA/beta, cron paralelo):** «Analizar» una lista ya completa ya no
+anuncia «Análisis completado: 0 sugerencias encontradas.» con tono de éxito ni fija
+`aiStatus('complete')`: con cero sugerencias notifica el motivo como error y el éxito
+queda reservado a `suggestions.length > 0`. `useAiHandlers.test.tsx` 5/5 (2 nuevos;
+control negativo 1/2 sobre el código anterior). Commit `b105b4a`. Verificado sobre el
+árbol combinado con `0916131`: typecheck 0, check:esc OK, build OK 19.27 s,
+vitest 1161/1161 (164 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9.
+Sin cambio de modelo: `tencent/hy4-flash:free` responde. 139 commits locales sin push
+al verificar (140 con este checkpoint). FASE D y push + CI pendientes.
+
 **2026-11-30 09:00 (QA/beta):** «Importar datos locales» del bootstrap ya no cierra
 el modal antes de confirmar la escritura del proyecto, la restauracion y la persistencia
 de la sesion. Antes un fallo de disco/permisos o de `saveSessionCache` dejaba al usuario

@@ -2,6 +2,23 @@
 **Última actualización:** 2026-11-27
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
+
+## [2026-11-30 09:00] Checkpoint: QA/beta — analizar lista completa sin exito falso
+
+**Rama:** `master`, arbol limpio. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. Cron hermano activo: su frente (`0916131`, bootstrap import local) ya estaba commiteado y verificado; no se toco su work.
+
+**Defecto corregido:** `handleAnalyzeForSuggestions` (`useAiHandlers.ts`) emitia «Analisis completado: 0 sugerencias encontradas.» con `aiStatus('complete')` y tono de exito cuando el lexico ya contenia todas las palabras de la lista (el patron de exito falso con count 0 ya cerrado en otras operaciones).
+
+**Fix:** con `suggestions.length === 0` se fija `aiStatus('error')`, se notifica el motivo como error y se retorna; el exito queda reservado a `> 0`. Sin cambios de persistencia ni de navegacion.
+
+**Tests:** `src/hooks/__tests__/useAiHandlers.test.tsx` queda en 5/5 (2 nuevos: lista completa y lista con faltantes). Control negativo real: sobre el codigo anterior falla 1 de los 2 nuevos.
+
+**Cambio:** commit `b105b4a` (`auto: analizar lista no anuncia exito con 0 sugerencias`), 2 archivos, 61 inserciones / 4 borrados. Sin push por diseno del skill.
+
+**Validaciones reales:** typecheck 0 · `check:esc` OK · build OK (19.27 s) · vitest 1161/1161 (164 archivos) · `audit:orphans` 13 (baseline). `test:gui` NO ejecutado por SOP §9. 139 commits locales sin push al verificar (140 con este checkpoint de docs). Push + CI requieren autorizacion.
+
+**Proximo frente:** FASE D (demo del dueno) y autorizar push + CI; el unico bloqueo estructural sigue siendo la demo del dueno.
+
 ## [2026-11-27 16:00] Checkpoint: QA/beta — lote IA sin exito falso ni semillas vacias
 
 **Rama:** `master`, arbol con el WIP del cron anterior en `useProjectOperations.ts` y su test al arrancar (`handleSetExportPath`); verificado y cerrado en `633e007` sin tocar otros frentes. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
