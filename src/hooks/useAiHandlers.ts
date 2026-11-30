@@ -51,6 +51,15 @@ export function useAiHandlers(options: UseAiHandlersOptions) {
             }));
 
             setSuggestions(suggestions);
+            // Éxito falso: con 0 sugerencias el léxico ya contiene toda la lista.
+            // Anunciar «Análisis completado» y marcar 'complete' engañaba al usuario
+            // y sobreescribía el estado real de la lista. El éxito queda reservado
+            // a suggestions.length > 0.
+            if (suggestions.length === 0) {
+                setAiStatus('error');
+                showNotification(`No hay sugerencias: el léxico ya contiene todas las palabras de «${listName}».`, 'error');
+                return;
+            }
             setAiStatus('complete');
             showNotification(`Análisis completado: ${suggestions.length} sugerencias encontradas.`, 'success');
         } catch (e) {
