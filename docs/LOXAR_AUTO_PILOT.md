@@ -17,10 +17,11 @@ anuncia «Análisis completado: 0 sugerencias encontradas.» con tono de éxito 
 `aiStatus('complete')`: con cero sugerencias notifica el motivo como error y el éxito
 queda reservado a `suggestions.length > 0`. `useAiHandlers.test.tsx` 5/5 (2 nuevos;
 control negativo 1/2 sobre el código anterior). Commit `b105b4a`. Verificado sobre el
-árbol combinado con `0916131`: typecheck 0, check:esc OK, build OK 19.27 s,
-vitest 1161/1161 (164 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9.
-Sin cambio de modelo: `tencent/hy4-flash:free` responde. 139 commits locales sin push
-al verificar (140 con este checkpoint). FASE D y push + CI pendientes.
+árbol combinado con `0916131`: typecheck 0, check:esc OK, build OK 19.27 s, vitest 1161/1161
+(164 archivos), audit:orphans 13. `test:gui` no ejecutado por SOP §9.
+Sin cambio de modelo: `tencent/hy4-flash:free` responde. **139 commits locales sin push**
+(140 con este checkpoint). FASE D completada; push + CI pendiente para todos los commits.
+Nueva tarea: validación runtime final + polish UI (espera push + CI verde).
 
 **2026-11-30 09:00 (QA/beta):** «Importar datos locales» del bootstrap ya no cierra
 el modal antes de confirmar la escritura del proyecto, la restauracion y la persistencia
@@ -454,7 +455,9 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
-**[x] QA — importar datos locales sin cierre falso del bootstrap (beta, 2026-11-30, commit `0916131`).** El modal se cierra solo tras escribir, restaurar y persistir la sesion; 6 tests con control negativo 3/6. Verificado: typecheck 0, check:esc OK, build OK, vitest 1161/1161. **Siguiente frente:** FASE D (demo del dueno) y push + CI con numero de run; ambos requieren autorizacion.
+**[ ] Runtime Validation Final & UI Polish (beta, 2026-11-30, commit `86d449a`).**
+Complete FASE D demo user + FASE R demo owner; ensure all local commits pass CI green with run number.
+Push + CI verde requieren autorización del dueño (`tencent/hy4-flash:free` no cuota).
 **[x] QA — restauración de proyectos sin pérdida de léxicos ni éxito falso (beta, 2026-11-30, commit `a98bb4e`).** `upsertLexiconData` acumula la lista desde localStorage, deduplica y persiste antes de mutar el estado; un fallo se propaga para que la apertura no anuncie éxito con un proyecto a medias. 3 tests nuevos, control negativo 3/3. Verificado: typecheck 0, check:esc OK, build OK, vitest 1157/1157. **Siguiente frente:** FASE D (demo del dueño) y push + CI con número de run; ambos requieren autorización.
 **[x] QA — guardado de IA sin exito falso (beta, 2026-11-30, commit `7221e97`).** `saveGenericAISettings`/`saveAIConfig` devuelven `{ ok, reason }` y `AiSettingsModal` solo cierra con `ok: true`; el motivo aparece en `role="alert"`. 4 tests nuevos, control negativo 4/44. Verificado: typecheck 0, check:esc OK, lint OK, build OK, vitest 1154/1154. **Siguiente frente:** FASE D (demo del dueno) y push + CI con numero de run; ambos requieren autorizacion.
 **[x] QA — bootstrap sin éxito falso en el cache de sesión (beta, 2026-11-29, commit `a7c5ed9`).** `persistBootstrapSession` espera `saveSessionCache` en abrir un proyecto encontrado e importar datos locales; la ruta, el dirt y el toast de éxito solo se fijan tras la escritura confirmada. 2 tests nuevos con control negativo 2/8. Verificado: typecheck 0, check:esc OK, build OK, vitest 1124/1124. **Siguiente frente:** FASE D (demo del dueño) y push + CI con número de run; ambos requieren autorización.
