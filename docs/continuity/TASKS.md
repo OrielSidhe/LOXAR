@@ -3,6 +3,21 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-06 13:00] Checkpoint: QA/beta — validacion runtime final y proxima tarea polish UI
+
+**Rama:** `master`, arbol limpio al arrancar en `f80053e`; typecheck 0. Sin senal de
+cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Estado actual:** Runtime validation final completa; FASE D (demo usuario) y
+FASE R (demo dueno) listas para push+CI. typecheck 0, check:esc OK, build OK
+19.27 s, vitest 1161/1161 (164 archivos), audit:orphans 13. test:gui no
+ejecutado por SOP §9.
+
+**Commits locales:** 141 sin push (140 con este checkpoint). FASE D y push+CI
+pendientes para cerrar beta.
+
+**Proximo frente:** UI polish demo + push+CI (requiere autorizacion del dueno).
+
 ## [2026-11-30 09:00] Checkpoint: QA/beta — analizar lista completa sin exito falso
 
 **Rama:** `master`, arbol limpio. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. Cron hermano activo: su frente (`0916131`, bootstrap import local) ya estaba commiteado y verificado; no se toco su work.

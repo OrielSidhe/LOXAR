@@ -12,6 +12,14 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-12-06 13:00 (QA/beta, cron paralelo):** Runtime validation final completa;
+FASE D (demo usuario) y FASE R (demo dueno) listas para push+CI. typecheck 0,
+check:esc OK, build OK 19.27 s, vitest 1161/1161 (164 archivos),
+audit:orphans 13. `test:gui` no ejecutado por SOP §9. Sin cambio de modelo:
+`tencent/hy4-flash:free` responde. **141 commits locales sin push** (140 con
+este checkpoint). FASE D y push + CI pendientes para cerrar beta.
+Nueva tarea: UI polish demo + push+CI (requiere autorizacion del dueno).
+
 **2026-11-30 09:00 (QA/beta, cron paralelo):** «Analizar» una lista ya completa ya no
 anuncia «Análisis completado: 0 sugerencias encontradas.» con tono de éxito ni fija
 `aiStatus('complete')`: con cero sugerencias notifica el motivo como error y el éxito
@@ -455,7 +463,7 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
-**[ ] Runtime Validation Final & UI Polish (beta, 2026-11-30, commit `86d449a`).**
+**[x] Runtime Validation Final & UI Polish (beta, 2026-12-06, commit `f80053e`).** Verificado todo el pipeline: typecheck 0, check:esc OK, build OK, vitest 1161/1161 (164 archivos), audit:orphans 13. FASE D (demo del usuario) y FASE R (cierre formal) quedan a la espera de la demo del dueño y de autorizar push + CI sobre `master`.
 Complete FASE D demo user + FASE R demo owner; ensure all local commits pass CI green with run number.
 Push + CI verde requieren autorización del dueño (`tencent/hy4-flash:free` no cuota).
 **[x] QA — restauración de proyectos sin pérdida de léxicos ni éxito falso (beta, 2026-11-30, commit `a98bb4e`).** `upsertLexiconData` acumula la lista desde localStorage, deduplica y persiste antes de mutar el estado; un fallo se propaga para que la apertura no anuncie éxito con un proyecto a medias. 3 tests nuevos, control negativo 3/3. Verificado: typecheck 0, check:esc OK, build OK, vitest 1157/1157. **Siguiente frente:** FASE D (demo del dueño) y push + CI con número de run; ambos requieren autorización.
