@@ -12,6 +12,9 @@ lee/actualiza en cada sesión son este archivo (Objetivo/Estado/Próxima tarea),
 
 ## Estado actual
 
+**2026-12-11 16:25 (QA/beta, cron):** supervision sin trabajo nuevo pendiente de codigo: el pipeline sigue verde sobre `098353f` (typecheck 0, check:esc OK, build OK 12.31 s, vitest 1161/1161 en 164 archivos, audit:orphans 13). Revision de defectos beta sin accionables: `any` de produccion solo en `normalize.ts` (casts justificados) y `grammarDb.ts`; catches de arranque son fallbacks seguros. **142 commits locales sin push** (`origin/master` en `4e3f444`). Beta funcional alcanzado; cierre formal bloqueado en push + CI con numero de run (requiere autorizacion) y FASE D (demo del dueno).
+
+
 **2026-12-06 13:00 (QA/beta, cron paralelo):** Runtime validation final completa;
 FASE D (demo usuario) y FASE R (demo dueno) listas para push+CI. typecheck 0,
 check:esc OK, build OK 19.27 s, vitest 1161/1161 (164 archivos),
@@ -463,6 +466,8 @@ Cada elemento tiene criterio de aceptación binario: hecho o no hecho.
 ---
 
 ## Próxima tarea activa
+**[x] QA — beta funcional verificado en supervision cron (beta, 2026-12-11).** Pipeline verde sobre `098353f`: typecheck 0, check:esc OK, build OK, vitest 1161/1161 (164 archivos), audit:orphans 13. Sin defectos beta accionables nuevos. **Siguiente frente (bloqueo de autorizacion):** push + CI verde con numero de run sobre los 142 commits locales y FASE D (demo del dueno); ambos requieren al dueno.
+
 **[x] Runtime Validation Final & UI Polish (beta, 2026-12-06, commit `f80053e`).** Verificado todo el pipeline: typecheck 0, check:esc OK, build OK, vitest 1161/1161 (164 archivos), audit:orphans 13. FASE D (demo del usuario) y FASE R (cierre formal) quedan a la espera de la demo del dueño y de autorizar push + CI sobre `master`.
 Complete FASE D demo user + FASE R demo owner; ensure all local commits pass CI green with run number.
 Push + CI verde requieren autorización del dueño (`tencent/hy4-flash:free` no cuota).

@@ -3,6 +3,16 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-11 16:25] Checkpoint: QA/beta — supervision cron, pipeline verde y bloqueo push+CI
+
+**Rama:** `master` en `098353f`, arbol limpio al arrancar; 142 commits locales sin push (`origin/master` en `4e3f444`). Sin senal de cuota; el modelo actual responde, sin cambio de modelo.
+
+**Estado actual:** beta funcional alcanzado y verificado hoy: typecheck 0, check:esc OK, build OK (12.31 s; warning no bloqueante de chunks 1.55 MB / 348.69 kB), vitest 1161/1161 (164 archivos), audit:orphans 13 (baseline). GAUNTLET v3.14: fases 0/EX/CMP/NAV/FX/MY/FLU/QA-beta CERRADAS; FASE D (demo del dueno) y cierre formal de R pendientes. `test:gui` no ejecutado por SOP §9.
+
+**Revision de defectos beta:** sin frentes accionables. Los `any` de produccion quedan solo en `normalize.ts` (2 casts justificados en `.default()`, no tocar) y `grammarDb.ts` (1); el resto esta en tests. Los `.catch` restantes en arranque/escaneo son fallbacks seguros (bienvenida por defecto, escaneo `[]`), no exito falso en operaciones visibles; los no-op de `main.tsx` son stubs de preview web sin Tauri.
+
+**Proximo frente:** autorizar `git push` + CI verde con numero de run sobre los 142 commits locales y ejecutar FASE D (demo del dueno, 8 items). Ambos requieren al dueno; sin autorizacion no se publica.
+
 ## [2026-12-06 13:00] Checkpoint: QA/beta — validacion runtime final y proxima tarea polish UI
 
 **Rama:** `master`, arbol limpio al arrancar en `f80053e`; typecheck 0. Sin senal de
