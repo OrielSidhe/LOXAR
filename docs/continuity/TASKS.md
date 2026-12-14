@@ -3,6 +3,14 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-11 17:25] Checkpoint: QA/beta — re-verificacion completa de e26f949 y push readiness
+
+**Rama:** `master` en `63f5ef7`, arbol limpio; 144 commits locales sin push (`origin/master` en `4e3f444`, 143 antes de este checkpoint de documentacion). Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Estado actual:** re-verificacion completa de `e26f949` sobre arbol limpio: typecheck 0, check:esc OK, build OK (16.77 s; warning no bloqueante de chunk 1.55 MB / 348.69 kB), vitest 1161/1161 (164 archivos), audit:orphans 13. HEAD (`63f5ef7`) cambia solo documentacion (`docs/LOXAR_AUTO_PILOT.md` y `docs/continuity/SESSION_CACHE.json`): el codigo y el pipeline quedan verificados sobre el mismo contenido. CI sin runs en progreso; ultimo verde `45818130442` (`0d6f443`, 2026-11-26), sin run nuevo sobre los commits locales hasta que se autorice el push. Sin defecto beta accionable; FASE D (demo del dueno) y cierre formal de R pendientes. `test:gui` no ejecutado por SOP §9.
+
+**Proximo frente:** autorizar `git push` + CI verde con numero de run sobre los 144 commits locales y ejecutar FASE D (demo del dueno, 8 items); ambos requieren al dueno. Sin autorizacion no se publica ni se toca codigo.
+
 ## [2026-12-11 16:25] Checkpoint: QA/beta — supervision cron, pipeline verde y bloqueo push+CI
 
 **Rama:** `master` en `098353f`, arbol limpio al arrancar; 142 commits locales sin push (`origin/master` en `4e3f444`). Sin senal de cuota; el modelo actual responde, sin cambio de modelo.
