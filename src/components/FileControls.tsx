@@ -74,7 +74,7 @@ const FileControls = (props: FileControlsProps) => {
             {/* Primary Actions */}
             <label className="flex items-center gap-2 px-3 py-2 bg-background text-text-primary font-semibold rounded-md shadow-sm border border-subtle transition-colors focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-accent cursor-pointer hover:bg-subtle">
                 <UploadIcon className="h-5 w-5" /> Importar
-                <input id="lexicon-import-file" name="lexiconImportFile" type="file" onChange={handleFileChange} accept=".csv,.txt,.json" className="hidden" />
+                <input id="lexicon-import-file" name="lexiconImportFile" type="file" onChange={handleFileChange} accept=".csv,.txt,.md,.json" className="hidden" />
             </label>
 
             {onNewProject && (

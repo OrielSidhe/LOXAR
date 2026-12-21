@@ -63,7 +63,7 @@ const WelcomeScreen = ({ onCreateLexicon, onContinue, onImport, onStartTour }: W
                         type="file"
                         ref={fileInputRef}
                         onChange={handleFileChange}
-                        accept=".csv,.txt,.json"
+                        accept=".csv,.txt,.md,.json"
                         className="hidden"
                     />
 

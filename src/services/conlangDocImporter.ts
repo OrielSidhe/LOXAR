@@ -1,0 +1,296 @@
+/**
+ * Importador de documentos de conlang en texto plano (txt/md).
+ *
+ * Lee un documento de lengua escrito por una persona (secciones numeradas,
+ * tablas de casos y pronombres, y una sección de léxico con líneas
+ * `forma (categoría): significado`) y lo convierte en datos estructurados
+ * con la línea de origen de cada dato. Sin IA: solo reglas deterministas.
+ *
+ * Reglas duras del importador:
+ * - Nunca corrige ni descarta en silencio: lo que no cuadra se reporta
+ *   como inconsistencia para que la persona confirme, edite o anule.
+ * - La ida y vuelta es criterio de aceptación: el léxico regenerado desde
+ *   los datos debe ser idéntico a las líneas originales del documento.
+ */
+
+export interface ConlangSection {
+    /** Numeral tal como aparece en el documento (p. ej. "XIX"). */
+    numeral: string;
+    title: string;
+    /** Línea (1-based) donde empieza la sección. */
+    line: number;
+}
+
+export interface ConlangLexiconEntry {
+    forma: string;
+    categoria: string;
+    significado: string;
+    /** Línea (1-based) de origen en el documento. */
+    line: number;
+}
+
+export interface ConlangCase {
+    nombre: string;
+    glosa: string;
+    singular: string;
+    plural: string;
+    line: number;
+}
+
+export interface ConlangPronoun {
+    caso: string;
+    persona: string;
+    forma: string;
+    glosa: string;
+    line: number;
+}
+
+export type ConlangInconsistencyKind =
+    | 'lexico-duplicado'
+    | 'colision-pronominal'
+    | 'linea-sin-parsear'
+    | 'seccion-repetida';
+
+export interface ConlangInconsistency {
+    kind: ConlangInconsistencyKind;
+    /** Explicación en lenguaje plano, lista para mostrar como tarjeta. */
+    detail: string;
+    /** Líneas del documento involucradas. */
+    lines: number[];
+}
+
+export interface ConlangDocument {
+    sections: ConlangSection[];
+    lexicon: ConlangLexiconEntry[];
+    cases: ConlangCase[];
+    pronouns: ConlangPronoun[];
+    inconsistencies: ConlangInconsistency[];
+}
+
+const LEXICON_LINE = /^(.+?)\s*\(([^)]+)\):\s*(.+)$/;
+const SECTION_HEADING = /^([IVXLCDM]{1,6})\b[\s.-]+([A-ZÁÉÍÓÚÑ][^\n]*)$/;
+const CASE_HEADING = /^\*\s*([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ 0-9]*?)\s*\(([^)]+)\):\s*$/;
+const SINGULAR_LINE = /^- Singular:\s*(.+)$/;
+const PLURAL_LINE = /^- Plural:\s*(.+)$/;
+const PRONOUN_LINE = /^(\dª persona(?: \([^)]+\))?):\s*"([^"]+)"\s*\(([^)]*)\)/;
+const PRONOUN_CASE_HEADING = /^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ 0-9]*(\([^)]+\))?\s*$/;
+
+/** Una línea de léxico sigue el patrón `forma (categoría): significado`. */
+export function isLexiconLine(line: string): boolean {
+    return LEXICON_LINE.test(line.trim());
+}
+
+/**
+ * Detecta si un texto es un documento de conlang importable: trae una
+ * sección de léxico o suficientes líneas de léxico como para no ser un CSV
+ * ni prosa suelta.
+ */
+export function isConlangDocument(text: string): boolean {
+    const lines = text.split(/\r?\n/);
+    let lexiconLines = 0;
+    let hasLexiconSection = false;
+    for (const raw of lines) {
+        const line = raw.trim();
+        if (/LEXICO|LÉXICO|VOCABULARIO/i.test(line) && SECTION_HEADING.test(line)) {
+            hasLexiconSection = true;
+        }
+        if (isLexiconLine(line)) lexiconLines += 1;
+        if (lexiconLines >= 10) return true;
+    }
+    return hasLexiconSection && lexiconLines >= 3;
+}
+
+function parseSections(lines: string[]): ConlangSection[] {
+    const sections: ConlangSection[] = [];
+    lines.forEach((raw, idx) => {
+        const line = raw.trim();
+        const m = SECTION_HEADING.exec(line);
+        if (m && line.length <= 80) {
+            sections.push({ numeral: m[1], title: m[2].trim(), line: idx + 1 });
+        }
+    });
+    return sections;
+}
+
+function findLexiconRange(lines: string[], sections: ConlangSection[]): { start: number; end: number } | null {
+    const lexSection = sections.find(s => /LEXICO|LÉXICO|VOCABULARIO/i.test(s.title));
+    if (!lexSection) return null;
+    const next = sections.find(s => s.line > lexSection.line);
+    return { start: lexSection.line, end: next ? next.line - 1 : lines.length };
+}
+
+function parseLexicon(
+    lines: string[],
+    range: { start: number; end: number } | null,
+): { entries: ConlangLexiconEntry[]; unparsed: number[] } {
+    const entries: ConlangLexiconEntry[] = [];
+    const unparsed: number[] = [];
+    const from = range ? range.start : 0;
+    const to = range ? range.end : lines.length;
+    for (let i = from; i < to; i += 1) {
+        const line = lines[i].trim();
+        if (!line || /^=+$/.test(line) || /^-+$/.test(line)) continue;
+        const m = LEXICON_LINE.exec(line);
+        if (m) {
+            entries.push({
+                forma: m[1].trim(),
+                categoria: m[2].trim(),
+                significado: m[3].trim(),
+                line: i + 1,
+            });
+        } else if (range) {
+            unparsed.push(i + 1);
+        }
+    }
+    return { entries, unparsed };
+}
+
+function parseCases(lines: string[]): ConlangCase[] {
+    const cases: ConlangCase[] = [];
+    for (let i = 0; i < lines.length; i += 1) {
+        const m = CASE_HEADING.exec(lines[i].trim());
+        if (!m) continue;
+        let singular = '';
+        let plural = '';
+        for (let j = i + 1; j < Math.min(i + 6, lines.length); j += 1) {
+            const s = SINGULAR_LINE.exec(lines[j].trim());
+            const p = PLURAL_LINE.exec(lines[j].trim());
+            if (s) singular = s[1].trim();
+            if (p) plural = p[1].trim();
+        }
+        if (singular || plural) {
+            cases.push({
+                nombre: m[1].trim(),
+                glosa: m[2].trim(),
+                singular,
+                plural,
+                line: i + 1,
+            });
+        }
+    }
+    return cases;
+}
+
+function parsePronouns(lines: string[]): ConlangPronoun[] {
+    const pronouns: ConlangPronoun[] = [];
+    let currentCase = '';
+    lines.forEach((raw, idx) => {
+        const line = raw.trim();
+        if (PRONOUN_CASE_HEADING.test(line) && line.length >= 4 && !line.startsWith('-')) {
+            currentCase = line.replace(/\s*\([^)]+\)\s*$/, '').trim();
+        }
+        const m = PRONOUN_LINE.exec(line);
+        if (m && currentCase) {
+            pronouns.push({
+                caso: currentCase,
+                persona: m[1].trim(),
+                forma: m[2].trim(),
+                glosa: m[3].trim(),
+                line: idx + 1,
+            });
+        }
+    });
+    return pronouns;
+}
+
+function buildInconsistencies(
+    sections: ConlangSection[],
+    lexicon: ConlangLexiconEntry[],
+    pronouns: ConlangPronoun[],
+    unparsedLines: number[],
+): ConlangInconsistency[] {
+    const out: ConlangInconsistency[] = [];
+
+    const byForm = new Map<string, ConlangLexiconEntry[]>();
+    for (const e of lexicon) {
+        const key = e.forma.toLowerCase();
+        byForm.set(key, [...(byForm.get(key) ?? []), e]);
+    }
+    for (const [forma, group] of byForm) {
+        if (group.length > 1) {
+            out.push({
+                kind: 'lexico-duplicado',
+                detail: `La forma «${forma}» aparece ${group.length} veces en el léxico. ¿Son homónimos legítimos o un duplicado?`,
+                lines: group.map(e => e.line),
+            });
+        }
+    }
+
+    const byPronoun = new Map<string, ConlangPronoun[]>();
+    for (const p of pronouns) {
+        byPronoun.set(p.forma, [...(byPronoun.get(p.forma) ?? []), p]);
+    }
+    for (const [forma, group] of byPronoun) {
+        const distinct = new Set(group.map(p => `${p.caso}|${p.persona}`));
+        if (distinct.size > 1) {
+            const uses = group.map(p => `${p.caso} ${p.persona}`).join(', ');
+            out.push({
+                kind: 'colision-pronominal',
+                detail: `El pronombre «${forma}» vale para más de un caso: ${uses}. ¿Homofonía intencional o error de tabla?`,
+                lines: group.map(p => p.line),
+            });
+        }
+    }
+
+    for (const line of unparsedLines) {
+        out.push({
+            kind: 'linea-sin-parsear',
+            detail: `La línea ${line} está en la sección de léxico pero no sigue el patrón «forma (categoría): significado». Queda listada, no descartada.`,
+            lines: [line],
+        });
+    }
+
+    const byNumeral = new Map<string, ConlangSection[]>();
+    for (const s of sections) {
+        byNumeral.set(s.numeral, [...(byNumeral.get(s.numeral) ?? []), s]);
+    }
+    for (const [numeral, group] of byNumeral) {
+        if (group.length > 1) {
+            out.push({
+                kind: 'seccion-repetida',
+                detail: `El numeral de sección ${numeral} se repite (${group.map(s => s.title).join(' / ')}). Se conserva el orden original.`,
+                lines: group.map(s => s.line),
+            });
+        }
+    }
+
+    return out;
+}
+
+/** Parsea un documento de conlang completo (txt/md) a datos estructurados. */
+export function parseConlangDocument(text: string): ConlangDocument {
+    const lines = text.split(/\r?\n/);
+    const sections = parseSections(lines);
+    const range = findLexiconRange(lines, sections);
+    const { entries, unparsed } = parseLexicon(lines, range);
+    const cases = parseCases(lines);
+    const pronouns = parsePronouns(lines);
+    return {
+        sections,
+        lexicon: entries,
+        cases,
+        pronouns,
+        inconsistencies: buildInconsistencies(sections, entries, pronouns, unparsed),
+    };
+}
+
+/**
+ * Regenera la sección de léxico desde los datos, en el formato original
+ * `forma (categoría): significado`, una entrada por línea y en el orden
+ * del documento. Es la mitad «vuelta» de la ida y vuelta.
+ */
+export function regenerateLexiconSection(entries: ConlangLexiconEntry[]): string {
+    return entries.map(e => `${e.forma} (${e.categoria}): ${e.significado}`).join('\n');
+}
+
+/**
+ * Verifica la ida y vuelta del léxico: regenera las líneas desde los datos
+ * y las compara con las líneas originales del documento, en orden.
+ */
+export function verifyLexiconRoundTrip(text: string, doc: ConlangDocument): boolean {
+    const lines = text.split(/\r?\n/);
+    const original = doc.lexicon.map(e => lines[e.line - 1]?.trim());
+    const regenerated = regenerateLexiconSection(doc.lexicon).split('\n');
+    if (original.length !== regenerated.length) return false;
+    return original.every((line, i) => line === regenerated[i]);
+}
