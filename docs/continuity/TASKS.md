@@ -15,9 +15,9 @@ selector de importación del léxico ahora ofrece `.csv,.txt,.md,.json` (antes s
 para que la interfaz coincida con el motor del importador de la Fase 1.
 
 **Verificación:** el patch se aplicó limpio sobre el head `4e1359f0` (diff verificado: 1 línea
-por archivo). La verificación completa (typecheck, lint, build, suite) la corre el CI de
-GitHub sobre el head `f3f03b86`; resultado pendiente al escribir este checkpoint. La suite
-local de la Fase 1 cerró 923/923 (115 archivos) el 2026-12-20.
+por archivo). CI sobre el head `92bbe1f9` cerró verde: build `50816126432` success
+(2026-12-21T14:03Z) y github-advanced-security `50816130372` success. La suite local de la
+Fase 1 cerró 923/923 (115 archivos) el 2026-12-20.
 
 **Decisión pendiente de Arturo:** fusionar el PR #1 con el fix, o probar primero en su
 Zenbook. Nada se fusiona sin su aprobación. Siguiente fase propuesta (spec sin aprobar):
