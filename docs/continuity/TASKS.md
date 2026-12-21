@@ -1,9 +1,31 @@
 # Loxar Task Board – Estado Actual del Proyecto
-**Última actualización:** 2026-11-26
+**Última actualización:** 2026-12-21
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
 ---
+## [2026-12-21 07:55] Checkpoint: fix .md aplicado al PR #1 (Fase 1)
+
+**Rama:** `feat/importador-conlang-txt-md` (PR #1). **Commits:** `467b3188`, `f3f03b86`.
+**Motivo:** Arturo autorizó avanzar en LOXAR (2026-12-21); el fix .md de 2 líneas ya estaba
+probado y divulgado en la guía de revisión del PR #1.
+
+**Cambios:** `src/components/FileControls.tsx` y `src/components/WelcomeScreen.tsx`: el
+selector de importación del léxico ahora ofrece `.csv,.txt,.md,.json` (antes sin `.md`),
+para que la interfaz coincida con el motor del importador de la Fase 1.
+
+**Verificación:** el patch se aplicó limpio sobre el head `4e1359f0` (diff verificado: 1 línea
+por archivo). La verificación completa (typecheck, lint, build, suite) la corre el CI de
+GitHub sobre el head `f3f03b86`; resultado pendiente al escribir este checkpoint. La suite
+local de la Fase 1 cerró 923/923 (115 archivos) el 2026-12-20.
+
+**Decisión pendiente de Arturo:** fusionar el PR #1 con el fix, o probar primero en su
+Zenbook. Nada se fusiona sin su aprobación. Siguiente fase propuesta (spec sin aprobar):
+Fase 2, tarjetas de inconsistencias con clasificación error / excepción válida / homofonía
+intencional (principio de Arturo, 2026-12-21: no toda inconsistencia es un error).
+
+---
+
 ## [2026-11-26 06:00] Checkpoint: verificación beta y cierre formal de FASE T
 
 **Rama:** `master`. **Estado al arrancar:** árbol sucio con el checkpoint documental de la sesión
