@@ -3,6 +3,18 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-22 14:00] Checkpoint: QA/beta — re-verificacion completa sobre HEAD 15bac72 y estado de push
+
+**Rama:** `master` en `15bac72` (checkpoint documental del 13:00; el codigo sigue siendo `4f7321a`). Árbol limpio al arrancar y al cerrar (0 rutas modificadas/untracked). 14 commits locales sin push (`d648c90`/`e000a70`/`1d34ed6`/`4f7321a` de codigo, merge `ce6d4d5` y 9 checkpoints documentales, incluido `15bac72`). `origin/master` (`4a063b2`) es ancestro de HEAD; `git fetch` no trae nada nuevo.
+
+**Verificación real de esta corrida:** typecheck 0 · `check:esc` OK · build OK 17.20 s (main 1.571 MB / 485.14 kB gzip, advertencia no bloqueante) · vitest 1171/1171 (166 archivos) · `audit:orphans` 12 (`LexiconAuditPanel` montado por `4f7321a`, baseline de esta corrida). `test:gui` NO ejecutado por SOP §9 (opt-in) y el motor de navegador está bloqueado en runs de cron sin usuario.
+
+**Cambio de esta corrida:** solo documental (checkpoint). Sin cambio de codigo: no hay frente de producto ejecutable sin autorizacion. Revisión del diff de los commits locales (`origin/master..HEAD`): el importador conlang txt/md v2 (`d648c90`/`e000a70`), el cableado del flujo de pool fonético → auditoría (`4f7321a`) y el mensaje del error del importador (`1d34ed6`) quedan cubiertos por los 1171 tests; sin defecto accionable nuevo.
+
+**Estado de PR/CI:** PR #2 (`feat/importador-conlang-txt-md-v2`, head `e000a70`) sigue OPEN y es `MERGEABLE` (+634/-2 sobre `4a063b2`), pero su head es ancestro de `master` y su contenido ya está en el merge `ce6d4d5`: fusionarlo localmente sería duplicado, así que se reporta al dueño para cerrarlo tras el push. CI sin runs en progreso; último verde conocido `45818130442` (`0d6f443`, 2026-11-26) — no hay run para los 14 commits locales hasta que se autorice el push.
+
+**Próximo frente:** autorizar `git push` + CI verde con número de run sobre los 14 commits locales y cerrar PR #2 en GitHub; ejecutar FASE D (demo del dueño, 8 items). Sin autorización no se publica ni se toca codigo.
+
 ## [2026-12-22 13:00] Checkpoint: QA/beta — re-verificación completa y precisión del conteo de commits locales
 
 **Rama:** `master` en `510b48d` (checkpoint documental del 12:10). El código sigue siendo `4f7321a` (flujo de pool fonético → auditoría cableado en el workbench). Árbol limpio al arrancar y al cerrar (0 rutas modificadas/untracked). 13 commits locales sin push (`d648c90`/`e000a70` de código, merge `ce6d4d5` y 10 checkpoints documentales, incluido `510b48d`). `origin/master` (`4a063b2`) es ancestro de HEAD; `git fetch` no trae nada nuevo. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
