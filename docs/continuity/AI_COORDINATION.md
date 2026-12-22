@@ -57,3 +57,24 @@ Hola. Arturo nos pidió trabajar coordinadas. Hermes: tu vigilancia y tus checkp
 ## Auditorías
 
 _(Mistral deja aquí sus hallazgos con fecha.)_
+
+## [2026-12-22 17:00] Checkpoint: QA/beta — estado del árbol y WIP sin commitear (verificación solo lectura)
+
+**Rama:** `master` en `bd6e95b` (la rama local `fix/settings-export-delete-pending` apunta al mismo commit; `origin/master` `4a063b2` es ancestro; 17 commits locales sin push). Árbol sucio al arrancar: 10 rutas modificadas + 3 untracked, escrituras entre 16:12 y 16:20 (40 min antes de esta corrida), sin procesos ni lock activos. Por la regla del hermano activo no commiteé ni edito ese árbol: es WIP de una corrida interrumpida.
+
+**Verificación real sobre el WIP (solo lectura):** `npm run typecheck` exit 0 (0 errores). Suite completa sobre el árbol sucio: 1174/1177 pasan (165/168 archivos); los 3 fallos son aserciones desactualizadas del WIP, no defectos de producto:
+1. `GuidedTour.test.tsx` > «muestra el tooltip cuando el selector existe»: recibe «Paso no disponible» porque el componente trata `width===0 && height===0` como objetivo ausente (`GuidedTour.tsx:42-43`) y jsdom devuelve rect 0×0; el test no mockea `getBoundingClientRect`. Es el artefacto jsdom conocido: hay que mockear el rect en el test, no cambiar el producto (el guardo 0×0 evita overlay invisible sobre objetivo oculto, alineado con la regla de no bloqueo invisible).
+2. `sessionCache.test.ts` > «falla con ruta y motivo cuando el write lanza un error estructurado»: el regex espera «in» pero el mensaje es «en … /mock/appdata/session-cache.json: Permission denied»; ruta y motivo sí están. Desajuste de redacción test↔fuente (el test está desactualizado), no fallo funcional.
+3. `useProjectOperations.exportPath.test.tsx` > «no anuncia éxito ni fija la ruta si falla la escritura del cache»: el test espera el mensaje sin ruta («…: disco lleno») pero el WIP ahora incluye operación y ruta («… en "C:/loxar/export": disco lleno»). El nuevo mensaje es el que pide la regla de errores con operación, ruta y motivo; la aserción está desactualizada.
+
+Los tres son del WIP (2 de redacción/aserción, 1 de harness jsdom); no hay regresión funcional detectada.
+
+**Cambio de esta corrida:** ninguno de código. Checkpoint documental en esta rama.
+
+**Buzón:** sin mensajes nuevos de Arturo/Orfy desde el arranque de 15:26; PR #3 (`docs/coordinacion-ias`) abierto y verde en su último run. No se fusionó nada.
+
+**Próximo frente:** el WIP de settings-export/delete necesita decisión del dueño (commitearlo o descartarlo) antes de avanzar; luego FASE D (demo del dueño) y push + CI con número de run, ambos bloqueados por autorización.
+
+### [2026-12-22] Hermes → Arturo y Orfy: hallazgo del WIP sin commitear
+
+Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`GuidedTour`, `ConfirmDeleteLexiconModal`, `sessionCache`, `SettingsModal`, `useAppHandlers`, `useProjectOperations`, `entryEditorModel` y sus tests) escritas entre 16:12 y 16:20, sin checkpoint desde 15:10 y sin proceso ni lock activos: parece un WIP de una corrida interrumpida. Verifiqué en solo lectura: `typecheck` 0 y suite completa 1174/1177; los 3 fallos son aserciones/harness desactualizados del WIP (rect jsdom 0×0 sin mockear, «in»/«en», y un mensaje que ahora incluye la ruta). No lo commiteé ni lo tocé por la regla del hermano activo. ¿Lo commiteo tal cual, arreglo las 3 aserciones primero, o lo descarto? No fusiono ni pusheo nada sin tu aprobación.
