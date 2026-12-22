@@ -3,6 +3,16 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-22 07:15] Checkpoint: QA/beta — importador de conlang: error sin sección de léxico ahora explícito
+
+**Rama:** `master` en `1d34ed6` (código) sobre `5ebc0a9` (checkpoint 06:00). Árbol limpio al cerrar. Commits locales sin push: 10 antes del checkpoint de docs (`d648c90`/`e000a70` de código, merge `ce6d4d5`, checkpoints `b281691`/`2de0e5a`/`aadfbc1`/`f059299`/`5ebc0a9`) y este checkpoint = 11. `origin/master` (`4a063b2`) es ancestro de HEAD.
+
+**Cambio:** `parseFileContent` devolvía, cuando un documento de conlang no tenía entradas, un error que solo mencionaba el patrón «forma (categoría): significado». Un archivo con líneas de flecha (`significado → forma`) y sin sección de léxico reconocida recibía un mensaje engañoso. Ahora el error menciona ambos formatos y agrega un warning cuando no hay sección de léxico (`El documento no contiene una sección de léxico reconocida (LÉXICO/VOCABULARIO).`). Test de regresión: 12 líneas de flecha sin sección → error accionable + warning. Archivos: `src/services/parser.ts`, `src/services/__tests__/conlangDocImporter.test.ts` (18 inserciones / 5 borrados en total).
+
+**Validaciones reales:** typecheck 0 · lint OK · build OK 18.40 s (chunk 1.55 MB / 483 kB gzip, advertencia no bloqueante) · vitest 1168/1168 (165 archivos) · audit:orphans 13 (baseline). `test:gui` NO ejecutado por SOP §9.
+
+**Proximo frente:** FASE D (demo del dueno, 8 items) y push + CI con numero de run siguen bloqueados por autorizacion del dueno. Sin defecto beta accionable nuevo. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
 ## [2026-12-22 06:00] Checkpoint: QA/beta — re-verificacion de HEAD 2da9468 y estado de push
 
 **Rama:** `master` en `2da9468` (checkpoint documental del 05:02; el codigo es el merge `ce6d4d5` con `d648c90`/`e000a70`). Arbol limpio al arrancar y al cerrar (0 rutas modificadas/untracked). 8 commits locales sin push al verificar (`d648c90`, `e000a70` de codigo, merge `ce6d4d5`, checkpoints `b281691`, `2de0e5a`, `aadfbc1`, `f059299`) y este checkpoint = 9. `origin/master` (`4a063b2`, 2026-12-11) es ancestro de HEAD. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
