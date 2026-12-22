@@ -3,6 +3,18 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-22 12:10] Checkpoint: QA/beta — flujo de pool fonético + auditoría cableado al workbench (WIP de corrida interrumpida cerrado)
+
+**Rama:** `master` en `4f7321a` (código) sobre `770aede` (checkpoint 07:15). Árbol limpio al cerrar. 1 commit local sin push (`4f7321a`). `origin/master` (`4a063b2`) es ancestro de HEAD.
+
+**Contexto del frente:** al arrancar la corrida el árbol traía 5 archivos modificados y 1 test sin commitear (última escritura 08:12, sin checkpoint desde 07:15 y sin commit en 3 h 45 min, sin lock ni proceso en ejecución): un WIP de una corrida interrumpida que cableaba el flujo de generación de pool fonético → auditoría. `useWorkQueue` ya calculaba `auditPreview` y tenía `handleGeneratePool`/`handleAuditApprove`/`handleAuditReject`/`handleAuditEdit`/`clearAuditPreview`, pero ningún punto de la UI los mostraba: el panel de inspiración se reemplazaba por un estado calculado y descartado.
+
+**Cambio:** `WorkbenchRightPanel` recibe `auditPreview`/`isGeneratingPool`/`onGeneratePool`/`onApproveAudit`/`onEditAudit`/`onRejectAudit`/`onBackFromAudit` y renderiza `LexiconAuditPanel` cuando hay pool; el perfil generativo gana el botón «Generar pool de palabras». `App` → `AppTabContent` → `WorkbenchTab` propaga los props (antes huérfanos). `LexiconAuditPanel` gana botón de edición por palabra y barra Cancelar/Guardar al editar una asignación. Test de regresión nuevo `src/components/__tests__/workbenchAuditPanel.test.tsx` (3: pool renderizado y aprobación, rechazo individual + volver, disparo del botón sin pool). Commit `4f7321a` (6 archivos, 334 inserciones / 31 borrados, sin churn de línea fina).
+
+**Validaciones reales:** typecheck 0 · vitest 1171/1171 (166 archivos, incluidos los 3 tests nuevos) sobre el árbol con el WIP y sobre el árbol commitado (contenido idéntico) · build OK 16.27 s (chunk warning no bloqueante) · `audit:orphans` baja de 13 a 12: `LexiconAuditPanel.tsx` deja de ser huérfano al quedar montado por este commit. Sin build/lint nuevos en esta corrida: el commit no toca configuración ni dependencias.
+
+**Próximo frente:** FASE D (demo del dueño, 8 items) y push + CI con número de run siguen bloqueados por autorización del dueño. Beta funcional intacta. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo. `test:gui` no ejecutado por SOP §9.
+
 ## [2026-12-22 07:15] Checkpoint: QA/beta — importador de conlang: error sin sección de léxico ahora explícito
 
 **Rama:** `master` en `1d34ed6` (código) sobre `5ebc0a9` (checkpoint 06:00). Árbol limpio al cerrar. Commits locales sin push: 10 antes del checkpoint de docs (`d648c90`/`e000a70` de código, merge `ce6d4d5`, checkpoints `b281691`/`2de0e5a`/`aadfbc1`/`f059299`/`5ebc0a9`) y este checkpoint = 11. `origin/master` (`4a063b2`) es ancestro de HEAD.
