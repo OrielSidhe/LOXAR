@@ -7,7 +7,7 @@
 
 **Rama:** `master` en `ce6d4d5`, árbol limpio; 4 commits locales sin push (`b281691` checkpoint del cron hermano, `d648c90`, `e000a70`, merge `ce6d4d5`). Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
 
-**Estado actual:** Merge local de PR #2 (`e000a70`/`d648c90`) en `ce6d4d5`: importador de documentos conlang txt/md v2 — formato flecha y tablas de casos/pronombres (KWZVAZGOR y GARDIM), 634 inserciones y 145 tests nuevos. Verificado sobre el árbol mergeado: typecheck 0, check:esc OK, build OK 16.23 s (advertencia no bloqueante de chunk 1.55 MB), vitest 1167/1167 (165 archivos), audit:orphans 13. Sin run de CI nuevo sobre el merge: el push requiere autorización del dueño. Sin defecto beta accionable; FASE D (demo del dueño) y cierre formal de R pendientes. `test:gui` no ejecutado por SOP §9.
+**Estado actual:** Merge local de PR #2 (`e000a70`/`d648c90`) en `ce6d4d5`: importador de documentos conlang txt/md v2 — formato flecha y tablas de casos/pronombres (KWZVAZGOR y GARDIM), 634 inserciones y 6 tests nuevos (archivo de 145 lineas). Verificado sobre el árbol mergeado: typecheck 0, check:esc OK, build OK 16.23 s (advertencia no bloqueante de chunk 1.55 MB), vitest 1167/1167 (165 archivos), audit:orphans 13. Sin run de CI nuevo sobre el merge: el push requiere autorización del dueño. Sin defecto beta accionable; FASE D (demo del dueño) y cierre formal de R pendientes. `test:gui` no ejecutado por SOP §9.
 
 **Próximo frente:** autorizar `git push` + CI verde con número de run sobre los 4 commits locales y ejecutar FASE D (demo del dueño, 8 items); ambos requieren al dueño.
 
