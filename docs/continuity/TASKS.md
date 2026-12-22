@@ -11,6 +11,16 @@
 
 **Próximo frente:** autorizar `git push` + CI verde con número de run sobre los 4 commits locales y ejecutar FASE D (demo del dueño, 8 items); ambos requieren al dueño.
 
+## [2026-12-22 04:02] Checkpoint: QA/beta — re-verificacion del merge PR #2 y estado de push
+
+**Rama:** `master` en `aadfbc1`, arbol limpio (0 rutas modificadas/untracked). Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Estado actual:** re-verificacion completa sobre el arbol del merge de PR #2 (`ce6d4d5` + checkpoints `b281691`/`2de0e5a`): typecheck 0, check:esc OK, build OK 31.59 s (advertencia no bloqueante de chunk 1.55 MB / 483 kB gzip), vitest 1167/1167 (165 archivos), audit:orphans 13 (baseline). PR #2 (`feat/importador-conlang-txt-md-v2`, head `e000a70`) sigue OPEN en GitHub, pero su head es ancestro de `master` local: el merge `ce6d4d5` ya incorpora `d648c90`/`e000a70`; no se volvio a fusionar (evitaria commits duplicados) y se reporta al dueño para cerrarlo en GitHub. Sin defecto beta accionable; FASE D (demo del dueno) y push + CI siguen bloqueados por autorizacion. `test:gui` no ejecutado por SOP §9.
+
+**Cambio de esta corrida:** solo documental (checkpoint), sin cambios de codigo; 0 commits de codigo sobre `aadfbc1`.
+
+**Próximo frente:** autorizar `git push` + CI (publica los 6 commits locales, incluido el merge `ce6d4d5`) y ejecutar FASE D (demo del dueno, 8 items); ambos requieren al dueño.
+
 ## [2026-12-22 03:00] Checkpoint: QA/beta — re-verificación completa y sincronización con origin/master
 
 **Rama:** `master` en `4a063b2`, árbol limpio, sincronizado con `origin/master` (0 commits locales sin push). Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
