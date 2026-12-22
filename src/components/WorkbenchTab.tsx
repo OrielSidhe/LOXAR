@@ -12,6 +12,7 @@ import {
   NewLexiconEntry,
   WorkQueueItem,
 } from '../types';
+import type { AssignedWord } from '../types/coreLexicon';
 import type { EntryEditorFormPayload, EntryEditorInitialData } from '../utils/entryEditorModel';
 
 export interface WorkbenchTabProps {
@@ -62,6 +63,14 @@ export interface WorkbenchTabProps {
   onGenerateBatch: (items: MissingWord[], modes: GenerationMode[]) => void;
   manifest: GrammarManifest;
   onSyncPhonology: (phonology: Partial<GenerativeProfile>) => void;
+  // Generación de pool fonético + revisión (flujo completo, antes huérfano)
+  auditPreview: AssignedWord[];
+  isGeneratingPool: boolean;
+  onGeneratePool: () => void;
+  onApproveAudit: (words: AssignedWord[]) => void;
+  onEditAudit: (index: number, edits: Partial<AssignedWord>) => void;
+  onRejectAudit: (index: number) => void;
+  onBackFromAudit: () => void;
 }
 
 const WorkbenchTab = (props: WorkbenchTabProps) => {
@@ -128,6 +137,13 @@ const WorkbenchTab = (props: WorkbenchTabProps) => {
           generationModes={props.generationModes}
           manifest={props.manifest}
           onSyncPhonology={props.onSyncPhonology}
+          auditPreview={props.auditPreview}
+          isGeneratingPool={props.isGeneratingPool}
+          onGeneratePool={props.onGeneratePool}
+          onApproveAudit={props.onApproveAudit}
+          onEditAudit={props.onEditAudit}
+          onRejectAudit={props.onRejectAudit}
+          onBackFromAudit={props.onBackFromAudit}
         />
       </div>
     </div>

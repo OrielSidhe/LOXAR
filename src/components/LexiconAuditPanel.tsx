@@ -146,7 +146,7 @@ export const LexiconAuditPanel: React.FC<LexiconAuditPanelProps> = ({
               }`}
             >
               {/* Estado */}
-              <div className="col-span-1">
+              <div className="col-span-1 flex items-center gap-1">
                 <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] ${
                   word.status === 'pending'
                     ? 'bg-amber-500/20 text-amber-300'
@@ -158,6 +158,17 @@ export const LexiconAuditPanel: React.FC<LexiconAuditPanelProps> = ({
                   {word.status === 'approved' && '✅'}
                   {word.status === 'rejected' && '❌'}
                 </span>
+                {word.status !== 'rejected' && (
+                  <button
+                    onClick={() => handleEditStart(idx)}
+                    disabled={editingIndex === idx}
+                    title="Editar asignación"
+                    aria-label={`Editar asignación de ${word.form}`}
+                    className="p-0.5 text-text-secondary hover:text-accent rounded disabled:opacity-30"
+                  >
+                    ✏️
+                  </button>
+                )}
               </div>
 
               {/* Forma */}
@@ -218,6 +229,23 @@ export const LexiconAuditPanel: React.FC<LexiconAuditPanelProps> = ({
         >
           <span>↩️</span><span className="text-sm">Volver al Workbench</span>
         </button>
+
+        {editingIndex !== null && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setEditingIndex(null)}
+              className="px-3 py-1.5 text-xs rounded bg-surface border border-white/10 text-text-secondary hover:text-white transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => handleEditSave(editingIndex)}
+              className="px-3 py-1.5 text-xs rounded bg-accent text-white font-bold hover:bg-accent-hover transition-colors"
+            >
+              Guardar cambios
+            </button>
+          </div>
+        )}
 
         <div className="flex items-center gap-3">
           <button

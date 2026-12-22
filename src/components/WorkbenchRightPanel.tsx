@@ -10,6 +10,8 @@ import BookOpenIcon from './icons/BookOpenIcon';
 import DnaIcon from './icons/DnaIcon';
 import ChevronDownIcon from './icons/ChevronDownIcon';
 import GenerativeProfileEditor, { PhonologySyncPayload } from './GenerativeProfileEditor';
+import LexiconAuditPanel from './LexiconAuditPanel';
+import type { AssignedWord } from '../types/coreLexicon';
 
 interface WorkbenchRightPanelProps {
     suggestions: MissingWord[];
@@ -32,16 +34,26 @@ interface WorkbenchRightPanelProps {
     onGenerateBatch: (items: MissingWord[], modes: GenerationMode[]) => void;
     generationModes: GenerationMode[];
     // Grammar manifest as canonical phonology source of truth
-    manifest?: GrammarManifest;
-    onSyncPhonology?: (p: PhonologySyncPayload) => void;
-}
+        manifest?: GrammarManifest;
+        onSyncPhonology?: (p: PhonologySyncPayload) => void;
+        // Generación de pool fonético + revisión (flujo completo, antes huérfano)
+        auditPreview: AssignedWord[];
+        isGeneratingPool: boolean;
+        onGeneratePool: () => void;
+        onApproveAudit: (words: AssignedWord[]) => void;
+        onEditAudit: (index: number, edits: Partial<AssignedWord>) => void;
+        onRejectAudit: (index: number) => void;
+        onBackFromAudit: () => void;
+    }
 
-const WorkbenchRightPanel = ({
-    suggestions, listName, onClose, onAddManually, onGenerateAI,
-    isLoading, activeMetadata, onSelectList, onAnalyzeList,
-    generativeProfile, generativeLexicon, onSaveGenerativeProfile, showNotification,
-    onEnqueue, onGenerateBatch, generationModes, manifest, onSyncPhonology
-}: WorkbenchRightPanelProps) => {
+    const WorkbenchRightPanel = ({
+        suggestions, listName, onClose, onAddManually, onGenerateAI,
+        isLoading, activeMetadata, onSelectList, onAnalyzeList,
+        generativeProfile, generativeLexicon, onSaveGenerativeProfile, showNotification,
+        onEnqueue, onGenerateBatch, generationModes, manifest, onSyncPhonology,
+        auditPreview, isGeneratingPool, onGeneratePool, onApproveAudit,
+        onEditAudit, onRejectAudit, onBackFromAudit
+    }: WorkbenchRightPanelProps) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterCategory, setFilterCategory] = useState('all');
     const [activeView, setActiveView] = useState<'browse' | 'profile'>('browse');
@@ -101,8 +113,23 @@ const WorkbenchRightPanel = ({
 
     const hasSuggestions = suggestions.length > 0;
 
-    return (
-        <div className="bg-surface rounded-lg shadow-lg border border-subtle flex flex-col h-full min-h-[500px] animate-fade-in overflow-hidden">
+        // Pool generado: la revisión reemplaza al panel de inspiración hasta que
+        // el usuario aprueba o rechaza el lote (antes el estado se calculaba y se
+        // descartaba: no había ningún punto de la UI que lo mostrara).
+        if (auditPreview.length > 0) {
+            return (
+                <LexiconAuditPanel
+                    assignedPool={auditPreview}
+                    onApprove={onApproveAudit}
+                    onEdit={onEditAudit}
+                    onReject={onRejectAudit}
+                    onBack={onBackFromAudit}
+                />
+            );
+        }
+
+        return (
+            <div className="bg-surface rounded-lg shadow-lg border border-subtle flex flex-col h-full min-h-[500px] animate-fade-in overflow-hidden">
             {/* Header with tab switcher */}
             <header className="px-4 pt-4 pb-0 border-b border-subtle bg-background/30">
                 <div className="flex items-center justify-between mb-3">
@@ -328,18 +355,31 @@ const WorkbenchRightPanel = ({
             )}
 
             {/* View: Generative Profile */}
-            {activeView === 'profile' && (
-                <div className="flex-grow overflow-hidden min-h-0">
-                    <GenerativeProfileEditor
-                        profile={generativeProfile}
-                        lexicon={generativeLexicon}
-                        showNotification={showNotification}
-                        onSave={onSaveGenerativeProfile}
-                        manifest={manifest}
-                        onSyncPhonology={onSyncPhonology}
-                    />
-                </div>
-            )}
+                        {activeView === 'profile' && (
+                            <div className="flex-grow overflow-hidden min-h-0">
+                                <GenerativeProfileEditor
+                                    profile={generativeProfile}
+                                    lexicon={generativeLexicon}
+                                    showNotification={showNotification}
+                                    onSave={onSaveGenerativeProfile}
+                                    manifest={manifest}
+                                    onSyncPhonology={onSyncPhonology}
+                                />
+                                <div className="p-3 border-t border-subtle bg-background/10">
+                                    <button
+                                        onClick={onGeneratePool}
+                                        disabled={isGeneratingPool}
+                                        className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-accent text-white text-xs font-bold rounded hover:bg-accent-hover transition-colors disabled:opacity-50"
+                                    >
+                                        <SparkleIcon className="h-3.5 w-3.5" />
+                                        {isGeneratingPool ? 'Generando pool…' : 'Generar pool de palabras'}
+                                    </button>
+                                    <p className="mt-1.5 text-[10px] text-text-secondary/70 italic">
+                                        Genera formas fonológicas nuevas y las asigna a conceptos del núcleo; luego las revisas y apruebas aquí.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
             <footer className="p-2.5 border-t border-subtle bg-background/20 text-[10px] text-text-secondary/70 italic shrink-0">
                 Haz clic en una palabra para añadirla al editor · <SparkleIcon className="h-2.5 w-2.5 inline" /> = generar con IA

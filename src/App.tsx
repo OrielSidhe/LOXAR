@@ -341,8 +341,15 @@ const App = () => {
     queueClear,
     handleEnqueue,
     handleGenerateBatch,
-    queueInitialData,
-  } = workQueueState;
+        queueInitialData,
+        auditPreview,
+        isGeneratingPool,
+        handleGeneratePool,
+        handleAuditApprove,
+        handleAuditReject,
+        handleAuditEdit,
+        clearAuditPreview,
+      } = workQueueState;
 
   const effectiveInitialDataForAdd = queueActive ? queueInitialData : initialDataForAdd;
 
@@ -613,7 +620,14 @@ const App = () => {
             onOpenInflectionModule={openInflectionModule}
             onOpenTranslator={openTranslator}
             onEnqueue={handleEnqueue}
-            onGenerateBatch={handleGenerateBatch}
+                        onGenerateBatch={handleGenerateBatch}
+                        auditPreview={auditPreview}
+                        isGeneratingPool={isGeneratingPool}
+                        onGeneratePool={() => handleGeneratePool(20)}
+                        onApproveAudit={handleAuditApprove}
+                        onEditAudit={handleAuditEdit}
+                        onRejectAudit={handleAuditReject}
+                        onBackFromAudit={clearAuditPreview}
             onSyncPhonology={p => lexiconHook.updateGenerativeProfile({ ...activeProfile, ...p })}
             onApplySoundChangeBatch={handleApplySoundChangeBatch}
             showNotification={showNotification}

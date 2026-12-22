@@ -38,6 +38,7 @@ import type {
   WorkQueueItem,
 } from '../types';
 import type { EntryEditorFormPayload, EntryEditorInitialData } from '../utils/entryEditorModel';
+import type { AssignedWord } from '../types/coreLexicon';
 import type { AppTabId } from '../utils/appTabs';
 import type { GrammarModule } from '../utils/grammarTabModel';
 import type { DashboardStats } from '../utils/dashboardStats';
@@ -198,7 +199,15 @@ export interface AppTabContentProps {
   onEnqueue: (items: MissingWord[]) => void;
   onGenerateBatch: (items: MissingWord[], modes: GenerationMode[]) => void;
   onSyncPhonology: (phonology: Partial<GenerativeProfile>) => void;
-  onApplySoundChangeBatch: (entries: LexiconEntry[], result: SoundChangeBatchResult) => void;
+    // Generación de pool fonético + revisión (flujo completo, antes huérfano)
+    auditPreview: AssignedWord[];
+    isGeneratingPool: boolean;
+    onGeneratePool: () => void;
+    onApproveAudit: (words: AssignedWord[]) => void;
+    onEditAudit: (index: number, edits: Partial<AssignedWord>) => void;
+    onRejectAudit: (index: number) => void;
+    onBackFromAudit: () => void;
+    onApplySoundChangeBatch: (entries: LexiconEntry[], result: SoundChangeBatchResult) => void;
   showNotification: (message: string, type?: 'success' | 'error') => void;
   setIsLoading: (loading: boolean) => void;
   setLoadingMessage: (message: string) => void;
@@ -303,7 +312,15 @@ const AppTabContent: React.FC<AppTabContentProps> = ({
   onEnqueue,
   onGenerateBatch,
   onSyncPhonology,
-  onApplySoundChangeBatch,
+    // Generación de pool fonético + revisión (flujo completo, antes huérfano)
+    auditPreview,
+    isGeneratingPool,
+    onGeneratePool,
+    onApproveAudit,
+    onEditAudit,
+    onRejectAudit,
+    onBackFromAudit,
+    onApplySoundChangeBatch,
   showNotification,
   setIsLoading,
   setLoadingMessage,
@@ -404,8 +421,15 @@ const AppTabContent: React.FC<AppTabContentProps> = ({
           onEnqueue={onEnqueue}
           onGenerateBatch={onGenerateBatch}
           manifest={grammar}
-          onSyncPhonology={onSyncPhonology}
-        />
+                    onSyncPhonology={onSyncPhonology}
+                    auditPreview={auditPreview}
+                    isGeneratingPool={isGeneratingPool}
+                    onGeneratePool={onGeneratePool}
+                    onApproveAudit={onApproveAudit}
+                    onEditAudit={onEditAudit}
+                    onRejectAudit={onRejectAudit}
+                    onBackFromAudit={onBackFromAudit}
+                  />
       </div>
       {activeTab === 'collections' && (
         <CollectionsManager
