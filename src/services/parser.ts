@@ -2,6 +2,7 @@ import Papa from 'papaparse';
 import { NewLexiconEntry } from '../types';
 import type { LexiconData } from '../types';
 import { cleanseJson } from './geminiService';
+import { isConlangDocument, parseConlangDocument } from './conlangDocImporter';
 
 /**
  * Fila parseada de un archivo (JSON o CSV): las claves son los headers y los
@@ -47,6 +48,47 @@ export async function parseFileContent(fileContent: string): Promise<ParseResult
     } catch (e) { /* not a JSON backup */ }
 
     const warnings: string[] = [];
+
+    // --- Conlang Document (txt/md) Path ---
+    // Un documento de lengua escrito por una persona: secciones, tablas de
+    // casos/pronombres y léxico «forma (categoría): significado». Se parsea
+    // con reglas deterministas, sin IA; las inconsistencias se reportan
+    // como avisos para que la persona confirme, edite o anule.
+    if (isConlangDocument(trimmed)) {
+        const doc = parseConlangDocument(trimmed);
+        const headers = ['Raíz', 'Léxema', 'Categoría', 'Significado'];
+        const successfulData: LexiconRow[] = doc.lexicon.map(entry => {
+            const lexeme = entry.forma.replace(/-$/, '');
+            return {
+                'Raíz': inferRootFromLexeme(lexeme),
+                'Léxema': lexeme,
+                'Categoría': entry.categoria,
+                'Significado': entry.significado,
+            };
+        });
+        warnings.push(
+            `Documento de conlang detectado: ${doc.sections.length} secciones, ` +
+            `${doc.lexicon.length} entradas de léxico, ${doc.cases.length} casos y ` +
+            `${doc.pronouns.length} pronombres.`,
+        );
+        for (const inc of doc.inconsistencies.slice(0, 20)) {
+            warnings.push(inc.detail);
+        }
+        if (doc.inconsistencies.length > 20) {
+            warnings.push(`…y ${doc.inconsistencies.length - 20} inconsistencias más por revisar.`);
+        }
+        if (successfulData.length === 0) {
+            return {
+                successfulData: [],
+                errorContent: fileContent,
+                error: "Se detectó un documento de conlang pero no se encontraron entradas de léxico con el patrón «forma (categoría): significado».",
+                headers,
+                warnings,
+            };
+        }
+        return { successfulData, errorContent: null, error: null, headers, warnings };
+    }
+
     const isLikelyJson = trimmed.startsWith('{') || trimmed.startsWith('[');
 
     // --- JSON Parsing Path ---
