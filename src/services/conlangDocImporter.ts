@@ -27,6 +27,8 @@ export interface ConlangLexiconEntry {
     significado: string;
     /** Línea (1-based) de origen en el documento. */
     line: number;
+    /** Formato de la línea original, para regenerarla idéntica. */
+    formato: 'parentesis' | 'flecha';
 }
 
 export interface ConlangCase {
@@ -68,6 +70,18 @@ export interface ConlangDocument {
 }
 
 const LEXICON_LINE = /^(.+?)\s*\(([^)]+)\):\s*(.+)$/;
+const ARROW_LINE = /^(.+?)\s*→\s*(.+)$/;
+const SUBHEADING = /^---\s*(.+?)\s*---$/;
+const CATEGORY_MAP: Record<string, string> = {
+    sustantivos: 'sustantivo',
+    'sustantivos varios': 'sustantivo',
+    adjetivos: 'adjetivo',
+    verbos: 'verbo',
+    adverbios: 'adverbio',
+    pronombres: 'pronombre',
+    preposiciones: 'preposición',
+    conjunciones: 'conjunción',
+};
 const SECTION_HEADING = /^([IVXLCDM]{1,6})\b[\s.-]+([A-ZÁÉÍÓÚÑ][^\n]*)$/;
 const CASE_HEADING = /^\*\s*([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ 0-9]*?)\s*\(([^)]+)\):\s*$/;
 const SINGULAR_LINE = /^- Singular:\s*(.+)$/;
@@ -75,9 +89,10 @@ const PLURAL_LINE = /^- Plural:\s*(.+)$/;
 const PRONOUN_LINE = /^(\dª persona(?: \([^)]+\))?):\s*"([^"]+)"\s*\(([^)]*)\)/;
 const PRONOUN_CASE_HEADING = /^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ 0-9]*(\([^)]+\))?\s*$/;
 
-/** Una línea de léxico sigue el patrón `forma (categoría): significado`. */
+/** Una línea de léxico: `forma (categoría): significado` o `significado → forma`. */
 export function isLexiconLine(line: string): boolean {
-    return LEXICON_LINE.test(line.trim());
+    const trimmed = line.trim();
+    return LEXICON_LINE.test(trimmed) || ARROW_LINE.test(trimmed);
 }
 
 /**
@@ -127,9 +142,16 @@ function parseLexicon(
     const unparsed: number[] = [];
     const from = range ? range.start : 0;
     const to = range ? range.end : lines.length;
+    let currentCategory = '';
     for (let i = from; i < to; i += 1) {
         const line = lines[i].trim();
         if (!line || /^=+$/.test(line) || /^-+$/.test(line)) continue;
+        const sub = SUBHEADING.exec(line);
+        if (sub) {
+            const key = sub[1].trim().toLowerCase();
+            currentCategory = CATEGORY_MAP[key] ?? key;
+            continue;
+        }
         const m = LEXICON_LINE.exec(line);
         if (m) {
             entries.push({
@@ -137,12 +159,75 @@ function parseLexicon(
                 categoria: m[2].trim(),
                 significado: m[3].trim(),
                 line: i + 1,
+                formato: 'parentesis',
+            });
+            continue;
+        }
+        const arrow = ARROW_LINE.exec(line);
+        if (arrow && range) {
+            entries.push({
+                forma: arrow[2].trim(),
+                categoria: currentCategory,
+                significado: arrow[1].trim(),
+                line: i + 1,
+                formato: 'flecha',
             });
         } else if (range) {
             unparsed.push(i + 1);
         }
     }
     return { entries, unparsed };
+}
+
+/** Celdas de una fila de tabla markdown `| a | b |`, o null si no es fila. */
+function tableCells(line: string): string[] | null {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('|') || !trimmed.endsWith('|')) return null;
+    const cells = trimmed.slice(1, -1).split('|').map(c => c.trim());
+    if (cells.every(c => /^:?-+:?$/.test(c))) return null; // separador
+    return cells;
+}
+
+function parseCaseTables(lines: string[]): ConlangCase[] {
+    const cases: ConlangCase[] = [];
+    for (let i = 0; i < lines.length; i += 1) {
+        const header = tableCells(lines[i]);
+        if (!header || header[0].toLowerCase() !== 'caso') continue;
+        const lower = header.map(h => h.toLowerCase());
+        const sgIdx = lower.indexOf('singular');
+        const plIdx = lower.indexOf('plural');
+        const prepIdx = lower.indexOf('preposición');
+        const fnIdx = lower.indexOf('función');
+        if (sgIdx < 0 && prepIdx < 0) continue;
+        for (let j = i + 1; j < lines.length; j += 1) {
+            const row = tableCells(lines[j]);
+            if (!row) {
+                if (/^-+$/.test(lines[j].trim().replace(/\|/g, ''))) continue;
+                break;
+            }
+            if (row.length !== header.length) break;
+            if (prepIdx >= 0) {
+                cases.push({
+                    nombre: row[0],
+                    glosa: fnIdx >= 0 ? row[fnIdx] : '',
+                    singular: row[prepIdx],
+                    plural: '',
+                    line: j + 1,
+                });
+            } else if (row[sgIdx].startsWith('-') || /sin sufijo/i.test(row[sgIdx])) {
+                // Tabla de sufijos de caso; las tablas de declinación con
+                // formas completas son ejemplos y no se cuentan como casos.
+                cases.push({
+                    nombre: row[0],
+                    glosa: fnIdx >= 0 ? row[fnIdx] : '',
+                    singular: row[sgIdx],
+                    plural: plIdx >= 0 ? row[plIdx] : '',
+                    line: j + 1,
+                });
+            }
+        }
+    }
+    return cases;
 }
 
 function parseCases(lines: string[]): ConlangCase[] {
@@ -168,7 +253,67 @@ function parseCases(lines: string[]): ConlangCase[] {
             });
         }
     }
-    return cases;
+    return [...cases, ...parseCaseTables(lines)];
+}
+
+function parsePronounTables(lines: string[]): ConlangPronoun[] {
+    const pronouns: ConlangPronoun[] = [];
+    let pronounCase = '';
+    for (let i = 0; i < lines.length; i += 1) {
+        const sub = SUBHEADING.exec(lines[i].trim());
+        if (sub) {
+            const m = /^pronombres de\s+(.+)$/i.exec(sub[1].trim());
+            pronounCase = m ? m[1].trim() : '';
+            continue;
+        }
+        const header = tableCells(lines[i]);
+        if (!header) continue;
+        const lower = header.map(h => h.toLowerCase());
+        // Tabla caso × persona: | Caso | 1ª Sg (yo) | 1ª Pl | ...
+        if (lower[0] === 'caso' && header.length > 2 && /ª|persona/i.test(header[1])) {
+            for (let j = i + 1; j < lines.length; j += 1) {
+                const row = tableCells(lines[j]);
+                if (!row) {
+                    if (/^-+$/.test(lines[j].trim().replace(/\|/g, ''))) continue;
+                    break;
+                }
+                if (row.length !== header.length) break;
+                for (let c = 1; c < header.length; c += 1) {
+                    if (row[c]) {
+                        pronouns.push({
+                            caso: row[0],
+                            persona: header[c],
+                            forma: row[c],
+                            glosa: '',
+                            line: j + 1,
+                        });
+                    }
+                }
+            }
+            continue;
+        }
+        // Tabla por caso: | Pronombre | Significado | o | Pronombre | Forma | Significado |
+        if (lower[0] === 'pronombre' && pronounCase) {
+            const formaIdx = lower.indexOf('forma');
+            const sigIdx = lower.indexOf('significado');
+            for (let j = i + 1; j < lines.length; j += 1) {
+                const row = tableCells(lines[j]);
+                if (!row) {
+                    if (/^-+$/.test(lines[j].trim().replace(/\|/g, ''))) continue;
+                    break;
+                }
+                if (row.length !== header.length) break;
+                pronouns.push({
+                    caso: pronounCase,
+                    persona: sigIdx >= 0 ? row[sigIdx] : '',
+                    forma: formaIdx >= 0 ? row[formaIdx] : row[0],
+                    glosa: sigIdx >= 0 ? row[sigIdx] : '',
+                    line: j + 1,
+                });
+            }
+        }
+    }
+    return pronouns;
 }
 
 function parsePronouns(lines: string[]): ConlangPronoun[] {
@@ -190,7 +335,7 @@ function parsePronouns(lines: string[]): ConlangPronoun[] {
             });
         }
     });
-    return pronouns;
+    return [...pronouns, ...parsePronounTables(lines)];
 }
 
 function buildInconsistencies(
@@ -280,7 +425,11 @@ export function parseConlangDocument(text: string): ConlangDocument {
  * del documento. Es la mitad «vuelta» de la ida y vuelta.
  */
 export function regenerateLexiconSection(entries: ConlangLexiconEntry[]): string {
-    return entries.map(e => `${e.forma} (${e.categoria}): ${e.significado}`).join('\n');
+    return entries
+        .map(e => (e.formato === 'flecha'
+            ? `${e.significado} → ${e.forma}`
+            : `${e.forma} (${e.categoria}): ${e.significado}`))
+        .join('\n');
 }
 
 /**

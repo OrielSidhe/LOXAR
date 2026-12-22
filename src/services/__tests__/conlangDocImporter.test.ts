@@ -89,6 +89,44 @@ describe('conlangDocImporter', () => {
         expect(doc.lexicon.filter(e => e.forma === 'aevin')).toHaveLength(2);
     });
 
+    it('acepta el formato flecha con categorías por subencabezado y tablas de casos/pronombres', () => {
+        const docText = [
+            'III. SUSTANTIVOS Y CASOS',
+            '',
+            '| Caso | Función | Singular | Plural |',
+            '|---|---|---|---|',
+            '| Nominativo | Sujeto | -∅ | -[u]z |',
+            '| Acusativo | Objeto directo | -[a]r | -[u]rz |',
+            '',
+            'V. PRONOMBRES PERSONALES',
+            '',
+            '| Caso | 1ª Sg (yo) | 2ª Sg (tú) |',
+            '|---|---|---|',
+            '| Nominativo | fo | tw |',
+            '| Acusativo | for | twr |',
+            '',
+            'XVI. VOCABULARIO ESENCIAL',
+            '',
+            '--- Sustantivos ---',
+            '',
+            'fuego → trak',
+            'agua → zum / gezaz',
+            '',
+            '--- Verbos ---',
+            '',
+            'cantar → vror-',
+        ].join('\n');
+        expect(isConlangDocument(docText)).toBe(true);
+        const doc = parseConlangDocument(docText);
+        expect(doc.cases).toHaveLength(2);
+        expect(doc.cases[1]).toMatchObject({ nombre: 'Acusativo', singular: '-[a]r', plural: '-[u]rz' });
+        expect(doc.pronouns).toHaveLength(4);
+        expect(doc.lexicon).toHaveLength(3);
+        expect(doc.lexicon[0]).toMatchObject({ forma: 'trak', categoria: 'sustantivo', significado: 'fuego', formato: 'flecha' });
+        expect(doc.lexicon[2]).toMatchObject({ forma: 'vror-', categoria: 'verbo' });
+        expect(verifyLexiconRoundTrip(docText, doc)).toBe(true);
+    });
+
     it('parseFileContent enruta el documento al flujo de importación', async () => {
         const result = await parseFileContent(MINI_QUAVANOL);
         expect(result.error).toBeNull();
