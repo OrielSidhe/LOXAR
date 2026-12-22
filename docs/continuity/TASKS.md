@@ -3,7 +3,15 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
-## [2026-12-22 12:10] Checkpoint: QA/beta — flujo de pool fonético + auditoría cableado al workbench (WIP de corrida interrumpida cerrado)
+## [2026-12-22 13:00] Checkpoint: QA/beta — re-verificación completa y precisión del conteo de commits locales
+
+**Rama:** `master` en `510b48d` (checkpoint documental del 12:10). El código sigue siendo `4f7321a` (flujo de pool fonético → auditoría cableado en el workbench). Árbol limpio al arrancar y al cerrar (0 rutas modificadas/untracked). 13 commits locales sin push (`d648c90`/`e000a70` de código, merge `ce6d4d5` y 10 checkpoints documentales, incluido `510b48d`). `origin/master` (`4a063b2`) es ancestro de HEAD; `git fetch` no trae nada nuevo. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Verificación real de esta corrida:** typecheck 0 · `check:esc` OK · build OK 30.27 s (main 1.55 MB / 485 kB gzip, advertencia no bloqueante) · vitest 1171/1171 (166 archivos) · `audit:orphans` 12 (baja de 13: `LexiconAuditPanel` queda montado por `4f7321a`). `test:gui` NO ejecutado por SOP §9 (opt-in, requiere autorización; instalar Chromium / consumir CPU-disco).
+
+**Cambio de esta corrida:** solo documental (checkpoint). Se corrige una imprecisión del checkpoint del 12:10, que anuncia «1 commit local sin push» cuando el conteo real al cerrar era 13 (1 código + merge + checkpoints): los checkpoints documentales también se commitean y el 12:10 se escribe antes de su propio commit. No se toca código: no hay frente de producto ejecutable sin autorización (FASE D demo la ejecuta el usuario; push + CI con número de run requiere autorización del dueño).
+
+**Próximo frente:** autorizar `git push` + CI verde con número de run sobre los 13 commits locales y ejecutar FASE D (demo del dueño, 8 items). Sin autorización no se publica ni se toca código.
 
 **Rama:** `master` en `4f7321a` (código) sobre `770aede` (checkpoint 07:15). Árbol limpio al cerrar. 1 commit local sin push (`4f7321a`). `origin/master` (`4a063b2`) es ancestro de HEAD.
 
