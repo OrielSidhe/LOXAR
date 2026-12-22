@@ -3,6 +3,16 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-22 15:10] Checkpoint: QA/beta — E2E del flujo pool fonético → auditoría (4f7321a)
+
+**Rama:** `master` en `7ee851b` (spec E2E nuevo) sobre `a65e25b` (checkpoint 14:00). El código sigue siendo `4f7321a`. Árbol limpio al arrancar y al cerrar. 16 commits locales sin push (`d648c90`/`e000a70`/`1d34ed6`/`4f7321a` de código, merge `ce6d4d5`, 10 checkpoints documentales incluidos `a65e25b` y `7ee851b`). `origin/master` (`4a063b2`) es ancestro de HEAD.
+
+**Cambio:** se añade `tests-gui/audit-pool-workflow.spec.ts` (2 tests) que ejercita por la UI real el flujo cableado por `4f7321a`, que hasta ahora sólo tenía 3 tests unitarios de panel: (1) perfil generativo SIN fonología → el generador rechaza con «...se requieren al menos consonantes y vocales», no aparece el panel de auditoría vacío, no hay «Pool generado: 0 palabras» y el botón no queda bloqueado; (2) perfil CON fonología (#vowels/#consonants/#syllableStructures + «Guardar Perfil») → el pool se genera, la auditoría abre con filas y «Aprobar Todas (N)>0», aprobar encola el lote y cierra la auditoría. Sin cambios de producción: el rechazo de perfil incompleto ya existía en `generateWordPool` y se propaga como error desde `handleGeneratePool`; el spec fija ese contrato.
+
+**Validaciones reales sobre `7ee851b`:** typecheck 0 · `check:esc` OK · build OK 17.27 s (main 1.571 MB / 485.14 kB gzip, advertencia no bloqueante) · vitest 1171/1171 (166 archivos) · `audit:orphans` 12 · `npm run test:gui -- --workers=1` 21/21 (2.1 min, incluye los 2 tests nuevos).
+
+**Próximo frente:** autorizar `git push` + CI verde con número de run sobre los 16 commits locales y cerrar PR #2 en GitHub; ejecutar FASE D (demo del dueño, 8 items). Sin autorización no se publica ni se toca código.
+
 ## [2026-12-22 14:00] Checkpoint: QA/beta — re-verificacion completa sobre HEAD 15bac72 y estado de push
 
 **Rama:** `master` en `15bac72` (checkpoint documental del 13:00; el codigo sigue siendo `4f7321a`). Árbol limpio al arrancar y al cerrar (0 rutas modificadas/untracked). 14 commits locales sin push (`d648c90`/`e000a70`/`1d34ed6`/`4f7321a` de codigo, merge `ce6d4d5` y 9 checkpoints documentales, incluido `15bac72`). `origin/master` (`4a063b2`) es ancestro de HEAD; `git fetch` no trae nada nuevo.
