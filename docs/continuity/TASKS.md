@@ -3,6 +3,16 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-22 05:02] Checkpoint: QA/beta — re-verificacion en HEAD f059299 y estado de push
+
+**Rama:** `master` en `f059299` (checkpoint documental); arbol limpio (0 rutas modificadas/untracked). 7 commits locales sin push: `d648c90`, `e000a70` (codigo), merge `ce6d4d5` y los checkpoints `b281691`, `2de0e5a`, `aadfbc1`, `f059299` (documentales). `origin/master` (`4a063b2`, 2026-12-11) es ancestro de HEAD. Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Estado actual:** re-verificacion completa en HEAD `f059299`: typecheck 0, check:esc OK, build OK 17.83 s (advertencia no bloqueante de chunk 1.55 MB / 483 kB gzip), vitest 1167/1167 (165 archivos), audit:orphans 13 (baseline). HEAD es documental (solo `docs/`), asi que el codigo y el pipeline quedan verificados sobre el mismo contenido de la corrida 04:02. PR #2 (`feat/importador-conlang-txt-md-v2`, head `e000a70`) sigue OPEN y su head es ancestro de `master`: no se fusiona por duplicacion y se reporta al dueño para cerrarlo en GitHub. Sin defecto beta accionable; FASE D (demo del dueno, 8 items) y push + CI siguen bloqueados por autorizacion. `test:gui` no ejecutado por SOP §9.
+
+**Cambio de esta corrida:** solo documental (checkpoint), sin cambios de codigo; 0 commits de codigo sobre `f059299`.
+
+**Proximo frente:** autorizar `git push` + CI verde con numero de run sobre los 7 commits locales y ejecutar FASE D (demo del dueno, 8 items); ambos requieren al dueño. Sin autorizacion no se publica ni se toca codigo.
+
 ## [2026-12-22 03:10] Checkpoint: QA/beta — merge de PR #2 (importador conlang txt/md v2)
 
 **Rama:** `master` en `ce6d4d5`, árbol limpio; 4 commits locales sin push (`b281691` checkpoint del cron hermano, `d648c90`, `e000a70`, merge `ce6d4d5`). Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
