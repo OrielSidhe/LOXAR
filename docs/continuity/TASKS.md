@@ -3,6 +3,14 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-22 03:00] Checkpoint: QA/beta — re-verificación completa y sincronización con origin/master
+
+**Rama:** `master` en `4a063b2`, árbol limpio, sincronizado con `origin/master` (0 commits locales sin push). Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
+**Estado actual:** Re-verificación completa sobre árbol limpio: typecheck 0, check:esc OK, build OK, vitest 1161/1161 (164 archivos), audit:orphans 13. **0 commits locales sin push** (rama al día). CI sin runs en progreso; último verde `45818130442` (`0d6f443`, 2026-11-26). Sin defecto beta accionable; FASE D (demo del dueño) y cierre formal de R pendientes. `test:gui` no ejecutado por SOP §9.
+
+**Próximo frente:** FASE D (demo del dueño, 8 items) y FASE R (cierre formal); ambos requieren al dueño. Sin autorización no se publica ni se toca código.
+
 ## [2026-12-11 17:25] Checkpoint: QA/beta — re-verificacion completa de e26f949 y push readiness
 
 **Rama:** `master` en `63f5ef7`, arbol limpio; 144 commits locales sin push (`origin/master` en `4e3f444`, 143 antes de este checkpoint de documentacion). Sin senal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
