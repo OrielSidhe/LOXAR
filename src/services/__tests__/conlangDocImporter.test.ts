@@ -139,7 +139,17 @@ describe('conlangDocImporter', () => {
         });
         // El guion de raíz verbal se retira del lexema, no del dato original.
         expect(result.successfulData[2]['Léxema']).toBe('vil');
-        expect(result.warnings.some(w => w.includes('Documento de conlang detectado'))).toBe(true);
-        expect(result.warnings.some(w => w.includes('ren'))).toBe(true);
-    });
-});
+            expect(result.warnings.some(w => w.includes('Documento de conlang detectado'))).toBe(true);
+            expect(result.warnings.some(w => w.includes('ren'))).toBe(true);
+        });
+
+        it('explica el error cuando hay líneas de flecha pero no sección de léxico', async () => {
+            const arrows = Array.from({ length: 12 }, (_, i) => `significado${i} → forma${i}`).join('\n');
+            expect(isConlangDocument(arrows)).toBe(true);
+            const result = await parseFileContent(arrows);
+            expect(result.successfulData).toHaveLength(0);
+            expect(result.error).toMatch(/sección de léxico/i);
+            expect(result.error).toMatch(/significado → forma/);
+            expect(result.warnings.join('\n')).toMatch(/no contiene una sección de léxico/i);
+        });
+        });

@@ -78,10 +78,13 @@ export async function parseFileContent(fileContent: string): Promise<ParseResult
             warnings.push(`…y ${doc.inconsistencies.length - 20} inconsistencias más por revisar.`);
         }
         if (successfulData.length === 0) {
+            if (doc.sections.length === 0) {
+                warnings.push('El documento no contiene una sección de léxico reconocida (LÉXICO/VOCABULARIO).');
+            }
             return {
                 successfulData: [],
                 errorContent: fileContent,
-                error: "Se detectó un documento de conlang pero no se encontraron entradas de léxico con el patrón «forma (categoría): significado».",
+                error: 'Se detectó un documento de conlang pero no se encontraron entradas de léxico. Verificá que exista una sección de léxico (LÉXICO/VOCABULARIO) y que las líneas usen «forma (categoría): significado» o «significado → forma».',
                 headers,
                 warnings,
             };
