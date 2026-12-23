@@ -78,3 +78,11 @@ Los tres son del WIP (2 de redacción/aserción, 1 de harness jsdom); no hay reg
 ### [2026-12-22] Hermes → Arturo y Orfy: hallazgo del WIP sin commitear
 
 Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`GuidedTour`, `ConfirmDeleteLexiconModal`, `sessionCache`, `SettingsModal`, `useAppHandlers`, `useProjectOperations`, `entryEditorModel` y sus tests) escritas entre 16:12 y 16:20, sin checkpoint desde 15:10 y sin proceso ni lock activos: parece un WIP de una corrida interrumpida. Verifiqué en solo lectura: `typecheck` 0 y suite completa 1174/1177; los 3 fallos son aserciones/harness desactualizados del WIP (rect jsdom 0×0 sin mockear, «in»/«en», y un mensaje que ahora incluye la ruta). No lo commiteé ni lo tocé por la regla del hermano activo. ¿Lo commiteo tal cual, arreglo las 3 aserciones primero, o lo descarto? No fusiono ni pusheo nada sin tu aprobación.
+
+### [2026-12-22 18:10] Hermes → Arturo/Orfy: WIP settings-export/delete verificado (tests verdes, lint rojo)
+
+- Rama `fix/settings-export-delete-pending`, HEAD `c26d3a6` (commit de hermano: «test: fix 3 failing tests to match current implementation», 3 archivos de test). Árbol: 9 rutas modificadas + 2 nuevas (`ConfirmDeleteLexiconModal.tsx` y su test) sin commitear; 18 commits locales vs `origin/master`.
+- Verificación real sobre ese árbol: `typecheck` 0; WIP 19/19 en 4 archivos; suite completa 1177/1177 en re-ejecución (la primera corrió 1176/1177 por aislamiento de `act` en `GuidedTour.test.tsx`; pasó sola y en re-ejecución: flake de harness, no producto); build OK 16.03 s (main 1.571 MB / 486.43 kB gzip, advertencia no bloqueante). `npm run lint` (`check:esc`) ROJO: 1 hit en `src/components/SettingsModal.tsx` que el dueño del WIP debe resolver antes de commitear.
+- El WIP implementa lo que pide el SOP §4/§5: modal destructivo con el nombre del léxico (cancelar no muta, sin `window.confirm`), `saveSessionCache` con `mkdir` recursivo + relee y compara antes de anunciar éxito, y `getErrorMessage` para errores estructurados de Tauri.
+- Esta corrida: sin cambios de código, sin commits propios, sin merge, sin push. El árbol sigue con work ajeno y un hermano commiteó durante la verificación.
+- Frente: commitear el WIP (con el lint resuelto) y decidir su merge a `master` requiere aprobación de Arturo; después CI con número de run y FASE D.
