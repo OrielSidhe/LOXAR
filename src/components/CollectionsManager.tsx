@@ -31,6 +31,7 @@ import {
     normalizeText,
     readStoredCollections,
     removeDraftFromCollection,
+    removeColumnFromCollection,
     renameColumnInCollection,
     setCollectionCell,
     toggleEntryInCollection,
@@ -80,11 +81,15 @@ const CollectionsManager = ({ lexicon, inflection, onAddEntry, onAddBatchEntries
         setIsSelectingMode(true);
     };
 
+    const handleDeleteColumn = (colId: string) => {
+        if (!activeCollection) return;
+        const updatedColl = removeColumnFromCollection(activeCollection, colId);
+        saveCollections(collections.map(c => (c.id === activeCollection.id ? updatedColl : c)));
+    };
+
     const handleDeleteCollection = (id: string) => {
-        if (window.confirm("¿Estás seguro de que quieres eliminar esta colección?")) {
-            saveCollections(collections.filter(c => c.id !== id));
-            if (activeCollectionId === id) setActiveCollectionId(null);
-        }
+        saveCollections(collections.filter(c => c.id !== id));
+        if (activeCollectionId === id) setActiveCollectionId(null);
     };
 
     const handleToggleEntryInCollection = (entryId: string) => {
@@ -310,7 +315,7 @@ const CollectionsManager = ({ lexicon, inflection, onAddEntry, onAddBatchEntries
                 onImportCollectionExcel={handleImportCollectionExcel}
                 onExportCollection={handleExportCollection}
                 onExportCollectionExcel={handleExportCollectionExcel}
-                onDeleteCollection={handleDeleteCollection}
+                onConfirmDeleteCollection={handleDeleteCollection}
                 onSelectCollection={(id: string) => { setActiveCollectionId(id); setIsSelectingMode(false); }}
                 onSetIsSelectingMode={(value: boolean) => setIsSelectingMode(value)}
                 onSetIsCreating={(value: boolean) => setIsCreating(value)}
@@ -341,6 +346,7 @@ const CollectionsManager = ({ lexicon, inflection, onAddEntry, onAddBatchEntries
                 onConfirmDrafts={handleConfirmDrafts}
                 onAddColumn={handleAddColumn}
                 onRenameColumn={handleRenameColumn}
+                onDeleteColumn={handleDeleteColumn}
                 onSetIsSelectingMode={(value: boolean) => setIsSelectingMode(value)}
                 onSetSearchTerm={(value: string) => setSearchTerm(value)}
                 onSetIsAddingColumn={(value: boolean) => setIsAddingColumn(value)}

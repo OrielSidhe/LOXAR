@@ -12,6 +12,7 @@ import {
     normalizeText,
     parseStoredCollections,
     removeDraftFromCollection,
+    removeColumnFromCollection,
     renameColumnInCollection,
     setCollectionCell,
     toggleEntryInCollection,
@@ -119,6 +120,55 @@ describe('operaciones de colección', () => {
 
         const renamed = renameColumnInCollection(withCol, withCol.columns![0].id, 'Pl');
         expect(renamed.columns![0]).toEqual({ id: withCol.columns![0].id, name: 'Pl', categoryLink: 'Pl' });
+    });
+
+    it('removeColumnFromCollection borra la columna y sus celdas sin tocar las demás', () => {
+        const base: Collection = {
+            id: 'c1',
+            name: 'C',
+            entryIds: ['1', '2'],
+            columns: [
+                { id: 'p1', name: 'Plural', categoryLink: 'plural' },
+                { id: 'p2', name: 'Género', categoryLink: 'genero' },
+            ],
+            customCells: {
+                '1': { plural: 'kalas', genero: 'm' },
+                '2': { plural: 'lumas' },
+            },
+        };
+
+        const removed = removeColumnFromCollection(base, 'p1');
+
+        expect(removed.columns).toEqual([{ id: 'p2', name: 'Género', categoryLink: 'genero' }]);
+        expect(removed.customCells).toEqual({
+            '1': { genero: 'm' },
+        });
+        expect(base.customCells).toEqual({
+            '1': { plural: 'kalas', genero: 'm' },
+            '2': { plural: 'lumas' },
+        });
+    });
+
+    it('removeColumnFromCollection es idempotente para ids desconocidos', () => {
+        const base: Collection = {
+            id: 'c1',
+            name: 'C',
+            entryIds: [],
+            columns: [{ id: 'p1', name: 'Plural', categoryLink: 'plural' }],
+        };
+        expect(removeColumnFromCollection(base, 'nope')).toBe(base);
+    });
+
+    it('removeColumnFromCollection no deja claves huérfanas al borrar la única celda', () => {
+        const base: Collection = {
+            id: 'c1',
+            name: 'C',
+            entryIds: ['1'],
+            columns: [{ id: 'p1', name: 'Plural', categoryLink: 'plural' }],
+            customCells: { '1': { plural: 'kalas' } },
+        };
+        const removed = removeColumnFromCollection(base, 'p1');
+        expect(removed.customCells).toEqual({});
     });
 });
 

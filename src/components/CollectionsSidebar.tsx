@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import PlusIcon from './icons/PlusIcon';
 import UploadIcon from './icons/UploadIcon';
 import DownloadIcon from './icons/DownloadIcon';
 import TrashIcon from './icons/TrashIcon';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 import type { Collection } from '../utils/collectionsManagerModel';
 
 export type { Collection } from '../utils/collectionsManagerModel';
@@ -18,7 +19,7 @@ export interface CollectionsSidebarProps {
     onImportCollectionExcel: (e: React.ChangeEvent<HTMLInputElement>) => void;
     onExportCollection: (collectionId: string) => void;
     onExportCollectionExcel: (collectionId: string) => void;
-    onDeleteCollection: (collectionId: string) => void;
+    onConfirmDeleteCollection: (collectionId: string) => void;
     onSelectCollection: (id: string) => void;
     onSetIsSelectingMode: (value: boolean) => void;
     onSetIsCreating: (value: boolean) => void;
@@ -36,12 +37,13 @@ const CollectionsSidebar: React.FC<CollectionsSidebarProps> = ({
     onImportCollectionExcel,
     onExportCollection,
     onExportCollectionExcel,
-    onDeleteCollection,
+    onConfirmDeleteCollection,
     onSelectCollection,
     onSetIsSelectingMode,
     onSetIsCreating,
     onSetNewCollectionName,
 }) => {
+    const [pendingCollection, setPendingCollection] = useState<Collection | null>(null);
     return (
         <div id="collections-sidebar" className="w-64 bg-[#0a0a0c] border-r border-border-dark flex flex-col p-4 shrink-0">
             <div className="flex justify-between items-center mb-4">
@@ -128,7 +130,7 @@ const CollectionsSidebar: React.FC<CollectionsSidebarProps> = ({
                                 <span className="font-extrabold text-[10px] px-0.5">XL</span>
                             </button>
                             <button
-                                onClick={(e) => { e.stopPropagation(); onDeleteCollection(c.id); }}
+                                onClick={(e) => { e.stopPropagation(); setPendingCollection(c); }}
                                 className={`p-1 rounded hover:bg-red-500/20 hover:text-red-400 transition-opacity ${activeCollectionId === c.id ? 'opacity-100 text-primary-hover' : 'opacity-0 group-hover:opacity-100 text-text-secondary'}`}
                                 title="Eliminar"
                             >
@@ -138,6 +140,29 @@ const CollectionsSidebar: React.FC<CollectionsSidebarProps> = ({
                     </div>
                 ))}
             </div>
+
+            <ConfirmDeleteModal
+                open={pendingCollection !== null}
+                title="Eliminar colección"
+                description={
+                    pendingCollection
+                        ? `Se eliminará la colección «${pendingCollection.name}» con ${pendingCollection.entryIds.length} ${
+                              pendingCollection.entryIds.length === 1 ? 'palabra' : 'palabras'
+                          }${
+                              pendingCollection.drafts && pendingCollection.drafts.length > 0
+                                  ? ` y ${pendingCollection.drafts.length} ${
+                                        pendingCollection.drafts.length === 1 ? 'borrador' : 'borradores'
+                                    }`
+                                  : ''
+                          }. Esta acción no se puede deshacer.`
+                        : ''
+                }
+                onConfirm={() => {
+                    if (pendingCollection) onConfirmDeleteCollection(pendingCollection.id);
+                    setPendingCollection(null);
+                }}
+                onCancel={() => setPendingCollection(null)}
+            />
         </div>
     );
 };

@@ -208,6 +208,44 @@ export function renameColumnInCollection(
     };
 }
 
+/**
+ * Elimina una columna de la colección y sus celdas personalizadas.
+ * Las celdas se indexan por `categoryLink`, así que borrar una columna también
+ * libera ese espacio sin dejar claves huérfanas. Devuelve la misma referencia
+ * cuando el id no existe (idempotente para que un doble clic no duplique work).
+ */
+export function removeColumnFromCollection(
+    collection: Collection,
+    colId: string,
+): Collection {
+    const column = collection.columns?.find(c => c.id === colId);
+    if (!column) return collection;
+
+    const columns = (collection.columns || []).filter(c => c.id !== colId);
+    const cells = collection.customCells;
+    if (!cells) return { ...collection, columns };
+
+    const customCells: CollectionCustomCells = {};
+    let changed = false;
+    for (const [entryId, entryCells] of Object.entries(cells)) {
+        const next: Record<string, string> = {};
+        for (const [category, value] of Object.entries(entryCells)) {
+            if (category === column.categoryLink) {
+                changed = true;
+                continue;
+            }
+            next[category] = value;
+        }
+        if (Object.keys(next).length > 0) customCells[entryId] = next;
+    }
+
+    return {
+        ...collection,
+        columns,
+        customCells: changed ? customCells : collection.customCells,
+    };
+}
+
 export interface CollectionExportData {
     name: string;
     description?: string;

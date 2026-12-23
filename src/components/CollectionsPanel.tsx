@@ -13,6 +13,7 @@ import SaveIcon from './icons/SaveIcon';
 import CancelIcon from './icons/CancelIcon';
 import ParadigmCell from './ParadigmCell';
 import CollectionsDraftsReview from './CollectionsDraftsReview';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 import type { Collection, CollectionColumn } from '../utils/collectionsManagerModel';
 
 export type { Collection, CollectionColumn } from '../utils/collectionsManagerModel';
@@ -41,6 +42,7 @@ export interface CollectionsPanelProps {
     onConfirmDrafts: () => void;
     onAddColumn: () => void;
     onRenameColumn: (colId: string, newName: string) => void;
+    onDeleteColumn: (colId: string) => void;
     onSetIsSelectingMode: (value: boolean) => void;
     onSetSearchTerm: (value: string) => void;
     onSetIsAddingColumn: (value: boolean) => void;
@@ -72,6 +74,7 @@ const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     onConfirmDrafts,
     onAddColumn,
     onRenameColumn,
+    onDeleteColumn,
     onSetIsSelectingMode,
     onSetSearchTerm,
     onSetIsAddingColumn,
@@ -82,6 +85,7 @@ const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     const [cellValue, setCellValue] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
+    const [pendingColumn, setPendingColumn] = useState<CollectionColumn | null>(null);
 
     const activeCollectionEntries = useMemo(() => {
         if (!activeCollection) return [];
@@ -199,12 +203,9 @@ const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                                             title="Click para renombrar"
                                         />
                                         <button
-                                            onClick={() => {
-                                                if (window.confirm('¿Borrar columna?')) {
-                                                    onRenameColumn(col.id, col.name);
-                                                }
-                                            }}
+                                            onClick={() => setPendingColumn(col)}
                                             className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 hover:text-red-400"
+                                            title="Eliminar columna"
                                         >
                                             <XCircleIcon className="w-3 h-3" />
                                         </button>
@@ -323,6 +324,24 @@ const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                 onConfirm={onConfirmDrafts}
                 onClose={() => onSetShowDraftsReview(false)}
                 onDiscardSelection={() => { onSetShowDraftsReview(false); onSetIsSelectingMode(false); }}
+            />
+
+            <ConfirmDeleteModal
+                open={pendingColumn !== null}
+                title="Eliminar columna"
+                description={
+                    pendingColumn
+                        ? `Se eliminará la columna «${pendingColumn.name}» y sus ${activeCollectionEntries.length} ${
+                              activeCollectionEntries.length === 1 ? 'celda' : 'celdas'
+                          } personalizadas. Esta acción no se puede deshacer.`
+                        : ''
+                }
+                items={activeCollectionEntries.map(e => e.Léxema.join(', ') || e.Raíz)}
+                onConfirm={() => {
+                    if (pendingColumn) onDeleteColumn(pendingColumn.id);
+                    setPendingColumn(null);
+                }}
+                onCancel={() => setPendingColumn(null)}
             />
         </div>
     );
