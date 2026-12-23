@@ -27,6 +27,7 @@ import AppBodyLayer from './components/AppBodyLayer';
 import AppHeaderLayer from './components/AppHeaderLayer';
 import AppOverlayLayers from './components/AppOverlayLayers';
 import AppFloatingLayers from './components/AppFloatingLayers';
+import ConfirmDeleteLexiconModal from './components/ConfirmDeleteLexiconModal';
 
 // Data & Helpers
 import { MAIN_TOUR_STEPS } from './data/tourSteps';
@@ -255,8 +256,11 @@ const App = () => {
     handleContinueToDashboard,
     handleConfirmCreateLexicon,
     handleRenameLexicon,
-    handleDeleteLexicon,
-    handleQuit,
+        handleDeleteLexicon,
+        pendingDeleteLexicon,
+        confirmDeleteLexicon,
+        cancelDeleteLexicon,
+        handleQuit,
     handleResetApp,
     handleRestoreBackup,
     handleStartTour,
@@ -667,8 +671,15 @@ const App = () => {
             onImportLocal={handleBootstrapImportLocal}
             onDismiss={handleBootstrapDismiss}
             onChooseLocation={() => setShowProjectBootstrap(true)}
-          />
-        </div>
+                      />
+
+                      <ConfirmDeleteLexiconModal
+                        open={Boolean(pendingDeleteLexicon)}
+                        lexiconName={pendingDeleteLexicon}
+                        onConfirm={confirmDeleteLexicon}
+                        onCancel={cancelDeleteLexicon}
+                      />
+                    </div>
       </div>
     </ErrorBoundary>
   );

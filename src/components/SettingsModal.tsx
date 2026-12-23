@@ -128,18 +128,53 @@ const SettingsModal: React.FC<{
   };
 
   const toggleArray = (key: 'exportFormats', value: ExportFormat) => {
-    setSettings((prev) => ({
-      ...prev,
-      [key]: prev[key].includes(value) ? prev[key].filter((v) => v !== value) : [...prev[key], value],
-    }));
+    const next = settings.exportFormats.includes(value)
+      ? settings.exportFormats.filter((entry) => entry !== value)
+      : [...settings.exportFormats, value];
+    setSettings((prev) => ({ ...prev, [key]: next }));
+    // El menú Exportar lee el mismo estado que Settings: refleja el cambio al
+    // instante y no depende de un reload ni de que el usuario espere a Guardar.
+    onExportFormatsChange(next);
     setSaved(false);
     setSaveError(null);
+  };
+
+  const isAbsoluteFolderPath = (value: string): boolean => {
+    const candidate = value.trim();
+    if (!candidate) return false;
+    if (/^[A-Za-z]:[\\/]/.test(candidate)) return true;
+    if (candidate.startsWith('/')) return true;
+    if (/^\\\\[^\\]/.test(candidate)) return true;
+    return false;
+  };
+
+  const handleChooseFolder = async () => {
+    setSaveError(null);
+    try {
+      const bridge = window.loxarBridge;
+      if (!bridge) {
+        setSaveError('El selector nativo no está disponible en esta vista. Escribí la ruta a mano.');
+        return;
+      }
+      const selected = await bridge.getDirectoryPath();
+      if (!selected) {
+        setSaveError('No se seleccionó ninguna carpeta. Elegí una carpeta o escribí la ruta a mano.');
+        return;
+      }
+      update({ backupFolder: selected });
+    } catch (e) {
+      setSaveError(`No se pudo abrir el selector de carpeta: ${getErrorMessage(e)}`);
+    }
   };
 
   const handleSave = async () => {
     setSaved(false);
     setSaveError(null);
     try {
+      const folder = settings.backupFolder.trim();
+      if (settings.backupFolder && !isAbsoluteFolderPath(folder)) {
+        throw new Error('La carpeta de exportación debe ser una ruta absoluta (por ejemplo C:\\Backup o /Backup).');
+      }
       // Fusionar con el cache previo: `saveSessionCache` también fusiona, pero
       // aquí se deja explícito para no depender del orden de llamados.
       const previous = (await loadSessionCache().catch(() => ({} as SessionCache))) as SessionCache;
@@ -149,20 +184,25 @@ const SettingsModal: React.FC<{
         soundsEnabled: settings.soundsEnabled,
         tourCompleted: !settings.tourOnStart,
         showWelcomeOnStart: settings.showWelcomeOnStart,
-        exportPath: settings.backupFolder || null,
+        exportPath: folder || null,
         exportFormats: settings.exportFormats,
       });
+      // saveSessionCache ya escribió y releyó el archivo para verificarlo; el
+      // éxito sólo se anuncia después de esa comparación.
       onExportFormatsChange(settings.exportFormats);
       // Sincronizar también el estado de la app: el cache se lee solo al hidratar,
       // así que Guardar en Settings debe reflejar la carpeta en la sesión actual.
-      onExportPathChange(settings.backupFolder || null);
+      onExportPathChange(folder || null);
       setSaved(true);
       if (settings.soundsEnabled) audioService.playClick();
     } catch (e) {
+      const folder = settings.backupFolder.trim();
       // Sin este catch el rejection quedaba sin manejar: el modal seguía diciendo
       // «Sin cambios» aunque había ediciones pendientes y el formato/carpeta nunca
       // se reflejaban en la app. Mostrar el motivo y no propagar el éxito.
-      setSaveError(`No se pudieron guardar los ajustes: ${getErrorMessage(e)}`);
+      setSaveError(
+        `No se pudieron guardar los ajustes${folder ? ` (carpeta: "${folder}")` : ''}: ${getErrorMessage(e)}`,
+      );
     }
   };
 
@@ -309,7 +349,12 @@ const SettingsModal: React.FC<{
             {section === 'backup' && (
               <>
                 <SectionTitle>Backup</SectionTitle>
-                <InputRow label="Carpeta de backup" value={settings.backupFolder} onChange={(v) => update({ backupFolder: v })} />
+                <FolderPathRow
+                label="Carpeta de backup"
+                value={settings.backupFolder}
+                onChange={(v) => update({ backupFolder: v })}
+                onBrowse={handleChooseFolder}
+              />
                 <ToggleRow label="Auto-backup" value={settings.autoBackupEnabled} onChange={(v) => update({ autoBackupEnabled: v })} />
                 <NumberRow label="Intervalo (min)" value={settings.autoBackupMinutes} onChange={(v) => update({ autoBackupMinutes: Number(v) })} min={1} max={120} step={1} />
 
@@ -435,6 +480,32 @@ const ToggleRow: React.FC<{ label: string; value: boolean; onChange: (value: boo
       <span className={`block h-6 w-6 rounded-full bg-white shadow transition-transform ${value ? 'translate-x-7' : 'translate-x-1'}`} />
     </button>
   </label>
+);
+
+const FolderPathRow: React.FC<{ label: string; value: string; onChange: (value: string) => void; onBrowse: () => void }> = ({
+  label,
+  value,
+  onChange,
+  onBrowse,
+}) => (
+  <div className="space-y-1">
+    <span className="text-sm text-text-secondary">{label}</span>
+    <div className="flex gap-2">
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        className="flex-1 bg-background border border-subtle rounded-md px-3 py-2 text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+      />
+      <button
+        type="button"
+        onClick={onBrowse}
+        className="px-3 py-2 bg-background border border-subtle rounded-md text-sm hover:border-accent/40 transition-colors"
+      >
+        Examinar
+      </button>
+    </div>
+  </div>
 );
 
 const InputRow: React.FC<{ label: string; value: string; onChange: (value: string) => void }> = ({ label, value, onChange }) => (

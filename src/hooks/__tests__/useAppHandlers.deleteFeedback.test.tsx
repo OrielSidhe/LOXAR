@@ -109,15 +109,40 @@ afterEach(() => {
   latest = null;
 });
 
-describe('handleDeleteLexicon — sin éxito falso', () => {
-  it('si el hook confirma, mantiene el mensaje de éxito', () => {
+describe('handleDeleteLexicon — confirmación modal', () => {
+  it('solo solicita la confirmación y no borra', () => {
     deleteLexiconSpy.mockReturnValue(true);
     render();
 
     act(() => { latest!.handleDeleteLexicon('Primero'); });
 
+    expect(latest!.pendingDeleteLexicon).toBe('Primero');
+    expect(deleteLexiconSpy).not.toHaveBeenCalled();
+    expect(notifications).toEqual([]);
+  });
+
+  it('confirma y borra con el nombre del conlang', () => {
+    deleteLexiconSpy.mockReturnValue(true);
+    render();
+
+    act(() => { latest!.handleDeleteLexicon('Primero'); });
+    act(() => { latest!.confirmDeleteLexicon(); });
+
     expect(deleteLexiconSpy).toHaveBeenCalledWith('Primero');
+    expect(latest!.pendingDeleteLexicon).toBeNull();
     expect(notifications).toEqual([{ message: 'Léxico "Primero" eliminado.', type: 'success' }]);
+  });
+
+  it('cancelar no borra ni notifica', () => {
+    deleteLexiconSpy.mockReturnValue(true);
+    render();
+
+    act(() => { latest!.handleDeleteLexicon('Primero'); });
+    act(() => { latest!.cancelDeleteLexicon(); });
+
+    expect(deleteLexiconSpy).not.toHaveBeenCalled();
+    expect(latest!.pendingDeleteLexicon).toBeNull();
+    expect(notifications).toEqual([]);
   });
 
   it('si el hook devuelve false, notifica error y no anuncia eliminación', () => {
@@ -125,6 +150,7 @@ describe('handleDeleteLexicon — sin éxito falso', () => {
     render();
 
     act(() => { latest!.handleDeleteLexicon('Primero'); });
+    act(() => { latest!.confirmDeleteLexicon(); });
 
     expect(notifications).toEqual([{
       message: 'No se pudo eliminar "Primero". Revisá el nombre elegido.',
@@ -137,18 +163,8 @@ describe('handleDeleteLexicon — sin éxito falso', () => {
     render();
 
     act(() => { latest!.handleDeleteLexicon('Primero'); });
+    act(() => { latest!.confirmDeleteLexicon(); });
 
     expect(notifications).toEqual([{ message: 'Almacenamiento no disponible', type: 'error' }]);
-  });
-
-  it('si el usuario cancela, no elimina ni notifica', () => {
-    vi.mocked(window.confirm).mockReturnValue(false);
-    deleteLexiconSpy.mockReturnValue(true);
-    render();
-
-    act(() => { latest!.handleDeleteLexicon('Primero'); });
-
-    expect(deleteLexiconSpy).not.toHaveBeenCalled();
-    expect(notifications).toEqual([]);
   });
 });

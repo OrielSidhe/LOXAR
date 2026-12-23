@@ -5,6 +5,7 @@ import { createEmptyProject, projectToJson, projectFromJson, isLoxarProject, LOX
 import { loadLexicon, listLexiconNames } from '../services/sqlStorage';
 import { loadSessionCache, saveSessionCache } from '../services/sessionCache';
 import { buildLexiconExport, EXPORT_FORMAT_LABELS, type ExportFormat } from '../utils/lexiconExport';
+import { getErrorMessage } from '../utils/entryEditorModel';
 import type {
     LexiconEntry,
     LexiconMetadata,
@@ -282,13 +283,13 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
             try {
                 await saveSessionCache({ exportPath: path, activeTab });
             } catch (e) {
-                showNotification(`No se pudo guardar la carpeta de exportación: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
+                showNotification(`No se pudo guardar la carpeta de exportación en "${path}": ${getErrorMessage(e)}`, 'error');
                 return;
             }
             setExportPath(path);
             showNotification('Carpeta de exportación establecida.', 'success');
         } catch (e) {
-            showNotification(`No se pudo seleccionar la carpeta de exportación: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
+            showNotification(`No se pudo seleccionar la carpeta de exportación: ${getErrorMessage(e)}`, 'error');
         }
     }, [showNotification, activeTab, setExportPath]);
 

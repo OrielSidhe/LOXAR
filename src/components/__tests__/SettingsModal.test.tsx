@@ -38,6 +38,7 @@ let container: HTMLDivElement;
 let root: Root;
 let exportFormatsChange: ReturnType<typeof vi.fn>;
 let exportPathChange: ReturnType<typeof vi.fn>;
+let getDirectoryPath: ReturnType<typeof vi.fn>;
 
 async function renderModal(cache: Record<string, unknown>): Promise<void> {
   loadSessionCache.mockResolvedValue(cache);
@@ -75,6 +76,28 @@ async function openBehaviorSection(): Promise<void> {
   await click(button);
 }
 
+async function openBackupSection(): Promise<void> {
+  const button = Array.from(document.querySelectorAll('button'))
+    .find((candidate) => candidate.textContent?.trim() === 'Backup y exportación');
+  if (!button) throw new Error('No se encontró la sección Backup y exportación');
+  await click(button);
+}
+
+function backupFolderInput(): HTMLInputElement {
+  const input = document.querySelector('input[aria-label="Carpeta de backup"]');
+  if (!input) throw new Error('No se encontró el campo Carpeta de backup');
+  return input as HTMLInputElement;
+}
+
+async function setFolderInput(value: string): Promise<void> {
+  const input = backupFolderInput();
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+  if (!setter) throw new Error('No se pudo definir el setter de value');
+  setter.call(input, value);
+  input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await flush();
+}
+
 function tourToggle(): HTMLButtonElement {
   const label = Array.from(document.querySelectorAll('label'))
     .find((candidate) => candidate.textContent?.includes('Tour automático al iniciar'));
@@ -95,12 +118,18 @@ beforeEach(() => {
   saveSessionCache.mockReset();
   saveSessionCache.mockResolvedValue(undefined);
   loadAIConfig.mockReset();
+  getDirectoryPath = vi.fn().mockResolvedValue(null);
+  Object.defineProperty(window, 'loxarBridge', {
+    configurable: true,
+    value: { getDirectoryPath },
+  });
 });
 
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
   document.body.innerHTML = '';
+  delete (window as unknown as { loxarBridge?: unknown }).loxarBridge;
 });
 
 describe('SettingsModal: hidratación de tourOnStart desde tourCompleted', () => {
@@ -160,5 +189,63 @@ describe('SettingsModal: fallo al persistir los ajustes', () => {
     expect(saveSessionCache).toHaveBeenCalledTimes(2);
     expect(exportFormatsChange).toHaveBeenCalledTimes(1);
     expect(exportPathChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SettingsModal: carpeta y formatos (gauntlet)', () => {
+  it('Examinar usa el selector nativo y guarda la carpeta', async () => {
+    getDirectoryPath.mockResolvedValue('C:/Backup');
+    await renderModal({ tourCompleted: false, backupFolder: '' });
+    await openBackupSection();
+
+    const examine = Array.from(document.querySelectorAll('button'))
+      .find((candidate) => candidate.textContent?.trim() === 'Examinar');
+    if (!examine) throw new Error('No se encontró el botón Examinar');
+    await click(examine);
+
+    expect(getDirectoryPath).toHaveBeenCalledTimes(1);
+    expect(backupFolderInput().value).toBe('C:/Backup');
+
+    await click(saveButton());
+    expect(saveSessionCache).toHaveBeenCalledWith(expect.objectContaining({ exportPath: 'C:/Backup' }));
+    expect(exportPathChange).toHaveBeenCalledWith('C:/Backup');
+  });
+
+  it('habilitar TXT se refleja en el menú y se persiste', async () => {
+    await renderModal({ tourCompleted: false, exportFormats: ['json'] });
+    await openBackupSection();
+
+    const txt = Array.from(document.querySelectorAll('button'))
+      .find((candidate) => candidate.textContent?.trim() === 'TXT');
+    if (!txt) throw new Error('No se encontró el toggle TXT');
+    await click(txt);
+
+    expect(exportFormatsChange).toHaveBeenCalledWith(['json', 'txt']);
+
+    await click(saveButton());
+    expect(saveSessionCache).toHaveBeenCalledWith(expect.objectContaining({ exportFormats: ['json', 'txt'] }));
+    expect(exportFormatsChange).toHaveBeenLastCalledWith(['json', 'txt']);
+  });
+
+  it('rechaza rutas relativas con mensaje explícito y no persiste', async () => {
+    await renderModal({ tourCompleted: false, exportPath: 'carpeta/relativa' });
+    await openBackupSection();
+    await click(saveButton());
+
+    const alert = document.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('ruta absoluta');
+    expect(saveSessionCache).not.toHaveBeenCalled();
+  });
+
+  it('incluye la carpeta y el motivo cuando el write falla', async () => {
+    saveSessionCache.mockRejectedValueOnce(new Error('Permission denied'));
+    await renderModal({ tourCompleted: false, exportPath: 'C:/Backup' });
+    await openBackupSection();
+    await click(saveButton());
+
+    const alert = document.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('C:/Backup');
+    expect(alert?.textContent).toContain('Permission denied');
+    expect(exportFormatsChange).not.toHaveBeenCalled();
   });
 });

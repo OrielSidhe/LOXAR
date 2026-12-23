@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useLexicon } from './useLexicon';
 import { LexiconEntry, MissingWord, FunctionOperation, HyphenOperation, GenerationMode, GrammarManifest, LexiconMetadata } from '../types';
 import type { AppTabId } from '../utils/appTabs';
@@ -69,6 +69,9 @@ export interface UseAppHandlersResult {
   handleConfirmCreateLexicon: (name: string, language: string) => boolean;
   handleRenameLexicon: (oldName: string, newName: string) => void;
   handleDeleteLexicon: (name: string) => void;
+  pendingDeleteLexicon: string | null;
+  confirmDeleteLexicon: () => void;
+  cancelDeleteLexicon: () => void;
   confirmDiscardUnsaved: (message?: string) => boolean;
   handleQuit: () => void;
   handleResetApp: () => Promise<void>;
@@ -191,16 +194,28 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     }
   }, [lexiconHook, showNotification]);
 
-  const handleDeleteLexicon = useCallback((name: string) => {
-    if (!window.confirm(`¿Estás seguro de que quieres eliminar permanentemente el léxico "${name}"?`)) return;
-    try {
-      const deleted = lexiconHook.deleteLexicon(name);
-      if (deleted) showNotification(`Léxico "${name}" eliminado.`, 'success');
-      else showNotification(`No se pudo eliminar "${name}". Revisá el nombre elegido.`, 'error');
-    } catch (e) {
-      showNotification(e instanceof Error ? e.message : "Ocurrió un error al eliminar el léxico.", 'error');
-    }
-  }, [lexiconHook, showNotification]);
+  const [pendingDeleteLexicon, setPendingDeleteLexicon] = useState<string | null>(null);
+
+    // El borrado ahora pasa por un modal con el nombre del conlang; `handleDeleteLexicon`
+    // sólo lo solicita y no toca el almacenamiento hasta la confirmación.
+    const handleDeleteLexicon = useCallback((name: string) => {
+      setPendingDeleteLexicon(name);
+    }, []);
+
+    const confirmDeleteLexicon = useCallback(() => {
+      if (!pendingDeleteLexicon) return;
+      const name = pendingDeleteLexicon;
+      setPendingDeleteLexicon(null);
+      try {
+        const deleted = lexiconHook.deleteLexicon(name);
+        if (deleted) showNotification(`Léxico "${name}" eliminado.`, 'success');
+        else showNotification(`No se pudo eliminar "${name}". Revisá el nombre elegido.`, 'error');
+      } catch (e) {
+        showNotification(e instanceof Error ? e.message : "Ocurrió un error al eliminar el léxico.", 'error');
+      }
+    }, [pendingDeleteLexicon, lexiconHook, showNotification]);
+
+    const cancelDeleteLexicon = useCallback(() => setPendingDeleteLexicon(null), []);
 
   const confirmDiscardUnsaved = useCallback((message = "Tienes cambios sin guardar. ¿Quieres continuar de todos modos?") => {
     return !isDirty || window.confirm(message);
@@ -614,8 +629,11 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     handleContinueToDashboard,
     handleConfirmCreateLexicon,
     handleRenameLexicon,
-    handleDeleteLexicon,
-    confirmDiscardUnsaved,
+        handleDeleteLexicon,
+        pendingDeleteLexicon,
+        confirmDeleteLexicon,
+        cancelDeleteLexicon,
+        confirmDiscardUnsaved,
     handleQuit,
     handleResetApp,
     handleRestoreBackup,

@@ -72,9 +72,29 @@ const UNCATEGORIZED_CATEGORY_PATTERN = /^(n\/a|sin_clasificar|pendiente|\?|-|n\.
 
 const DIACRITICS_PATTERN = /[\u0300-\u036f]/g;
 
-/** Extrae un mensaje legible de un error desconocido sin depender de `any`. */
-export const getErrorMessage = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error);
+/**
+ * Extrae un mensaje legible de un error desconocido sin depender de `any`.
+ * Soporta Error, strings y el shape de errores de Tauri/invocación
+ * (`{ message }` o `{ errors: [...] }`), que es el que produce `invoke` cuando
+ * el plugin devuelve un error estructurado y no un `Error` nativo.
+ */
+export const getErrorMessage = (error: unknown): string => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'string') return error;
+  if (error && typeof error === 'object') {
+    const candidate = error as { message?: unknown; errors?: unknown };
+    if (typeof candidate.message === 'string' && candidate.message.trim() !== '') {
+      return candidate.message;
+    }
+    if (Array.isArray(candidate.errors)) {
+      const parts = candidate.errors
+        .map((entry) => (typeof entry === 'string' ? entry : getErrorMessage(entry)))
+        .filter((entry) => entry.trim() !== '');
+      if (parts.length > 0) return parts.join('; ');
+    }
+  }
+  return String(error);
+};
 
 const normalizeKey = (key: string): string =>
     key.normalize('NFD').replace(DIACRITICS_PATTERN, '').toLowerCase();

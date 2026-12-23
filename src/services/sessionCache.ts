@@ -69,6 +69,15 @@ export async function loadSessionCache(): Promise<SessionCache> {
   }
 }
 
+const directoryOf = (filePath: string): string => {
+  const normalized = filePath.replace(/\\/g, '/');
+  const index = normalized.lastIndexOf('/');
+  return index > 0 ? normalized.slice(0, index) : '';
+};
+
+const sameCache = (left: SessionCache, right: SessionCache): boolean =>
+  JSON.stringify(left) === JSON.stringify(right);
+
 export async function saveSessionCache(state: SessionCache): Promise<void> {
   // Fusión superficial con el cache previo: varios llamadores pasaban objetos
   // parciales y pisan campos no mencionados (projectPath, activeTab, exportFormats).
@@ -76,23 +85,39 @@ export async function saveSessionCache(state: SessionCache): Promise<void> {
   const merged: SessionCache = { ...previous, ...state };
 
   if (!isTauri()) {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('conlang_session_cache', JSON.stringify(merged));
+    if (typeof localStorage === 'undefined') {
+      throw new Error('No hay almacenamiento local disponible para guardar la sesión.');
+    }
+    const key = 'conlang_session_cache';
+    const serialized = JSON.stringify(merged);
+    localStorage.setItem(key, serialized);
+    if (localStorage.getItem(key) !== serialized) {
+      throw new Error('Verificación fallida: el contenido releído del almacenamiento local no coincide.');
     }
     return;
   }
 
+  let path = '';
   try {
-    const path = await getSessionCachePath();
-    await invoke('plugin:fs|write_file', {
-      path,
-      contents: JSON.stringify(merged, null, 2),
-    });
-  } catch (e: unknown) {
-    // Silently ignore permission errors - session cache is not critical
-    const message = getErrorMessage(e).toLowerCase();
-    if (!message.includes('forbidden') && !message.includes('permission')) {
-      throw e;
+    path = await getSessionCachePath();
+    // El directorio de datos de la app puede no existir en el primer arranque;
+    // sin mkdir el write falla con un error genérico que el usuario no puede
+    // interpretar. Lo creamos (recursivo) antes de escribir.
+    const dir = directoryOf(path);
+    if (dir) await invoke('plugin:fs|mkdir', { path: dir, recursive: true });
+
+    const serialized = JSON.stringify(merged, null, 2);
+    await invoke('plugin:fs|write_file', { path, contents: serialized });
+
+    // Guardar no es éxito hasta releer y comparar: así un write silenciosamente
+    // truncado o una escritura concurrente no puede anunciarse como persistido.
+    const result = await invoke<{ data: string }>('plugin:fs|read_text_file', { path });
+    const reread = JSON.parse(result.data) as SessionCache;
+    if (!sameCache(reread, merged)) {
+      throw new Error('El contenido releído del archivo no coincide con lo escrito.');
     }
+  } catch (e) {
+    const where = path ? ` en "${path}"` : '';
+    throw new Error(`No se pudo guardar el caché de sesión${where}: ${getErrorMessage(e)}`);
   }
 }
