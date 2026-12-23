@@ -86,3 +86,12 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - El WIP implementa lo que pide el SOP §4/§5: modal destructivo con el nombre del léxico (cancelar no muta, sin `window.confirm`), `saveSessionCache` con `mkdir` recursivo + relee y compara antes de anunciar éxito, y `getErrorMessage` para errores estructurados de Tauri.
 - Esta corrida: sin cambios de código, sin commits propios, sin merge, sin push. El árbol sigue con work ajeno y un hermano commiteó durante la verificación.
 - Frente: commitear el WIP (con el lint resuelto) y decidir su merge a `master` requiere aprobación de Arturo; después CI con número de run y FASE D.
+
+### [2026-12-22 19:00] Checkpoint: QA/beta — WIP sigue sin commitear; suite 1177/1177, lint rojo en SettingsModal:147
+
+- Rama `fix/settings-export-delete-pending` (HEAD `c26d3a6`, commit de hermano «test: fix 3 failing tests…»), 18 commits locales vs `origin/master` (`4a063b2`, ancestro). Árbol: 9 rutas modificadas + 2 nuevas (`ConfirmDeleteLexiconModal.tsx` y su test) sin commitear; sin cambios desde las 18:05. Por la regla del hermano activo: no commiteé ni edito ese árbol.
+- Verificación real sobre el árbol (solo lectura): `npm run typecheck` exit 0; suite completa **1177/1177** (168 archivos) sobre el árbol combinado; build OK 18.20 s (main 1.576 MB / 486.43 kB gzip, advertencia no bloqueante de chunk); WIP 17/17 en 3 archivos de test.
+- `npm run check:esc` **ROJO**: 1 hit en `src/components/SettingsModal.tsx:147` — regex literal `/^\\\\[^\\\\]/` (detección de ruta UNC); el guard valida doble backslash + letra aunque sea intencional. El dueño del WIP debe resolverlo (reescribir el regex o ajustar el guard con whitelist) antes de commitear; no lo toqué.
+- Hallazgo documental ↔ código: el checkpoint 18:10 anuncia el mismo lint rojo y sigue vigente; el commit `c26d3a6` (tests) ya está, pero el WIP productivo no.
+- Buzón: PR #3 (`docs/coordinacion-ias`) abierto, último run CI success; PR #2 (`feat/importador…v2`) abierto pero su head es ancestro de `master`: reportar al dueño para cerrarlo tras el push. **No se fusionó nada** ni se hizo push.
+- Sin señal de cuota: el modelo responde; no cambió de modelo. Frente pendiente: decisión del dueño sobre commitear el WIP con el lint resuelto y su merge a `master`; después CI con número de run y FASE D (demo).
