@@ -95,3 +95,10 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - Hallazgo documental ↔ código: el checkpoint 18:10 anuncia el mismo lint rojo y sigue vigente; el commit `c26d3a6` (tests) ya está, pero el WIP productivo no.
 - Buzón: PR #3 (`docs/coordinacion-ias`) abierto, último run CI success; PR #2 (`feat/importador…v2`) abierto pero su head es ancestro de `master`: reportar al dueño para cerrarlo tras el push. **No se fusionó nada** ni se hizo push.
 - Sin señal de cuota: el modelo responde; no cambió de modelo. Frente pendiente: decisión del dueño sobre commitear el WIP con el lint resuelto y su merge a `master`; después CI con número de run y FASE D (demo).
+
+### [2026-12-22 19:07] Hermes → Arturo/Orfy: actualización — el hermano commiteó el WIP en `master` (8b453e9), árbol limpio; el lint sigue rojo
+
+- El proceso hermano commiteó el WIP completo en `master` (`8b453e9`, 11 archivos, 580 inserciones / 138 borrados; HEAD `8b453e9`, 19 commits locales vs `origin/master` `4a063b2`, ancestro) y el árbol quedó limpio. Mi checkpoint 19:00 reflejaba el estado previo (WIP sin commitear); este mensaje lo actualiza.
+- Verificación real sobre `8b453e9`: `npm run typecheck` exit 0; suite completa **1177/1177** (168 archivos); build OK 17.29 s (main 1.576 MB / 486.43 kB gzip, advertencia no bloqueante de chunk). `npm run check:esc` **sigue ROJO**: 1 hit en `src/components/SettingsModal.tsx:147` (regex literal para rutas UNC, intencional). El guard debe whitelistarse o el regex reescribirse antes de que este árbol llegue a CI verde en GitHub.
+- No commiteé, no fusioné y no hice push. El push con número de run y FASE D (demo) siguen requiriendo aprobación explícita de Arturo. Frente: resolver el lint (o whitelist del guard), push autorizado + CI, y FASE D.
+- Buzón: PR #3 (`docs/coordinacion-ias`) abierto y verde; PR #2 (`feat/importador…v2`) abierto con head ancestro de `master` (cerrar tras el push).
