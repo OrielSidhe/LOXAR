@@ -173,7 +173,7 @@ describe('handleSetExportPath', () => {
     expect(saveSessionCacheMock).toHaveBeenCalledWith({ exportPath: 'C:/loxar/export', activeTab: 'workbench' });
     expect(setExportPathSpy).not.toHaveBeenCalled();
     expect(notifications).toEqual([
-      { message: 'No se pudo guardar la carpeta de exportación: disco lleno', type: 'error' },
+      { message: 'No se pudo guardar la carpeta de exportación en "C:/loxar/export": disco lleno', type: 'error' },
     ]);
   });
 

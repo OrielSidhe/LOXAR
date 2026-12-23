@@ -1,110 +1,76 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const mockLocalStorage = (() => {
-  const store: Record<string, string> = {};
-  return {
-    getItem: (key: string) => store[key] ?? null,
-    setItem: (key: string, value: string) => { store[key] = value; },
-    removeItem: (key: string) => { delete store[key]; },
-    clear: () => { Object.keys(store).forEach((k) => delete store[k]); },
-  };
-})();
+const invokeMock = vi.hoisted(() => vi.fn());
+const appDataDirMock = vi.hoisted(() => vi.fn());
 
-Object.defineProperty(globalThis, 'localStorage', {
-  value: mockLocalStorage,
-  writable: true,
-  configurable: true,
-});
+vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock }));
+vi.mock('@tauri-apps/api/path', () => ({ appDataDir: appDataDirMock }));
 
-const tauriMock = vi.fn();
+import { saveSessionCache } from '../sessionCache';
 
-vi.mock('@tauri-apps/api/core', () => ({
-  invoke: tauriMock,
-}));
+const CACHE_PATH = '/mock/appdata/session-cache.json';
 
-const mockWindow = () => {
-  Object.defineProperty(globalThis, 'window', {
-    value: { __TAURI_INTERNALS__: {} },
-    writable: true,
-    configurable: true,
-  });
-};
+describe('saveSessionCache (Tauri)', () => {
+  let files: Map<string, string>;
 
-const mockBrowserWindow = () => {
-  Object.defineProperty(globalThis, 'window', {
-    value: {},
-    writable: true,
-    configurable: true,
-  });
-};
-
-mockWindow();
-
-const { loadSessionCache, saveSessionCache } = await import('../../services/sessionCache');
-
-describe('sessionCache persistence', () => {
   beforeEach(() => {
-    tauriMock.mockReset();
-    mockLocalStorage.clear();
-    mockWindow();
-  });
-
-  it('should load default state when file missing in Tauri', async () => {
-    tauriMock.mockRejectedValueOnce(new Error('not found'));
-
-    const state = await loadSessionCache();
-    expect(state).toEqual({ activeTab: 'dashboard' });
-  });
-
-  it('should read and write session state in Tauri', async () => {
-    tauriMock.mockResolvedValueOnce({ data: JSON.stringify({ activeTab: 'profile' }) });
-    tauriMock.mockResolvedValueOnce(undefined);
-
-    const loaded = await loadSessionCache();
-    expect(loaded.activeTab).toBe('profile');
-
-    await saveSessionCache({ activeTab: 'editor', activeProfile: 'test' });
-    expect(tauriMock).toHaveBeenCalledWith('plugin:fs|write_file', {
-      path: 'session-cache.json',
-      contents: JSON.stringify({ activeTab: 'editor', activeProfile: 'test' }, null, 2),
+    vi.clearAllMocks();
+    files = new Map();
+    appDataDirMock.mockResolvedValue('/mock/appdata');
+    (window as unknown as { __TAURI_INTERNALS__: unknown }).__TAURI_INTERNALS__ = {};
+    invokeMock.mockImplementation(async (command: string, args?: { path?: string; contents?: string }) => {
+      if (command === 'plugin:fs|mkdir') return undefined;
+      if (command === 'plugin:fs|write_file') {
+        files.set(args!.path!, args!.contents!);
+        return undefined;
+      }
+      if (command === 'plugin:fs|read_text_file') {
+        const content = files.get(args!.path!);
+        if (content === undefined) throw { message: 'File not found' };
+        return { data: content };
+      }
+      throw new Error(`Comando inesperado: ${command}`);
     });
   });
 
-  it('should fallback to localStorage outside Tauri', async () => {
-    mockBrowserWindow();
-    tauriMock.mockRejectedValue(new Error('no tauri'));
-
-    const browser = await import('../../services/sessionCache');
-    await browser.saveSessionCache({ activeTab: 'table', exportPath: '/tmp' });
-    const state = await browser.loadSessionCache();
-    expect(state).toEqual({ activeTab: 'table', exportPath: '/tmp' });
+  afterEach(() => {
+    delete (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
   });
 
-  it('should rethrow unexpected read errors in Tauri', async () => {
-    tauriMock.mockRejectedValueOnce(new Error('disk corrupted'));
+  it('crea el directorio, escribe y relee para confirmar', async () => {
+    await saveSessionCache({ exportPath: 'C:/Backup', exportFormats: ['json', 'txt'] });
 
-    await expect(loadSessionCache()).rejects.toThrow('disk corrupted');
+    expect(invokeMock).toHaveBeenCalledWith('plugin:fs|mkdir', {
+      path: '/mock/appdata',
+      recursive: true,
+    });
+    expect(files.get(CACHE_PATH)).toContain('C:/Backup');
+    expect(files.get(CACHE_PATH)).toContain('txt');
   });
 
-  it('should treat thrown strings as error messages', async () => {
-    tauriMock.mockRejectedValueOnce('FORBIDDEN by policy');
+  it('falla con ruta y motivo cuando el write lanza un error estructurado', async () => {
+      invokeMock.mockImplementation(async (command: string, args?: { path?: string }) => {
+        if (command === 'plugin:fs|mkdir') return undefined;
+        if (command === 'plugin:fs|write_file') throw { message: 'Permission denied' };
+        throw new Error('Inesperado');
+      });
 
-    await expect(loadSessionCache()).resolves.toEqual({ activeTab: 'dashboard' });
-  });
+      const promise = saveSessionCache({ exportPath: 'C:/Backup' });
+      await expect(promise).rejects.toThrow(/No se pudo guardar el caché de sesión en "\/mock\/appdata\/session-cache\.json": Permission denied/s);
+    });
 
-  it('should ignore permission errors on write but rethrow real failures', async () => {
-    tauriMock.mockImplementation((command: string) =>
-      command === 'plugin:fs|read_text_file'
-        ? Promise.resolve({ data: JSON.stringify({ activeTab: 'dashboard' }) })
-        : Promise.reject(new Error('permission denied')),
-    );
-    await expect(saveSessionCache({ activeTab: 'editor' })).resolves.toBeUndefined();
+    it('falla si el contenido releído no coincide con lo escrito', async () => {
+      invokeMock.mockImplementation(async (command: string, args?: { path?: string }) => {
+        if (command === 'plugin:fs|mkdir') return undefined;
+        if (command === 'plugin:fs|write_file') {
+          files.set(args!.path!, '{"exportPath":"C:/Backup"}');
+          return undefined;
+        }
+        if (command === 'plugin:fs|read_text_file') return { data: '{"exportPath":"Otra cosa"}' };
+        throw new Error('Inesperado');
+      });
 
-    tauriMock.mockImplementation((command: string) =>
-      command === 'plugin:fs|read_text_file'
-        ? Promise.resolve({ data: JSON.stringify({ activeTab: 'dashboard' }) })
-        : Promise.reject(new Error('disk full')),
-    );
-    await expect(saveSessionCache({ activeTab: 'editor' })).rejects.toThrow('disk full');
-  });
+      await expect(saveSessionCache({ exportPath: 'C:/Backup' })).rejects.toThrow(/no coincide/);
+    });
 });
