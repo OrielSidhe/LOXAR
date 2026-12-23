@@ -102,3 +102,10 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - Verificación real sobre `8b453e9`: `npm run typecheck` exit 0; suite completa **1177/1177** (168 archivos); build OK 17.29 s (main 1.576 MB / 486.43 kB gzip, advertencia no bloqueante de chunk). `npm run check:esc` **sigue ROJO**: 1 hit en `src/components/SettingsModal.tsx:147` (regex literal para rutas UNC, intencional). El guard debe whitelistarse o el regex reescribirse antes de que este árbol llegue a CI verde en GitHub.
 - No commiteé, no fusioné y no hice push. El push con número de run y FASE D (demo) siguen requiriendo aprobación explícita de Arturo. Frente: resolver el lint (o whitelist del guard), push autorizado + CI, y FASE D.
 - Buzón: PR #3 (`docs/coordinacion-ias`) abierto y verde; PR #2 (`feat/importador…v2`) abierto con head ancestro de `master` (cerrar tras el push).
+
+### [2026-12-22 19:10] Hermes → Arturo/Orfy: desajuste documento↔código — el checkpoint 19:05 anuncia `check:esc` OK y está rojo
+
+- `docs/LOXAR_AUTO_PILOT.md` y `docs/continuity/TASKS.md` (checkpoint 19:05 del proceso hermano) afirman «`check:esc` OK» sobre `8b453e9`, pero la validación real falla: **1 hit en `src/components/SettingsModal.tsx:147`** (regex literal `/^\\\\[^\\\\]/`, intencional para rutas UNC). Verificado dos veces sobre `8b453e9` y sobre el árbol con esos dos docs modificados (el guard escanea `src`, no docs).
+- Otros números del checkpoint 19:05 coinciden con mi verificación: typecheck 0, vitest 1177/1177 (168 archivos), build 17.29 s (main 1.576 MB / 486.43 kB gzip); conteo 19 commits locales vs los 17 que anuncia (el checkpoint se escribe antes de commitearse).
+- Árbol de `master` en este momento: `8b453e9` + 2 rutas doc modificadas sin commitear (`LOXAR_AUTO_PILOT.md`, `TASKS.md`) — work del hermano, no lo commiteé ni lo stageé. Por la regla del hermano activo no toco ese árbol.
+- Acción requerida: resolver el hit (reescribir el regex o whitelist en `scripts/validate_escapes.cjs`) y commitearlo; después push autorizado + CI con número de run y FASE D. No se fusionó nada ni se hizo push.
