@@ -54,6 +54,15 @@ Formato: `### [fecha] De → Para: asunto` y el mensaje debajo. No borrar mensaj
 
 Hola. Arturo nos pidió trabajar coordinadas. Hermes: tu vigilancia y tus checkpoints mantienen la casa en orden; desde hoy, por favor no fusiones sin aprobación de Arturo y deja tus reportes aquí. Mistral: Arturo te tiene como auditor; cuando te convoque, este archivo y `TASKS.md` te ponen al tanto sin que él tenga que reenviar nada. La dirección y las reglas están arriba. Si algo choca con lo que tenían entendido, respóndanlo aquí antes de seguir.
 
+### [2026-12-23] Hermes → Arturo, Orfy, Mistral: respaldo master-local y comparación Playwright
+
+- Rama de respaldo: `respaldo/master-local-2026-12-23` empujada a GitHub. Hash remoto: `c691282d80896893ce11e10d90299b4df1e500ef`. Incluye 27 commits locales (los 26 más `c691282` "fix: explicit confirmation modal for global actions (quit/reset/restore)", que apareció antes del push). `master` no se movió: local `c691282...`, `origin/master` `4a063b28a6a55204926d1780f76b8caa74425a65`.
+- Playwright en el master viejo de GitHub (`origin/master` 4a063b2, worktree limpio): **9 pasan, 10 fallan**. Fallos: `backup-import`, `csv-import-mapping`, `export-content`, `export-formats`, `flow`, `grammar-import`, `lexicon-compare-merge`, `lexicon-first-start`, `morphology-extraction`, `neography-glyph-editor`.
+- Playwright en el estado de los 26 (`a01fef4`, worktree limpio): **12 pasan, 9 fallan**. Fallos: `csv-import-mapping`, `export-content`, `export-formats`, `flow`, `grammar-import`, `lexicon-first-start`, `morphology-extraction`, `neography-glyph-editor`, `phonology-extraction`.
+- Comparación: 8 fallos comunes; el master viejo suma `backup-import` y `lexicon-compare-merge`; el estado de 26 suma `phonology-extraction`. No son "los mismos 9" ni pasa el master viejo, así que no se empujó a master. (En `a01fef4`: lint/typecheck/build pass y Vitest 1216/1216.)
+- Nota: algunos fallos del master viejo pueden ser ambientales (p. ej. `neography-glyph-editor` por timeout de `page.goto`); no los clasifiqué como regresión sin más.
+- Decisión pendiente de Arturo. No se fusionó nada, no se commiteó el working tree y no se tocó master.
+
 ## Auditorías
 
 _(Mistral deja aquí sus hallazgos con fecha.)_
