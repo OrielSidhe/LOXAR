@@ -72,6 +72,9 @@ export interface UseAppHandlersResult {
   pendingDeleteLexicon: string | null;
   confirmDeleteLexicon: () => void;
   cancelDeleteLexicon: () => void;
+  pendingBatchDelete: { ids: string[]; labels: string[] } | null;
+  confirmBatchDelete: () => void;
+  cancelBatchDelete: () => void;
   confirmDiscardUnsaved: (message?: string) => boolean;
   handleQuit: () => void;
   handleResetApp: () => Promise<void>;
@@ -216,6 +219,36 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     }, [pendingDeleteLexicon, lexiconHook, showNotification]);
 
     const cancelDeleteLexicon = useCallback(() => setPendingDeleteLexicon(null), []);
+
+  const [pendingBatchDelete, setPendingBatchDelete] = useState<{ ids: string[]; labels: string[] } | null>(null);
+
+  // El borrado por lote pide confirmación explícita con las entradas afectadas:
+  // `window.confirm` no es un diálogo fiable en el webview de Tauri. El hook sólo
+  // solicita el modal; el almacenamiento se muta únicamente en `confirmBatchDelete`.
+  const handleBatchDelete = useCallback(() => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds);
+    const labels = ids.map(id => {
+      const item = lexiconHook.activeLexicon.find(entry => entry.ID === id);
+      return item?.Léxema?.[0] || item?.Raíz || '(entrada sin lexema)';
+    });
+    setPendingBatchDelete({ ids, labels });
+  }, [selectedIds, lexiconHook]);
+
+  const confirmBatchDelete = useCallback(() => {
+    if (!pendingBatchDelete) return;
+    const { ids } = pendingBatchDelete;
+    setPendingBatchDelete(null);
+    try {
+      lexiconHook.deleteBatchWords(new Set(ids));
+      setSelectedIds(new Set());
+      showNotification(`${ids.length} ${ids.length === 1 ? 'entrada' : 'entradas'} eliminadas.`, 'success');
+    } catch (e) {
+      showNotification(e instanceof Error ? e.message : "Ocurrió un error al eliminar las entradas seleccionadas.", 'error');
+    }
+  }, [pendingBatchDelete, lexiconHook, setSelectedIds, showNotification]);
+
+  const cancelBatchDelete = useCallback(() => setPendingBatchDelete(null), []);
 
   const confirmDiscardUnsaved = useCallback((message = "Tienes cambios sin guardar. ¿Quieres continuar de todos modos?") => {
     return !isDirty || window.confirm(message);
@@ -534,13 +567,6 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     setSelectedIds(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   }, [setSelectedIds]);
 
-  const handleBatchDelete = useCallback(() => {
-    if (window.confirm(`¿Estás seguro de que quieres eliminar ${selectedIds.size} entradas?`)) {
-      lexiconHook.deleteBatchWords(selectedIds);
-      setSelectedIds(new Set());
-    }
-  }, [selectedIds, lexiconHook, setSelectedIds]);
-
   const handleBatchChangeFunction = useCallback((newFunction: string) => {
     lexiconHook.batchUpdateFunction(selectedIds, newFunction);
     setSelectedIds(new Set());
@@ -658,10 +684,13 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     handleToggleSelectAll,
     handleAddLexicalException,
     handleToggleSelection,
-    handleBatchDelete,
-    handleBatchChangeFunction,
-    handleNavigateIncomplete,
-    handleExportGrammar,
+        handleBatchDelete,
+        pendingBatchDelete,
+        confirmBatchDelete,
+        cancelBatchDelete,
+        handleBatchChangeFunction,
+        handleNavigateIncomplete,
+        handleExportGrammar,
     handleAiCompleteFunctions,
     handleAiFillMissing,
   };

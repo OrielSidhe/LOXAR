@@ -28,6 +28,7 @@ import AppHeaderLayer from './components/AppHeaderLayer';
 import AppOverlayLayers from './components/AppOverlayLayers';
 import AppFloatingLayers from './components/AppFloatingLayers';
 import ConfirmDeleteLexiconModal from './components/ConfirmDeleteLexiconModal';
+import ConfirmBatchDeleteModal from './components/ConfirmBatchDeleteModal';
 
 // Data & Helpers
 import { MAIN_TOUR_STEPS } from './data/tourSteps';
@@ -260,7 +261,10 @@ const App = () => {
         pendingDeleteLexicon,
         confirmDeleteLexicon,
         cancelDeleteLexicon,
-        handleQuit,
+                pendingBatchDelete,
+                confirmBatchDelete,
+                cancelBatchDelete,
+                handleQuit,
     handleResetApp,
     handleRestoreBackup,
     handleStartTour,
@@ -674,12 +678,19 @@ const App = () => {
                       />
 
                       <ConfirmDeleteLexiconModal
-                        open={Boolean(pendingDeleteLexicon)}
-                        lexiconName={pendingDeleteLexicon}
-                        onConfirm={confirmDeleteLexicon}
-                        onCancel={cancelDeleteLexicon}
-                      />
-                    </div>
+                                            open={Boolean(pendingDeleteLexicon)}
+                                            lexiconName={pendingDeleteLexicon}
+                                            onConfirm={confirmDeleteLexicon}
+                                            onCancel={cancelDeleteLexicon}
+                                          />
+                                          <ConfirmBatchDeleteModal
+                                            open={Boolean(pendingBatchDelete)}
+                                            count={pendingBatchDelete?.ids.length ?? 0}
+                                            labels={pendingBatchDelete?.labels ?? []}
+                                            onConfirm={confirmBatchDelete}
+                                            onCancel={cancelBatchDelete}
+                                          />
+                                        </div>
       </div>
     </ErrorBoundary>
   );
