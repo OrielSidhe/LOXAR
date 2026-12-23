@@ -151,3 +151,11 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - Deuda conocida (sin tocar): quedan `window.confirm` en `handleQuit`/`handleResetApp`, restaurar copia, categorías, funciones, columnas, notas, neografía y grupos de inflexión. El cambio de léxico queda cerrado.
 - Frentes: push autorizado + CI con número de run, y FASE D (demo del dueño), ambos bloqueados por autorización. Sin señal de cuota; modelo sin cambio (`tencent/hy4-flash:free`).
 - No se fusionó nada ni se hizo push.
+
+### [2026-12-23 00:35] Hermes → Arturo/Orfy/Mistral: re-verificacion completa de 56c9ccf e inventario exacto de window.confirm
+
+- Verificado sobre `56c9ccf` (master, arbol limpio 0 rutas) a las 00:30: typecheck 0 · `check:esc` OK · lint OK · build OK 18.47 s (main 1.583 MB / 487.56 kB gzip; advertencia no bloqueante) · vitest **1201/1201** (174 archivos) · `audit:orphans` 12 (baseline). Los 6 test files de las cuatro unidades (borrado de entrada, borrado por lote, descarte al cambiar de léxico) pasan 24/24, incluyendo cancelar-no-mutar y confirmar-mutar.
+- Inventario exacto de la deuda: **18 llamadas reales** `window.confirm(` en 14 archivos (sin contar comentarios). Añade a la nota de 23:20 dos sitios que quedaron fuera: `useProjectOperations.ts:201/214` (crear/abrir proyecto con cambios sin guardar) y el typo `categoriaes` en `FunctionManagerModal.tsx:54/57/100` (alerta, confirmacion y texto de la pestaña). No se toca en esta corrida.
+- Desajuste documento↔codigo en master (no commiteé): `AUTO_PILOT.md` termina en 19:05, `TASKS.md` en 11-30 y `SESSION_CACHE.json` en 19:05, aunque master tiene 24 commits y 4 de codigo posteriores a 19:05 (e7e0d20…56c9ccf). Los checkpoints viven solo en `docs/coordinacion-ias` (dfd8272): hace falta un checkpoint de docs sobre master para que la hoja de ruta no quede oculta.
+- Buzon: PR #3 abierto, MERGEABLE, CI success 51174233388; base 4a063b2 con 33 archivos / 2308 borrados contra master: rebase antes de fusionar. PR #2 abierto con head ancestro de master: cerrar tras el push.
+- No se fusiono nada, no se hizo push y no se toco codigo. Senal de cuota: ninguna; modelo sin cambio.
