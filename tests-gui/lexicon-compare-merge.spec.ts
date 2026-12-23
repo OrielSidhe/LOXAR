@@ -56,11 +56,14 @@ test('comparar y fusionar léxicos: diferencias, una por descarte y todas las fa
   });
 
   // Volver al léxico base: la comparación siempre parte del activo. El cambio
-  // de léxico con cambios sin guardar pide confirmación nativa; Playwright la
-  // descarta por defecto, así que se acepta explícitamente.
-  page.once('dialog', (dialog) => dialog.accept());
+  // de léxico con cambios sin guardar ya no usa window.confirm (no fiable en
+  // el webview de Tauri): abre ConfirmDiscardChangesModal y sólo cambia al
+  // confirmar, así que el spec acepta el modal en lugar de un diálogo nativo.
+  const discardDialog = page.getByRole('dialog', { name: /Perder cambios sin guardar/ });
   await page.locator('#lexicon-selector').selectOption({ label: baseName });
-  await expect(page.locator('#lexicon-selector')).toHaveValue(baseName);
+  await expect(discardDialog).toBeVisible({ timeout: 10000 });
+  await discardDialog.getByRole('button', { name: 'Cambiar igualmente', exact: true }).click();
+  await expect(page.locator('#lexicon-selector')).toHaveValue(baseName, { timeout: 10000 });
 
   // Punto de entrada recién cableado en la cabecera (antes FASE CMP era inalcanzable).
   await page.getByRole('button', { name: 'Herramientas del léxico' }).click();

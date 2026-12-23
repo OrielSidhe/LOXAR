@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import XCircleIcon from './icons/XCircleIcon';
 import SettingsIcon from './icons/SettingsIcon';
 import { loadSessionCache, saveSessionCache, type SessionCache } from '../services/sessionCache';
@@ -488,26 +488,32 @@ const FolderPathRow: React.FC<{ label: string; value: string; onChange: (value: 
   value,
   onChange,
   onBrowse,
-}) => (
-  <div className="space-y-1">
-    <span className="text-sm text-text-secondary">{label}</span>
-    <div className="flex gap-2">
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={label}
-        className="flex-1 bg-background border border-subtle rounded-md px-3 py-2 text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-      />
+}) => {
+  const inputId = useId();
+  return (
+    <div className="flex gap-2 items-center">
+      {/* El input va dentro del <label>: asociación nativa y el localizador
+          E2E `label >> hasText=label >> input` sigue resolviendo el campo. */}
+      <label htmlFor={inputId} className="flex-1 flex items-center gap-2 min-w-0">
+        <span className="text-sm text-text-secondary whitespace-nowrap">{label}</span>
+        <input
+          id={inputId}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={label}
+          className="flex-1 min-w-0 bg-background border border-subtle rounded-md px-3 py-2 text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+        />
+      </label>
       <button
         type="button"
         onClick={onBrowse}
-        className="px-3 py-2 bg-background border border-subtle rounded-md text-sm hover:border-accent/40 transition-colors"
+        className="px-3 py-2 bg-background border border-subtle rounded-md text-sm hover:border-accent/40 transition-colors shrink-0"
       >
         Examinar
       </button>
     </div>
-  </div>
-);
+  );
+};
 
 const InputRow: React.FC<{ label: string; value: string; onChange: (value: string) => void }> = ({ label, value, onChange }) => (
   <label className="block space-y-1">
