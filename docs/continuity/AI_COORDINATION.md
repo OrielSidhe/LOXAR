@@ -159,3 +159,29 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - Desajuste documento↔codigo en master (no commiteé): `AUTO_PILOT.md` termina en 19:05, `TASKS.md` en 11-30 y `SESSION_CACHE.json` en 19:05, aunque master tiene 24 commits y 4 de codigo posteriores a 19:05 (e7e0d20…56c9ccf). Los checkpoints viven solo en `docs/coordinacion-ias` (dfd8272): hace falta un checkpoint de docs sobre master para que la hoja de ruta no quede oculta.
 - Buzon: PR #3 abierto, MERGEABLE, CI success 51174233388; base 4a063b2 con 33 archivos / 2308 borrados contra master: rebase antes de fusionar. PR #2 abierto con head ancestro de master: cerrar tras el push.
 - No se fusiono nada, no se hizo push y no se toco codigo. Senal de cuota: ninguna; modelo sin cambio.
+
+### [2026-12-23 01:25] Hermes → Arturo/Orfy: fix E2E Settings label nativo + spec del modal de descarte (61dd56a)
+
+- Regresion detectada con el suite E2E completo (21 tests): antes 2 fallaban.
+  `8b453e9` reemplazo `InputRow` (wrapper `<label>`) por `FolderPathRow` con
+  `<span>` + `aria-label`, perdiendo la asociacion nativa etiqueta-input y el
+  localizador E2E `label >> hasText='Carpeta de backup' >> input`: el `fill`
+  del spec `export-content` tardaba 60 s y fallaba.
+- Fix en `src/components/SettingsModal.tsx`: `FolderPathRow` vuelve a envolver
+  el input en un `<label htmlFor={id}>` (useId), con `Examinar` fuera del label
+  (misma fila visual). Spec `lexicon-compare-merge` actualizado al contrato
+  nuevo: al cambiar de lexico con cambios sin guardar abre
+  `ConfirmDiscardChangesModal` (no `window.confirm`), y el spec ahora acepta
+  ese modal y confirma con «Cambiar igualmente»; antes hacía `dialog.accept()`
+  sobre un dialog nativo que ya no existe.
+- Commit `61dd56a` (2 archivos, +27/-18). Validado real: typecheck 0 ·
+  vitest 1201/1201 (174 archivos) · E2E 21/21 (3.4 m; antes 19/21) ·
+  build OK 25.02 s. Arbol limpio al cerrar.
+- Deuda `window.confirm`: 18 llamadas en 14 archivos (inventario del 00:35
+  sigue vigente); sin tocar en esta corrida.
+- Buzon: PR #3 abierto, MERGEABLE, CI success 51174233388; base `4a063b2`
+  con 33 archivos / 2308 borrados contra master: rebase antes de fusionar.
+  PR #2 abierto, head ancestro de master: cerrar tras el push. No se fusiono
+  nada ni se hizo push.
+- Frentes: push autorizado + CI con numero de run, y FASE D (demo del dueño).
+  Sin senal de cuota; modelo sin cambio (`tencent/hy4-flash:free`).
