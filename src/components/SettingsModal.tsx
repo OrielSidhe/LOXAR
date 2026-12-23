@@ -144,7 +144,8 @@ const SettingsModal: React.FC<{
     if (!candidate) return false;
     if (/^[A-Za-z]:[\\/]/.test(candidate)) return true;
     if (candidate.startsWith('/')) return true;
-    if (/^\\\\[^\\]/.test(candidate)) return true;
+    const separator = String.fromCharCode(92);
+    if (candidate.length > 2 && candidate.startsWith(separator + separator) && candidate[2] !== separator) return true;
     return false;
   };
 
