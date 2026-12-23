@@ -3,6 +3,23 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-22 19:05] Checkpoint: QA/beta — confirm modal borrado léxico + fix tour overlay + validación Settings + verificación sessionCache
+
+**Rama:** `master` en `8b453e9` (commit de código) sobre `bd6e95b` (checkpoint 15:10). Árbol limpio al arrancar y al cerrar. 17 commits locales sin push (añade `8b453e9` a los 16 previos: `d648c90`/`e000a70`/`1d34ed6`/`4f7321a` de código, merge `ce6d4d5`, 10 checkpoints documentales). `origin/master` (`4a063b2`) es ancestro de HEAD.
+
+**Cambio:** WIP de corrida previa (11 archivos modificados/nuevos sin commit desde 15:10, sin checkpoint intermedio) verificado y cerrado en commit atómico `8b453e9`:
+- `ConfirmDeleteLexiconModal.tsx` (nuevo + test): modal que reemplaza `window.confirm` (no fiable en Tauri webview); muestra nombre del conlang y solo borra al confirmar.
+- `App.tsx` + `useAppHandlers.ts`: integra el modal con `pendingDeleteLexicon`/`confirmDeleteLexicon`/`cancelDeleteLexicon`; `handleDeleteLexicon` ahora solo solicita confirmación.
+- `GuidedTour.tsx` (reescritura + test): fix crítico — overlay transparente bloqueante cuando el target faltaba; añade navegación anterior/siguiente, estado `targetMissing`, scroll `auto`, mejor posicionamiento.
+- `SettingsModal.tsx` (4 tests nuevos): `FolderPathRow` con botón Examinar (`getDirectoryPath`), validación de ruta absoluta, propagación inmediata de `exportFormats` (`onExportFormatsChange`), errores con `getErrorMessage`.
+- `sessionCache.ts`: `mkdir` recursivo antes de write, verificación por relectura+comparación (`sameCache`), mensajes con ruta.
+- `entryEditorModel.ts`: `getErrorMessage` extendido para errores Tauri/invocación (`{message, errors[]}`).
+- `useProjectOperations.ts`: errores con `getErrorMessage`.
+
+**Validaciones reales sobre `8b453e9`:** typecheck 0 · `check:esc` OK · build OK 17.32 s (main 1.57 MB / 486 kB gzip) · vitest 1177/1177 (168 archivos, +6 tests nuevos) · `audit:orphans` 12.
+
+**Próximo frente:** autorizar `git push` + CI verde con número de run sobre los 17 commits locales y cerrar PR #2 en GitHub; ejecutar FASE D (demo del dueño, 8 items). Sin autorización no se publica ni se toca código.
+
 ## [2026-12-22 15:10] Checkpoint: QA/beta — E2E del flujo pool fonético → auditoría (4f7321a)
 
 **Rama:** `master` en `7ee851b` (spec E2E nuevo) sobre `a65e25b` (checkpoint 14:00). El código sigue siendo `4f7321a`. Árbol limpio al arrancar y al cerrar. 16 commits locales sin push (`d648c90`/`e000a70`/`1d34ed6`/`4f7321a` de código, merge `ce6d4d5`, 10 checkpoints documentales incluidos `a65e25b` y `7ee851b`). `origin/master` (`4a063b2`) es ancestro de HEAD.
