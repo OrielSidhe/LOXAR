@@ -10,6 +10,7 @@ import TrashIcon from './icons/TrashIcon';
 import SaveIcon from './icons/SaveIcon';
 import CancelIcon from './icons/CancelIcon';
 import LexiconFilters from './LexiconFilters';
+import ConfirmDeleteEntryModal from './ConfirmDeleteEntryModal';
 import LayoutGridIcon from './icons/LayoutGridIcon';
 import FilterIcon from './icons/FilterIcon';
 import GitMergeIcon from './icons/GitMergeIcon';
@@ -195,6 +196,7 @@ const LexiconTable = React.memo((props: LexiconTableProps) => {
     const [ftsResults, setFtsResults] = useState<LexiconEntry[] | null>(null);
     const [ftsLoading, setFtsLoading] = useState(false);
     const [ftsResultCount, setFtsResultCount] = useState(0);
+    const [pendingDelete, setPendingDelete] = useState<{ id: string; label: string } | null>(null);
 
     const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -279,11 +281,20 @@ const LexiconTable = React.memo((props: LexiconTableProps) => {
     };
 
     const handleDeleteClick = (id: string, lexema: string[]) => {
-        if (window.confirm(`¿Estás seguro de que quieres eliminar la entrada para "${lexema[0] || 'esta entrada'}"?`)) {
-            onDeleteWord(id);
+            // Sin `window.confirm`: en el webview de Tauri no es un diálogo fiable.
+            // Se pide confirmación explícita con el lexema y sólo se elimina al
+            // confirmar; cancelar no muta nada.
+            setPendingDelete({ id, label: lexema[0] || 'esta entrada' });
+        };
+
+        const confirmDelete = () => {
+            if (!pendingDelete) return;
+            onDeleteWord(pendingDelete.id);
             showNotification(`Entrada eliminada.`, 'success');
-        }
-    }
+            setPendingDelete(null);
+        };
+
+        const cancelDelete = () => setPendingDelete(null);
 
     const handleSaveClick = () => {
         if (editFormData) {
@@ -598,9 +609,17 @@ const LexiconTable = React.memo((props: LexiconTableProps) => {
                         <ChevronRightIcon className="h-4 w-4" />
                     </button>
                 </div>
-            )}
-        </div>
-    );
-});
+                            )}
+                            {pendingDelete && (
+                                <ConfirmDeleteEntryModal
+                                    open
+                                    entryLabel={pendingDelete.label}
+                                    onConfirm={confirmDelete}
+                                    onCancel={cancelDelete}
+                                />
+                            )}
+                        </div>
+                    );
+                });
 
 export default LexiconTable;
