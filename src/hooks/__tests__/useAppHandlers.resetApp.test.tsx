@@ -56,7 +56,6 @@ type Handlers = ReturnType<typeof useAppHandlers>;
 
 const notifications: Notification[] = [];
 const saveSessionCacheMock = vi.mocked(saveSessionCache);
-const confirmSpy = vi.spyOn(dom.window, 'confirm');
 const clearSpy = vi.spyOn(Object.getPrototypeOf(globalThis.localStorage) as Storage, 'clear');
 
 const buildOptions = (): UseAppHandlersOptions => ({
@@ -134,16 +133,33 @@ const render = (): void => {
   act(() => { root.render(<Probe />); });
 };
 
-const resetApp = async (): Promise<void> => {
-  await act(async () => { await latest!.handleResetApp(); });
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * `handleResetApp` ya no ejecuta la acción: pide el modal explícito
+ * (confirmGlobalAction). El helper pide y confirma en un solo act para no
+ * duplicar el contrato en cada test.
+ */
+const requestReset = (): void => {
+  act(() => { latest!.handleResetApp(); });
+};
+
+const confirmReset = async (): Promise<void> => {
+  await act(async () => {
+    latest!.confirmGlobalAction();
+    await Promise.resolve();
+    await flush();
+  });
+};
+
+const cancelReset = (): void => {
+  act(() => { latest!.cancelGlobalAction(); });
 };
 
 beforeEach(() => {
   notifications.length = 0;
   saveSessionCacheMock.mockReset();
   saveSessionCacheMock.mockResolvedValue(undefined);
-  confirmSpy.mockReset();
-  confirmSpy.mockReturnValue(true);
   clearSpy.mockReset();
   navigations.length = 0;
 });
@@ -158,10 +174,24 @@ afterEach(() => {
 });
 
 describe('handleResetApp', () => {
-  it('borra el storage, persiste el cache de reinicio y solo después recarga', async () => {
+  it('pide el modal y no ejecuta nada hasta confirmar', async () => {
     render();
 
-    await resetApp();
+    requestReset();
+
+    expect(clearSpy).not.toHaveBeenCalled();
+    expect(saveSessionCacheMock).not.toHaveBeenCalled();
+    expect(navigations).toHaveLength(0);
+    expect(latest!.pendingGlobalConfirm?.title).toBe('Reiniciar la aplicación');
+    expect(latest!.pendingGlobalConfirm?.confirmLabel).toBe('Reiniciar y borrar todo');
+    expect(latest!.pendingGlobalConfirm?.description).toBeTruthy();
+  });
+
+  it('tras confirmar borra el storage, persiste el cache de reinicio y solo después recarga', async () => {
+    render();
+
+    requestReset();
+    await confirmReset();
 
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(saveSessionCacheMock).toHaveBeenCalledWith({
@@ -179,7 +209,8 @@ describe('handleResetApp', () => {
     saveSessionCacheMock.mockRejectedValueOnce(new Error('cuota excedida'));
     render();
 
-    await resetApp();
+    requestReset();
+    await confirmReset();
 
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(navigations).toHaveLength(0);
@@ -192,40 +223,45 @@ describe('handleResetApp', () => {
   });
 
   it('espera a que la escritura termine antes de recargar', async () => {
-    let settleWrite: (() => void) | null = null;
-    saveSessionCacheMock.mockImplementationOnce(() => new Promise<void>(resolve => { settleWrite = resolve; }));
+      let settleWrite: (() => void) | null = null;
+          const writeGate = new Promise<void>(resolve => { settleWrite = resolve; });
+          saveSessionCacheMock.mockImplementationOnce(() => writeGate);
+          render();
+
+          let settled = false;
+          const pending = (async () => { await writeGate; settled = true; })();
+          await act(async () => { latest!.handleResetApp(); });
+          await act(async () => { latest!.confirmGlobalAction(); await Promise.resolve(); await flush(); });
+
+          expect(clearSpy).toHaveBeenCalledTimes(1);
+          expect(saveSessionCacheMock).toHaveBeenCalledTimes(1);
+          expect(navigations).toHaveLength(0);
+          expect(settled).toBe(false);
+
+          await act(async () => { settleWrite!(); });
+          await act(async () => { await pending; });
+          expect(settled).toBe(true);
+          expect(navigations).toHaveLength(1);
+    });
+
+  it('cancelar no ejecuta la acción y cierra el pedido', async () => {
     render();
 
-    let settled = false;
-    const pending = latest!.handleResetApp().then(() => { settled = true; });
-    await act(async () => { await Promise.resolve(); });
-
-    expect(clearSpy).toHaveBeenCalledTimes(1);
-    expect(saveSessionCacheMock).toHaveBeenCalledTimes(1);
-    expect(navigations).toHaveLength(0);
-    expect(settled).toBe(false);
-
-    await act(async () => { settleWrite!(); await pending; });
-    expect(settled).toBe(true);
-    expect(navigations).toHaveLength(1);
-  });
-
-  it('no toca nada si el usuario cancela la confirmación', async () => {
-    confirmSpy.mockReturnValue(false);
-    render();
-
-    await resetApp();
+    requestReset();
+    cancelReset();
 
     expect(clearSpy).not.toHaveBeenCalled();
     expect(saveSessionCacheMock).not.toHaveBeenCalled();
     expect(navigations).toHaveLength(0);
+    expect(latest!.pendingGlobalConfirm).toBeNull();
   });
 
   it('notifica el motivo si no se pueden borrar los léxicos locales', async () => {
     clearSpy.mockImplementationOnce(() => { throw new Error('almacenamiento bloqueado'); });
     render();
 
-    await resetApp();
+    requestReset();
+    await confirmReset();
 
     expect(saveSessionCacheMock).not.toHaveBeenCalled();
     expect(navigations).toHaveLength(0);

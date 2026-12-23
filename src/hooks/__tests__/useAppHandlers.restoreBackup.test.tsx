@@ -101,13 +101,31 @@ const render = (): void => {
   act(() => { root.render(<Probe />); });
 };
 
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * `handleRestoreBackup` pide el modal explícito: la restauración sólo arranca
+ * tras `confirmGlobalAction()`. Los helpers separan ambas fases para que cada
+ * test pueda verificar que sin confirmar nada se lee ni se importa.
+ */
+const requestRestore = (fileName: string): void => {
+  act(() => { latest!.handleRestoreBackup(fileName); });
+};
+
+const confirmRestore = async (): Promise<void> => {
+  await act(async () => {
+    latest!.confirmGlobalAction();
+    await Promise.resolve();
+    await flush();
+  });
+};
+
 beforeEach(() => {
   notifications.length = 0;
   openModalSpy.mockReset();
   readBackupSpy.mockReset();
   startImportSpy.mockReset();
   readBackupSpy.mockResolvedValue('backup-json');
-  vi.spyOn(dom.window, 'confirm').mockReturnValue(true);
 });
 
 afterEach(() => {
@@ -121,12 +139,39 @@ afterEach(() => {
 });
 
 describe('handleRestoreBackup — cierre de modal solo con importación confirmada', () => {
+  it('pide confirmación y no lee ni importa la copia sin confirmar', async () => {
+    startImportSpy.mockResolvedValue({ completed: true });
+    render();
+
+    requestRestore('backup_1.json');
+
+    expect(latest!.pendingGlobalConfirm?.title).toBe('Restaurar esta copia');
+    expect(latest!.pendingGlobalConfirm?.confirmLabel).toBe('Restaurar copia');
+    expect(readBackupSpy).not.toHaveBeenCalled();
+    expect(startImportSpy).not.toHaveBeenCalled();
+    expect(openModalSpy).not.toHaveBeenCalled();
+  });
+
+  it('cancelar no restaura la copia y cierra el pedido', async () => {
+    render();
+
+    requestRestore('backup_1.json');
+    act(() => { latest!.cancelGlobalAction(); });
+
+    expect(readBackupSpy).not.toHaveBeenCalled();
+    expect(startImportSpy).not.toHaveBeenCalled();
+    expect(openModalSpy).not.toHaveBeenCalled();
+    expect(latest!.pendingGlobalConfirm).toBeNull();
+  });
+
   it('cierra el modal cuando el importador confirma el backup persistido', async () => {
     startImportSpy.mockResolvedValue({ completed: true });
     render();
 
-    await act(async () => { await latest!.handleRestoreBackup('backup_1.json'); });
+    requestRestore('backup_1.json');
+    await confirmRestore();
 
+    expect(readBackupSpy).toHaveBeenCalledWith('/backups/backup_1.json');
     expect(startImportSpy).toHaveBeenCalledWith('backup-json');
     expect(openModalSpy).toHaveBeenCalledWith('none');
     expect(notifications).toEqual([]);
@@ -136,7 +181,8 @@ describe('handleRestoreBackup — cierre de modal solo con importación confirma
     startImportSpy.mockResolvedValue({ completed: false, error: 'No se pudo guardar el léxico importado.' });
     render();
 
-    await act(async () => { await latest!.handleRestoreBackup('backup_1.json'); });
+    requestRestore('backup_1.json');
+    await confirmRestore();
 
     expect(openModalSpy).not.toHaveBeenCalled();
     expect(notifications).toEqual([{
@@ -149,7 +195,8 @@ describe('handleRestoreBackup — cierre de modal solo con importación confirma
     startImportSpy.mockResolvedValue({ completed: false });
     render();
 
-    await act(async () => { await latest!.handleRestoreBackup('otro.json'); });
+    requestRestore('otro.json');
+    await confirmRestore();
 
     expect(openModalSpy).not.toHaveBeenCalled();
     expect(notifications).toEqual([{

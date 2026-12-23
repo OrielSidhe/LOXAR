@@ -16,6 +16,19 @@ import type { SoundChangeBatchResult } from '../services/soundChanger';
 import { filterParadigmsForFunction, generateInflectedForms } from '../services/inflectionService';
 import type { InflectedParadigmResult } from '../services/inflectionService';
 
+/**
+ * Confirmación explícita para acciones irreversibles sin entidad nominable
+ * (reiniciar la app, restaurar una copia, salir con cambios sin guardar).
+ * `window.confirm` no es un diálogo fiable en el webview de Tauri: el hook
+ * sólo pide el modal y la acción se ejecuta únicamente al confirmar.
+ */
+export interface GlobalConfirmRequest {
+  title: string;
+  description: React.ReactNode;
+  confirmLabel: string;
+  onConfirm: () => void | Promise<void>;
+}
+
 export interface UseAppHandlersOptions {
   lexiconHook: ReturnType<typeof useLexicon>;
 
@@ -73,12 +86,14 @@ export interface UseAppHandlersResult {
   confirmDeleteLexicon: () => void;
   cancelDeleteLexicon: () => void;
   pendingBatchDelete: { ids: string[]; labels: string[] } | null;
-  confirmBatchDelete: () => void;
-  cancelBatchDelete: () => void;
-  confirmDiscardUnsaved: (message?: string) => boolean;
-  handleQuit: () => void;
-  handleResetApp: () => Promise<void>;
-  handleRestoreBackup: (fileName: string) => Promise<void>;
+    confirmBatchDelete: () => void;
+    cancelBatchDelete: () => void;
+    pendingGlobalConfirm: GlobalConfirmRequest | null;
+    confirmGlobalAction: () => void;
+    cancelGlobalAction: () => void;
+    handleQuit: () => void;
+    handleResetApp: () => void;
+    handleRestoreBackup: (fileName: string) => void;
   handleStartTour: () => void;
   onTourEnd: () => Promise<void>;
   handleOpenInterlinearGloss: () => void;
@@ -250,61 +265,123 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
 
   const cancelBatchDelete = useCallback(() => setPendingBatchDelete(null), []);
 
-  const confirmDiscardUnsaved = useCallback((message = "Tienes cambios sin guardar. ¿Quieres continuar de todos modos?") => {
-    return !isDirty || window.confirm(message);
-  }, [isDirty]);
+    /**
+       * Confirmación explícita para acciones irreversibles sin entidad nominable
+       * (reiniciar la app, restaurar una copia, salir con cambios sin guardar).
+       * `window.confirm` no es un diálogo fiable en el webview de Tauri: el hook
+       * sólo pide el modal y la acción se ejecuta únicamente al confirmar.
+       */
+      const [pendingGlobalConfirm, setPendingGlobalConfirm] = useState<GlobalConfirmRequest | null>(null);
 
-  const handleQuit = useCallback(() => {
-    if (confirmDiscardUnsaved("Tienes cambios sin guardar. ¿Seguro que quieres salir?")) {
-      window.loxarBridge.quitApp();
-    }
-  }, [confirmDiscardUnsaved]);
+      const requestGlobalConfirm = useCallback((request: GlobalConfirmRequest) => {
+        setPendingGlobalConfirm(request);
+      }, []);
 
-  const handleResetApp = useCallback(async () => {
-    if (
-      !confirmDiscardUnsaved("Tienes cambios sin guardar. Reiniciar borrará TODOS los léxicos locales. ¿Continuar?")
-      || !window.confirm("¿Seguro? Se borrarán TODOS los léxicos.")
-    ) return;
+      const confirmGlobalAction = useCallback(() => {
+        const request = pendingGlobalConfirm;
+        if (!request) return;
+        setPendingGlobalConfirm(null);
+        try {
+          const result = request.onConfirm();
+          if (result instanceof Promise) {
+            result.catch((e: unknown) => {
+              showNotification(
+                `No se pudo completar la acción: ${e instanceof Error ? e.message : 'error desconocido'}.`,
+                'error',
+              );
+            });
+          }
+        } catch (e) {
+          showNotification(
+            `No se pudo completar la acción: ${e instanceof Error ? e.message : 'error desconocido'}.`,
+            'error',
+          );
+        }
+      }, [pendingGlobalConfirm, showNotification]);
 
-    try {
-      localStorage.clear();
-    } catch (e) {
-      showNotification(`No se pudieron borrar los léxicos locales: ${e instanceof Error ? e.message : 'error desconocido'}. La app no se reinició.`, 'error');
-      return;
-    }
+        const cancelGlobalAction = useCallback(() => setPendingGlobalConfirm(null), []);
 
-    try {
-      await saveSessionCache({
-        activeTab: 'dashboard',
-        activeProfile: null,
-        exportPath: null,
-        projectPath: null,
-        tourCompleted: false,
-      });
-    } catch (e) {
-      showNotification(`No se pudo guardar el reinicio de la sesión: ${e instanceof Error ? e.message : 'error desconocido'}. La app no se recargó para no perder el cambio.`, 'error');
-      return;
-    }
-    window.location.reload();
-  }, [confirmDiscardUnsaved, showNotification]);
+          const handleQuit = useCallback(() => {
+            if (!isDirty) {
+              window.loxarBridge.quitApp();
+              return;
+            }
+            requestGlobalConfirm({
+              title: 'Salir con cambios sin guardar',
+              description: `Tenés cambios sin guardar en ${activeLexiconName ?? 'el léxico activo'}. Si salís, se perderán. Para guardarlos primero usá Guardar antes de salir.`,
+              confirmLabel: 'Salir igualmente',
+              onConfirm: () => {
+                window.loxarBridge.quitApp();
+              },
+            });
+          }, [isDirty, activeLexiconName, requestGlobalConfirm]);
 
-  const handleRestoreBackup = useCallback(async (fileName: string) => {
-    if (!exportPath || !window.confirm("Restaurar esta copia cargará el backup como léxico activo. ¿Continuar?")) return;
-    setIsLoading(true); setLoadingMessage("Restaurando copia...");
-    try {
-      const normalizedPath = exportPath.replace(/\\/g, '/');
-      const content = await window.loxarBridge.readBackupFile(`${normalizedPath}/${fileName}`);
-      const result = await lexiconHook.startImportProcess(content);
-      if (!result?.completed) {
-        showNotification(result?.error || 'No se pudo restaurar: el archivo no contiene un léxico válido.', 'error');
-        return;
-      }
-      openModal('none');
-    } catch (e) {
-      showNotification(e instanceof Error ? e.message : "Ocurrió un error al restaurar la copia de seguridad.", 'error');
-    }
-    finally { setIsLoading(false); }
-  }, [exportPath, showNotification, lexiconHook, setIsLoading, setLoadingMessage, openModal]);
+          const resetApp = useCallback(async () => {
+            try {
+              localStorage.clear();
+            } catch (e) {
+              showNotification(`No se pudieron borrar los léxicos locales: ${e instanceof Error ? e.message : 'error desconocido'}. La app no se reinició.`, 'error');
+              return;
+            }
+
+            try {
+              await saveSessionCache({
+                activeTab: 'dashboard',
+                activeProfile: null,
+                exportPath: null,
+                projectPath: null,
+                tourCompleted: false,
+              });
+            } catch (e) {
+              showNotification(`No se pudo guardar el reinicio de la sesión: ${e instanceof Error ? e.message : 'error desconocido'}. La app no se recargó para no perder el cambio.`, 'error');
+              return;
+            }
+            window.location.reload();
+          }, [showNotification]);
+
+          const handleResetApp = useCallback(() => {
+            requestGlobalConfirm({
+              title: 'Reiniciar la aplicación',
+              description: `${isDirty ? 'Tenés cambios sin guardar que se perderán. ' : ''}Se borrarán todos los léxicos locales y la app se recargará. Esta acción no se puede deshacer.`,
+              confirmLabel: 'Reiniciar y borrar todo',
+              onConfirm: () => {
+                void resetApp();
+              },
+            });
+          }, [isDirty, requestGlobalConfirm, resetApp]);
+
+          const handleRestoreBackup = useCallback((fileName: string) => {
+            if (!exportPath) {
+              showNotification('Establece una carpeta de exportación primero.', 'error');
+              return;
+            }
+            requestGlobalConfirm({
+              title: 'Restaurar esta copia',
+              description: `Se cargará ${fileName} como léxico activo y se reemplazará el contenido actual. Los léxicos no guardados se perderán. La carpeta de copia es ${exportPath}.`,
+              confirmLabel: 'Restaurar copia',
+              onConfirm: () => {
+                setIsLoading(true);
+                setLoadingMessage('Restaurando copia...');
+                const run = async () => {
+                  try {
+                    const normalizedPath = exportPath.replace(/\\/g, '/');
+                    const content = await window.loxarBridge.readBackupFile(`${normalizedPath}/${fileName}`);
+                    const result = await lexiconHook.startImportProcess(content);
+                    if (!result?.completed) {
+                      showNotification(result?.error || 'No se pudo restaurar: el archivo no contiene un léxico válido.', 'error');
+                      return;
+                    }
+                    openModal('none');
+                  } catch (e) {
+                    showNotification(e instanceof Error ? e.message : "Ocurrió un error al restaurar la copia de seguridad.", 'error');
+                  } finally {
+                    setIsLoading(false);
+                  }
+                };
+                void run();
+              },
+            });
+          }, [exportPath, showNotification, lexiconHook, setIsLoading, setLoadingMessage, openModal, requestGlobalConfirm]);
 
   const handleStartTour = useCallback(() => {
     setCurrentTourSteps(resolveTourSteps(activeTab));
@@ -659,7 +736,6 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
         pendingDeleteLexicon,
         confirmDeleteLexicon,
         cancelDeleteLexicon,
-        confirmDiscardUnsaved,
     handleQuit,
     handleResetApp,
     handleRestoreBackup,
@@ -685,10 +761,13 @@ export const useAppHandlers = (options: UseAppHandlersOptions): UseAppHandlersRe
     handleAddLexicalException,
     handleToggleSelection,
         handleBatchDelete,
-        pendingBatchDelete,
-        confirmBatchDelete,
-        cancelBatchDelete,
-        handleBatchChangeFunction,
+            pendingBatchDelete,
+            confirmBatchDelete,
+            cancelBatchDelete,
+            pendingGlobalConfirm,
+            confirmGlobalAction,
+            cancelGlobalAction,
+            handleBatchChangeFunction,
         handleNavigateIncomplete,
         handleExportGrammar,
     handleAiCompleteFunctions,

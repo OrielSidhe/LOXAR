@@ -30,6 +30,7 @@ import AppFloatingLayers from './components/AppFloatingLayers';
 import ConfirmDeleteLexiconModal from './components/ConfirmDeleteLexiconModal';
 import ConfirmBatchDeleteModal from './components/ConfirmBatchDeleteModal';
 import ConfirmDiscardChangesModal from './components/ConfirmDiscardChangesModal';
+import ConfirmActionModal from './components/ConfirmActionModal';
 
 // Data & Helpers
 import { MAIN_TOUR_STEPS } from './data/tourSteps';
@@ -290,12 +291,15 @@ const App = () => {
     handleAddLexicalException,
     handleToggleSelection,
     handleBatchDelete,
-    handleBatchChangeFunction,
-    handleNavigateIncomplete,
-    handleExportGrammar,
-    handleAiCompleteFunctions,
-    handleAiFillMissing,
-  } = appHandlers;
+        handleBatchChangeFunction,
+        handleNavigateIncomplete,
+        handleExportGrammar,
+        handleAiCompleteFunctions,
+        handleAiFillMissing,
+        pendingGlobalConfirm,
+        confirmGlobalAction,
+        cancelGlobalAction,
+      } = appHandlers;
 
   const { loadLexiconEntries, mergeLexiconEntries } = useLexiconMerge({
     activeLexicon,
@@ -692,12 +696,20 @@ const App = () => {
                                             onCancel={cancelBatchDelete}
                                           />
                                           <ConfirmDiscardChangesModal
-                                            open={Boolean(lexiconHook.pendingLexiconSwitch)}
-                                            currentLexiconName={activeLexiconName}
-                                            pendingLexiconName={lexiconHook.pendingLexiconSwitch}
-                                            onConfirm={lexiconHook.confirmDiscardLexiconSwitch}
-                                            onCancel={lexiconHook.cancelDiscardLexiconSwitch}
-                                          />
+                                                                                      open={Boolean(lexiconHook.pendingLexiconSwitch)}
+                                                                                      currentLexiconName={activeLexiconName}
+                                                                                      pendingLexiconName={lexiconHook.pendingLexiconSwitch}
+                                                                                      onConfirm={lexiconHook.confirmDiscardLexiconSwitch}
+                                                                                      onCancel={lexiconHook.cancelDiscardLexiconSwitch}
+                                                                                    />
+                                                                                    <ConfirmActionModal
+                                                                                      open={Boolean(pendingGlobalConfirm)}
+                                                                                      title={pendingGlobalConfirm?.title ?? 'Acción irreversible'}
+                                                                                      description={pendingGlobalConfirm?.description ?? null}
+                                                                                      confirmLabel={pendingGlobalConfirm?.confirmLabel ?? 'Confirmar'}
+                                                                                      onConfirm={confirmGlobalAction}
+                                                                                      onCancel={cancelGlobalAction}
+                                                                                    />
                                         </div>
       </div>
     </ErrorBoundary>
