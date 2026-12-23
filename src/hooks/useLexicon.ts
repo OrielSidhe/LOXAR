@@ -130,6 +130,7 @@ export const useLexicon = (
     const [state, setState] = useState<LexiconState>(getInitialState);
     const [importState, setImportState] = useState<ImportState>({ step: 'idle' });
     const [previousState, setPreviousState] = useState<LexiconState | null>(null);
+    const [pendingLexiconSwitch, setPendingLexiconSwitch] = useState<string | null>(null);
     
     // Undo/Redo stack for lexical entries changes
     const undoRedo = useUndoRedo<LexiconState>(state);
@@ -213,14 +214,32 @@ export const useLexicon = (
         return { lexiconName, lexiconData };
     }, [state]);
 
+    const applyLexiconSwitch = useCallback((name: string | null) => {
+        setPreviousState(null);
+        setState(prevState => ({ ...prevState, activeLexiconName: name, isDirty: false }));
+        localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, name || '');
+    }, [setPreviousState]);
+
     const setActiveLexicon = useCallback((name: string | null) => {
-        if (state.isDirty && !window.confirm("Tienes cambios sin guardar. ¿Estás seguro de que quieres cambiar? Los cambios no guardados se perderán.")) return;
-        if (name === null || state.lexicons[name]) {
-            setPreviousState(null);
-            setState(prevState => ({ ...prevState, activeLexiconName: name, isDirty: false }));
-            localStorage.setItem(`${LEXICON_STORAGE_KEY_PREFIX}active`, name || '');
+        // Sin `window.confirm`: en el webview de Tauri no es un diálogo fiable
+        // (no bloquea ni devuelve resultado). Con cambios sin guardar se pide
+        // confirmación explícita mostrando el léxico actual y el destino.
+        if (name !== null && !state.lexicons[name]) return;
+        if (state.isDirty && name !== state.activeLexiconName) {
+            setPendingLexiconSwitch(name);
+            return;
         }
-    }, [state.lexicons, state.isDirty]);
+        applyLexiconSwitch(name);
+    }, [state.isDirty, state.activeLexiconName, state.lexicons, applyLexiconSwitch]);
+
+    const confirmDiscardLexiconSwitch = useCallback(() => {
+        const name = pendingLexiconSwitch;
+        if (name === null) return;
+        setPendingLexiconSwitch(null);
+        if (state.lexicons[name]) applyLexiconSwitch(name);
+    }, [pendingLexiconSwitch, state.lexicons, applyLexiconSwitch]);
+
+    const cancelDiscardLexiconSwitch = useCallback(() => setPendingLexiconSwitch(null), []);
 
     const createNewLexicon = useCallback((conlangName: string, mainLanguage: string) => {
         if (state.lexicons[conlangName]) throw new Error(`Ya existe un léxico con el nombre "${conlangName}".`);
@@ -800,7 +819,7 @@ export const useLexicon = (
         activeInflectionProfile, activeGrammar, activeCorpus, activeMetadata, activeCustomFunctions, lexicons: state.lexicons,
         lexiconNames, isDirty: state.isDirty, canUndo: undoRedo.canUndo || previousState !== null, importState, wordsAddedSinceSave,
 
-        setActiveLexicon, createNewLexicon, renameLexicon, deleteLexicon, addWord, addWordAndSave, addBatchWords, editWord,
+        setActiveLexicon, pendingLexiconSwitch, confirmDiscardLexiconSwitch, cancelDiscardLexiconSwitch, createNewLexicon, renameLexicon, deleteLexicon, addWord, addWordAndSave, addBatchWords, editWord,
         deleteWord, deleteBatchWords, batchUpdateFunction, getLexiconSample, getLexiconEntries, updateActiveLexicon,
         updateActiveLexiconEntries, updateGenerativeProfile, updateNeographyProfile, updateInflectionProfile, updateCorpus, updateGrammarManifest, saveChanges, undoChange,
         startImportProcess, cancelImport, setImportMapping, resolveConflict, proceedWithValidEntries,

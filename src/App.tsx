@@ -29,6 +29,7 @@ import AppOverlayLayers from './components/AppOverlayLayers';
 import AppFloatingLayers from './components/AppFloatingLayers';
 import ConfirmDeleteLexiconModal from './components/ConfirmDeleteLexiconModal';
 import ConfirmBatchDeleteModal from './components/ConfirmBatchDeleteModal';
+import ConfirmDiscardChangesModal from './components/ConfirmDiscardChangesModal';
 
 // Data & Helpers
 import { MAIN_TOUR_STEPS } from './data/tourSteps';
@@ -689,6 +690,13 @@ const App = () => {
                                             labels={pendingBatchDelete?.labels ?? []}
                                             onConfirm={confirmBatchDelete}
                                             onCancel={cancelBatchDelete}
+                                          />
+                                          <ConfirmDiscardChangesModal
+                                            open={Boolean(lexiconHook.pendingLexiconSwitch)}
+                                            currentLexiconName={activeLexiconName}
+                                            pendingLexiconName={lexiconHook.pendingLexiconSwitch}
+                                            onConfirm={lexiconHook.confirmDiscardLexiconSwitch}
+                                            onCancel={lexiconHook.cancelDiscardLexiconSwitch}
                                           />
                                         </div>
       </div>
