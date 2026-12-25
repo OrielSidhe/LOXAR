@@ -20,6 +20,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { InflectionParadigm, InflectionProfile, InflectionRule } from '../types';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 import {
   EMPTY_PHONOLOGICAL_DRAFT,
   EMPTY_RULE_DRAFT,
@@ -134,6 +135,7 @@ const InflectionModule = ({ profile, onSave, onClose }: InflectionModuleProps) =
   const [editingRule, setEditingRule] = useState<InflectionRule | null>(null);
   const [newRule, setNewRule] = useState<NewRuleDraft>(EMPTY_RULE_DRAFT);
   const [newGroupName, setNewGroupName] = useState('');
+  const [deletingGroupId, setDeletingGroupId] = useState<string | null>(null);
   const [newPhonoRule, setNewPhonoRule] = useState<NewPhonologicalRuleDraft>(EMPTY_PHONOLOGICAL_DRAFT);
   const [testString, setTestString] = useState('entrada');
 
@@ -149,6 +151,11 @@ const InflectionModule = ({ profile, onSave, onClose }: InflectionModuleProps) =
     [localProfile.paradigms, selectedGroupId],
   );
 
+  const deletingGroup = useMemo(
+    () => (deletingGroupId ? findParadigmGroup(localProfile.paradigms, deletingGroupId) : null),
+    [localProfile.paradigms, deletingGroupId],
+  );
+
   const phonologicalRules = useMemo(() => localProfile.phonologicalRules || [], [localProfile.phonologicalRules]);
   const preview = useMemo(
     () => previewPhonologicalRules(phonologicalRules, testString),
@@ -161,9 +168,14 @@ const InflectionModule = ({ profile, onSave, onClose }: InflectionModuleProps) =
   };
 
   const handleDeleteGroup = (groupId: string) => {
-    if (!window.confirm('¿Seguro que quieres eliminar este grupo y todo su contenido?')) return;
-    setLocalProfile(prev => ({ ...prev, paradigms: deleteParadigmGroup(prev.paradigms, groupId) }));
-    if (selectedGroupId === groupId) setSelectedGroupId(null);
+    setDeletingGroupId(groupId);
+  };
+
+  const confirmDeleteGroup = () => {
+    if (!deletingGroupId) return;
+    setLocalProfile(prev => ({ ...prev, paradigms: deleteParadigmGroup(prev.paradigms, deletingGroupId) }));
+    if (selectedGroupId === deletingGroupId) setSelectedGroupId(null);
+    setDeletingGroupId(null);
   };
 
   const handleConfirmRename = () => {
@@ -386,6 +398,13 @@ const InflectionModule = ({ profile, onSave, onClose }: InflectionModuleProps) =
       </div>
     );
   };
+  const childCount = deletingGroup?.paradigms?.length ?? 0;
+  const ruleCount = deletingGroup?.rules.length ?? 0;
+  const deleteDialogDescription = deletingGroup
+    ? `Se eliminará el grupo "${deletingGroup.name}"${childCount > 0 ? ` y sus ${childCount} subgrupos` : ''} junto con sus ${
+        ruleCount === 1 ? '1 regla' : `${ruleCount} reglas`
+      }.`
+    : '';
 
   return (
     <div
@@ -590,6 +609,15 @@ const InflectionModule = ({ profile, onSave, onClose }: InflectionModuleProps) =
             Guardar cambios
           </button>
         </footer>
+        <ConfirmDeleteModal
+          open={deletingGroup !== null}
+          title={`Eliminar grupo "${deletingGroup?.name ?? ''}"`}
+          description={deleteDialogDescription}
+          items={deletingGroup?.rules.map(rule => rule.name) ?? []}
+          confirmLabel="Eliminar grupo"
+          onConfirm={confirmDeleteGroup}
+          onCancel={() => setDeletingGroupId(null)}
+        />
       </div>
     </div>
   );

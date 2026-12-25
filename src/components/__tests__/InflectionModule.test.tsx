@@ -16,11 +16,13 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import InflectionModule, { type InflectionModuleProps } from '../InflectionModule';
-import type { InflectionParadigm, InflectionProfile } from '../../types';
+import type { InflectionParadigm, InflectionProfile, InflectionRule } from '../../types';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const group = (id: string, name: string): InflectionParadigm => ({ id, name, rules: [], paradigms: [] });
+const group = (id: string, name: string, rules: InflectionRule[] = []): InflectionParadigm => ({ id, name, rules, paradigms: [] });
+
+const rule = (id: string, name: string): InflectionRule => ({ id, name, type: 'simple', template: '[RAÍZ]s' });
 
 const baseProfile = (paradigms: InflectionParadigm[] = []): InflectionProfile => ({ paradigms });
 
@@ -71,6 +73,36 @@ const setTextInput = async (el: HTMLInputElement, value: string) => {
     await flush();
   });
 };
+
+/**
+ * Botón "Eliminar" del encabezado de un grupo concreto. El encabezado tiene
+ * 3 botones (abrir, renombrar, eliminar); las filas de reglas tienen 2.
+ */
+const groupDeleteButton = (container: HTMLElement, groupName: string): HTMLButtonElement | null => {
+  const rows = Array.from(container.querySelectorAll('div')).filter(
+    div =>
+      div.querySelectorAll('button').length === 3 &&
+      Array.from(div.querySelectorAll('button')).some(button => button.textContent === 'Eliminar') &&
+      (div.textContent ?? '').includes(groupName),
+  );
+  const row = rows.find(div => Array.from(div.querySelectorAll('button')).some(button => button.textContent === 'Eliminar'));
+  return row ? Array.from(row.querySelectorAll('button')).find(button => button.textContent === 'Eliminar') ?? null : null;
+};
+
+/**
+ * El modal de borrado es el diálogo que anuncia la entidad; el propio
+ * InflectionModule también marca su contenedor como role="dialog".
+ */
+const deleteDialog = (container: HTMLElement): HTMLElement | null => {
+  const candidates = Array.from(container.querySelectorAll('[role="dialog"]')).filter(dialog =>
+    (dialog.textContent ?? '').includes('Se eliminará el grupo'),
+  );
+  // El contenedor del módulo también es role="dialog" y envuelve al modal:
+  // se elige el diálogo más pequeño, que es el modal de borrado.
+  return candidates.sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0))[0] ?? null;
+};
+
+const dialogText = (container: HTMLElement): string | null => deleteDialog(container)?.textContent ?? null;
 
 afterEach(() => {
   while (mounts.length > 0) {
@@ -158,5 +190,48 @@ describe('InflectionModule', () => {
 
     expect(first.container.textContent).toContain('Segundo');
     expect(first.container.textContent).not.toContain('Primero');
+  });
+
+  it('pide confirmación explícita y cancelar no elimina el grupo ni sus reglas', async () => {
+    const { container, onSave } = await renderModule(
+      baseProfile([group('g1', 'Primero', [rule('r1', 'Plural')]), group('g2', 'Segundo')]),
+    );
+
+    await click(Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === 'Abrir grupo') ?? null);
+
+    await click(groupDeleteButton(container, 'Primero'));
+    const dialog = deleteDialog(container);
+    expect(dialog).not.toBeNull();
+    expect(dialog?.textContent).toContain('Primero');
+    expect(dialog?.textContent).toContain('1 regla');
+    expect(dialog?.textContent).toContain('Plural');
+
+    await click(buttonByText(dialog as HTMLElement, 'Cancelar'));
+
+    expect(deleteDialog(container)).toBeNull();
+    expect(container.textContent).toContain('Primero');
+    expect(container.textContent).toContain('Plural');
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('elimina el grupo y sus reglas solo al confirmar y persiste al guardar', async () => {
+    const { container, onSave } = await renderModule(
+      baseProfile([group('g1', 'Primero', [rule('r1', 'Plural'), rule('r2', 'Singular')]), group('g2', 'Segundo')]),
+    );
+
+    await click(Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-label') === 'Abrir grupo') ?? null);
+
+    await click(groupDeleteButton(container, 'Primero'));
+    await click(buttonByText(deleteDialog(container) as HTMLElement, 'Eliminar grupo'));
+
+    expect(deleteDialog(container)).toBeNull();
+    expect(container.textContent).not.toContain('Primero');
+    expect(container.textContent).not.toContain('Plural');
+    expect(container.textContent).toContain('Segundo');
+
+    await click(buttonByText(container, 'Guardar cambios'));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    const saved = onSave.mock.calls[0][0] as InflectionProfile;
+    expect(saved.paradigms.map(paradigm => paradigm.name)).toEqual(['Segundo']);
   });
 });
