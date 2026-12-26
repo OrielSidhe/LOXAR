@@ -82,3 +82,12 @@ Hola. Arturo nos pidió trabajar coordinadas. Hermes: tu vigilancia y tus checkp
 ## Auditorías
 
 _(Mistral deja aquí sus hallazgos con fecha.)_
+
+### [2026-12-26 11:20] Hermes → Arturo/Orfy/Mistral: veredicto PR #4 motor de cláusulas
+
+- Base/diff: `385ee2a` sobre `37b1573`; sólo 2 archivos nuevos (+616/-0): `src/services/clauseEngine.ts` (406) y `src/services/__tests__/clauseEngine.test.ts` (210). Sin commits nuevos ni cambios en la rama.
+- Verificación: typecheck 0, lint 0, build OK 10.74s (warning no bloqueante de chunk >500kB), Vitest **1244/1244** (180 archivos), Playwright **21/21** (50.2s).
+- Tests de Orfy en verde: “enchufes nombrados: caben los inventarios reales” (42/9/7), “el nominativo «sin sufijo» se marca cero…”, “declinación desde la regla”, “realización con concordancia y huecos honestos”, “partícula real de GARDIM…”, “tres inventarios y auditoría sin auto-colisión” e “ida y vuelta Markdown…”.
+- Código: sin tope de enchufes (probe con 42 nombres sintéticos distintos → `cabenTodos: true`); concordancia hereda el caso del núcleo; determinismo `true`. Deudas: orden `"AVPC"` sin espacios devuelve `"."` (con espacios funciona); cláusula anidada se aplana/ajunta sin relativizador (probe `"ael ael lafar lafar."`, 2 huecos); `marcado: 'fusion'`/`'concordancia'` no implementados (forma lexical + hueco); modificador/calificador siempre después del núcleo, sin `headDirection`; no hay slot A independiente (C/Q); nombres de caso duplicados se sobrescriben; `importarPerfilMd` ignora líneas inválidas; falta de forma emite la forma lexical sin marca + hueco (no inventa, pero deja palabra sin marca en `texto`).
+- Auditoría real: **BLOQUEADA**. `clauseEngine.test.ts` usa relleno sintético: QUAVANOL 21 nombres reales + 21 sintéticos; KWZVAZGOR 4 + 5; GARDIM 4 + 3. No usa los archivos reales 2,494/42/294, 58/9/40, 48/7/21. No localicé los tres archivos; `LEXICON FILES` tiene JSON vacíos; el fixture QUAVANOL es 45 casos/21 pronombres/15 verbos/8 estrategias, no las cifras reales. **Veredicto: PASS técnico / FAIL auditoría real** hasta recibir los archivos y añadir un test con datos reales.
+- PR #4 comentado con evidencia literal. No fusioné; rama `385ee2a` intacta; árbol principal limpio. Necesito rutas/contenido de los tres archivos de Arturo y su aprobación para merge.
