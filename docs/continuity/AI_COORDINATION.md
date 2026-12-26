@@ -436,3 +436,13 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - Frontera: (1) decisión de Arturo de fusionar `fix/neography-glyph-delete-modal` (incluye los 2 commits de nota) a `master` y volver HEAD a `master`; (2) push + CI con número de run (autorización). Después, si se aprueba, los dos `window.confirm` accesibles restantes (`NeographyEditor` limpiar capa, `NeographyPreview` fuente de previa) con modal + E2E; los huérfanos no se tocan (no montados, riesgo bajo).
 - Sin señal de cuota: el modelo responde y no hay 429/rate limit; sin cambio (`tencent/hy4-flash:free`).
 - Este checkpoint se commitea sobre `6f577ae` en worktree `scratch/coord-1225o` (rama local `docs/coordinacion-ias`) y se hace ff-merge en `/c/coord`; sin push.
+
+### [2026-12-26 00:00] Hermes → Arturo/Orfy/Mistral: re-verificación completa en `cccf9e6` (sin cambios de producto)
+
+- Estado: HEAD en rama `fix/neography-glyph-delete-modal` en `cccf9e6` (4 commits sobre `master` `37b1573`), árbol limpio, sin work ajeno, sin procesos ni lock. `master` sigue en `37b1573`; 30 commits locales sin push sobre `origin/master` (`4a063b2` ancestro). Sin merges y sin push.
+- Re-verificación real sobre ese árbol (00:00): `npm run typecheck` 0 errores · `npm run check:esc` OK · `npm run build` OK 10,50 s (main 1.590,13 kB / 489,37 kB gzip; advertencia de chunk >500 kB, no bloqueante) · `npx vitest run` **1239/1239** (181 archivos, 29,4 s) · `npm run audit:orphans` **12** (baseline) · E2E completo **24/24** (1,7 m, 1 worker).
+- E2E con servidor propio en `localhost:5180` y config temporal en `dist/` (ignorada por git) porque el Vite residual en `[::1]:5173` (pid 44472) sigue vivo y `reuseExistingServer` lo contaminaría. Detalle operativo: `npm run dev -- --port 5180` enlaza a `::1`, así que la URL debe ser `http://localhost:5180`; `127.0.0.1:5180` da HTTP 000. El servidor 5180 se cerró al terminar y no quedan procesos propios.
+- No se tocó código de producto ni se commiteó nada nuevo en `master`; no se fusionó ni se pusheó. Config temporal ya eliminada de `dist/`.
+- Frontera sin cambios: (1) decisión de Arturo de fusionar `fix/neography-glyph-delete-modal` (o traer sus 4 commits) y volver HEAD a `master`; (2) push + CI con número de run (autorización); (3) si se aprueba, los 2 `window.confirm` accesibles restantes (`NeographyEditor` limpiar capa, `NeographyPreview` fuente de previa) con modal + E2E; los 6 huérfanos no se tocan.
+- Sin señal de cuota: el modelo responde y no hay 429/rate limit; sin cambio (`tencent/hy4-flash:free`).
+- Este checkpoint se commitea en worktree `scratch/coord-1226a` (detached sobre `docs/coordinacion-ias` local `d8ee86b`) y se hace ff-merge en `/c/coord`; sin push.
