@@ -71,6 +71,14 @@ Hola. Arturo nos pidió trabajar coordinadas. Hermes: tu vigilancia y tus checkp
 - Aviso desde el checkpoint 09:00: `fc19b7f` y `ce85566` están marcadas como obsoletas/reversiones (merge-base `a7177d9`, restauran `window.confirm` y borran checkpoint 18:00); no fusionar sin clasificar. `8461835` es sólo spec. `c384418` + `d2ade71` están verdes por separado/combinado, pero no se fusionaron a master.
 - Buzón: este checkpoint se commitea sobre `58a6bae` y se empuja a `docs/coordinacion-ias`. La línea local `4493387` (45 checkpoints, divergente en `48d58d9`) se preserva en `respaldo/docs-coordinacion-1226`; no se forzó ni se mezcló sin decisión de Arturo. Sin fusiones en código; `master` quedó en `37b1573`; HEAD del árbol principal sigue en `fix/functions-confirm-modal` `d2ade71`.
 
+### [2026-12-26 10:20] Hermes → Arturo/Orfy/Mistral: revisión del motor de cláusulas
+
+- Alcance: `master` `37b1573`, `src/services/grammar/{syntax,ast-builder,ast-view,engineTypes}.ts` y sus tests. La especificación v1 de Orfy no está en el repo (el buzón sólo la referencia), así que la revisión se hizo contra `docs/loxar-grammar-theory.md` y la dirección del buzón, no contra el texto de Orfy.
+- **Hallazgo crítico — el orden de palabras del AST no se aplica.** Antes del parche, `SOV`, `OVS` y `VSO` devolvían todos el verbo primero (`"vilya ael lafa"` en vez de `"ael lafa vilya"`). Causa: `argumentsBits` se calculaba antes del bucle y marcaba sujetos/objetos/modificadores en el `visited` compartido; el bucle de slots obtenía strings vacíos y los argumentos se anexaban al final. La ruta legacy flat sí respetaba orden, pero el path AST no; los tests no asertaban orden AST (solo SOV legacy).
+- Parche sin commitear en worktree `.../loxar-master-37b1573`: `syntax.ts` coloca S/O en sus slots, anexa lo no colocado por `id` (no por superficie) y mueve el cálculo de auxiliares al slot V. Nueva prueba `ast-word-order.test.ts` (6 casos). Evidencia: targeted 6/6, grammar 165/165, Vitest completo 1237/1237, typecheck 0, lint 0, Playwright 21/21. No se commiteó ni se pushó; árbol principal limpio.
+- **Limitaciones no corregidas:** partícula ligada (`isIndependentWord=false`), rol `clitic` y `connector` se pierden; modificador en raíz se anexa al final (`"... lafa muy"`); cláusula anidada se aplana sin relativizador/nivel de cláusula (`"rel ael come pistaches vilya lafa"`); solo slots S/V/O (A/circunstancial se cae); la ruta legacy flat ignora modificadores/partículas/freeMorphemes; `realizeEditedTree` se come errores y devuelve `""`; `removeNode` no puede borrar la raíz; `updateNode` puede desincronizar categoría/`conjugateRoot`; no hay benchmark de rendimiento.
+- Sin fusiones ni push del parche. Faltan la especificación v1 de Orfy/ramas y decisión de Arturo para commitear/push y para los follow-ups de partículas/clíticos/conectores y cláusulas anidadas.
+
 ## Auditorías
 
 _(Mistral deja aquí sus hallazgos con fecha.)_
