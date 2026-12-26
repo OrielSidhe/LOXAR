@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile, exists } from '@tauri-apps/plugin-fs';
 import { createEmptyProject, projectToJson, projectFromJson, isLoxarProject, LOXAR_PROJECT_VERSION, type LoxarProject, type LoxarCanvasState } from '../services/projectFile';
@@ -59,6 +59,13 @@ export interface UseProjectOperationsOptions {
         activeInflectionProfile: InflectionProfile;
         activeCorpus: CorpusEntry[];
     };
+}
+
+export interface ProjectConfirmRequest {
+  title: string;
+  description: React.ReactNode;
+  confirmLabel: string;
+  onConfirm: () => void;
 }
 
 export function useProjectOperations(options: UseProjectOperationsOptions) {
@@ -198,35 +205,57 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
     }, [lexiconHook, setActiveTab, setCanvasState]);
 
     const handleNewProject = useCallback(async () => {
-        if (isProjectDirty && !window.confirm('Tienes cambios sin guardar. ¿Crear nuevo proyecto de todos modos?')) return;
         // LISTÓN: zero window.prompt — default name instead of prompting
         const name = 'Nuevo Proyecto';
-        const selected = await pickProjectPath(`${name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'proyecto'}.loxar`);
-        if (!selected) return;
-        if (!(await tryWriteProject(selected, createEmptyProject(name, 'Español')))) return;
-        if (!(await persistProjectSession(selected))) return;
-        setProjectPath(selected);
-        setCanvasState({ nodes: [], edges: [] });
-        showNotification(`Proyecto "${name}" creado.`, 'success');
+        const proceed = async () => {
+            const selected = await pickProjectPath(`${name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'proyecto'}.loxar`);
+            if (!selected) return;
+            if (!(await tryWriteProject(selected, createEmptyProject(name, 'Español')))) return;
+            if (!(await persistProjectSession(selected))) return;
+            setProjectPath(selected);
+            setCanvasState({ nodes: [], edges: [] });
+            showNotification(`Proyecto "${name}" creado.`, 'success');
+        };
+        if (isProjectDirty) {
+            requestProjectConfirm({
+                title: 'Crear nuevo proyecto con cambios sin guardar',
+                description: 'Tenés cambios sin guardar en el proyecto actual. ¿Crear un nuevo proyecto de todos modos?',
+                confirmLabel: 'Crear igualmente',
+                onConfirm: proceed,
+            });
+            return;
+        }
+        await proceed();
     }, [isProjectDirty, pickProjectPath, tryWriteProject, setProjectPath, setCanvasState, activeTab, showNotification]);
 
     const handleOpenProject = useCallback(async () => {
-        if (isProjectDirty && !window.confirm('Tienes cambios sin guardar. ¿Abrir otro proyecto de todos modos?')) return;
-        try {
-            const selected = await open({ multiple: false, filters: [{ name: 'LOXAR Project', extensions: ['loxar'] }] });
-            if (typeof selected !== 'string' || !selected) return;
-            const raw = await readTextFile(selected);
-            const project = projectFromJson(raw);
-            if (!isLoxarProject(project)) throw new Error('El archivo no es un proyecto LOXAR válido.');
-            await restoreProjectFromPath(selected, project);
-            if (!(await persistProjectSession(selected))) return;
-            setProjectPath(selected);
-            setIsProjectDirty(false);
-            setProjectLastSaved(new Date());
-            showNotification(`Proyecto "${project.conlangName}" abierto.`, 'success');
-        } catch (e) {
-            showNotification(e instanceof Error ? e.message : 'No se pudo abrir el proyecto.', 'error');
+        const proceed = async () => {
+            try {
+                const selected = await open({ multiple: false, filters: [{ name: 'LOXAR Project', extensions: ['loxar'] }] });
+                if (typeof selected !== 'string' || !selected) return;
+                const raw = await readTextFile(selected);
+                const project = projectFromJson(raw);
+                if (!isLoxarProject(project)) throw new Error('El archivo no es un proyecto LOXAR válido.');
+                await restoreProjectFromPath(selected, project);
+                if (!(await persistProjectSession(selected))) return;
+                setProjectPath(selected);
+                setIsProjectDirty(false);
+                setProjectLastSaved(new Date());
+                showNotification(`Proyecto "${project.conlangName}" abierto.`, 'success');
+            } catch (e) {
+                showNotification(e instanceof Error ? e.message : 'No se pudo abrir el proyecto.', 'error');
+            }
+        };
+        if (isProjectDirty) {
+            requestProjectConfirm({
+                title: 'Abrir otro proyecto con cambios sin guardar',
+                description: 'Tenés cambios sin guardar en el proyecto actual. ¿Abrir otro proyecto de todos modos?',
+                confirmLabel: 'Abrir igualmente',
+                onConfirm: proceed,
+            });
+            return;
         }
+        await proceed();
     }, [isProjectDirty, restoreProjectFromPath, setCanvasState, setProjectPath, setIsProjectDirty, setProjectLastSaved, activeTab, showNotification]);
 
     const handleSaveProject = useCallback(async () => {
@@ -293,6 +322,25 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
         }
     }, [showNotification, activeTab, setExportPath]);
 
+    const [pendingProjectConfirm, setPendingProjectConfirm] = useState<ProjectConfirmRequest | null>(null);
+
+    const requestProjectConfirm = useCallback((request: ProjectConfirmRequest) => {
+        setPendingProjectConfirm(request);
+    }, []);
+
+    const confirmProjectAction = useCallback(() => {
+        const request = pendingProjectConfirm;
+        if (!request) return;
+        setPendingProjectConfirm(null);
+        try {
+            request.onConfirm();
+        } catch (e) {
+            showNotification(`No se pudo completar la acción: ${e instanceof Error ? e.message : 'error desconocido'}`, 'error');
+        }
+    }, [pendingProjectConfirm, showNotification]);
+
+    const cancelProjectAction = useCallback(() => setPendingProjectConfirm(null), []);
+
     const markProjectDirty = useCallback(() => setIsProjectDirty(true), [setIsProjectDirty]);
 
     const handleSaveChanges = useCallback(async () => {
@@ -326,5 +374,9 @@ export function useProjectOperations(options: UseProjectOperationsOptions) {
         handleSetExportPath,
         handleSaveChanges,
         markProjectDirty,
+        pendingProjectConfirm,
+        requestProjectConfirm,
+        confirmProjectAction,
+        cancelProjectAction,
     };
 }
