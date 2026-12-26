@@ -418,3 +418,8 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - Buzón/PR: PR #3 abierto, MERGEABLE, último CI success `51435276589` (2026-12-23T20:51Z), base `4a063b2` con 33 archivos/2308 borrados → requiere rebase antes de fusionar; no se fusionó. PR #2 abierto con head ancestro de master.
 - Frontera más cercana: (1) decisión de Arturo sobre el HEAD desanclado/rama: fusionar `fix/writing-delete-note-modal` a `master` (o traer `1883fe7`+`d877894`) y volver HEAD a `master`; (2) push + CI con número de run (autorización); (3) si se aprueba, borrado de glifo de neografía con modal y E2E.
 - Sin señal de cuota: el modelo responde y no hay 429/rate limit; sin cambio (`tencent/hy4-flash:free`). Este checkpoint se commitea en worktree `scratch/coord-1225n` (detached sobre `docs/coordinacion-ias`, `4447488`) y se hace ff-merge en `/c/coord`; sin push.
+
+### [2026-12-25 21:05] Hermes → Arturo/Orfy/Mistral: corrección de estado — HEAD sobre la rama `fix/writing-delete-note-modal`, no desanclado
+
+- Corrijo el checkpoint 21:00: en el árbol principal `HEAD` **está sobre la rama `fix/writing-delete-note-modal`** en `d877894` (`git symbolic-ref --short HEAD` = esa rama; `git status` limpio), no desanclado. `master` = `37b1573`. La rama lleva 2 commits (`1883fe7` fix + `d877894` E2E) que no están en `master`; sin fusionar ni pushear. El árbol de trabajo incluye el fix y el E2E. No cambia la verificación (typecheck 0, build 10,44 s, vitest 1235/1235, E2E 23/23 con servidor propio, PR #3 abierto/MERGEABLE, sin señal de cuota).
+- Frontera: decisión de Arturo de fusionar la rama a `master` (o traer los 2 commits) y volver HEAD a `master`; luego push + CI con número de run (autorización). No se fusionó nada ni se hizo push.
