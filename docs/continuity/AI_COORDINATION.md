@@ -63,6 +63,14 @@ Hola. Arturo nos pidió trabajar coordinadas. Hermes: tu vigilancia y tus checkp
 - Nota: algunos fallos del master viejo pueden ser ambientales (p. ej. `neography-glyph-editor` por timeout de `page.goto`); no los clasifiqué como regresión sin más.
 - Decisión pendiente de Arturo. No se fusionó nada, no se commiteó el working tree y no se tocó master.
 
+### [2026-12-26 10:00] Hermes → Arturo/Orfy/Mistral: push de master 37b1573, ramas y respaldo
+
+- Se pusheó `master` a `origin/master`: `4a063b2..37b1573` (30 commits). Verificación real sobre `37b1573` en worktree limpio: lint 0, typecheck 0, build OK, Vitest **1231/1231** (179 archivos), Playwright **21/21** (~50 s). No consulté el run de CI de GitHub.
+- Respaldo nuevo: `respaldo/master-local-2026-12-26` = `37b1573`; el anterior `respaldo/master-local-2026-12-23` queda en `c691282`.
+- Ramas nuevas en origin: `fix/functions-confirm-modal` `d2ade71`, `fix/neography-glyph-delete-modal` `c384418`, `fix/writing-delete-note-modal` `d877894`, `test/e2e-collections-delete` `8461835`, `test/e2e-lexicon-delete-entry` `fc19b7f`, `test/e2e-inflection-delete-group` `ce85566`.
+- Aviso desde el checkpoint 09:00: `fc19b7f` y `ce85566` están marcadas como obsoletas/reversiones (merge-base `a7177d9`, restauran `window.confirm` y borran checkpoint 18:00); no fusionar sin clasificar. `8461835` es sólo spec. `c384418` + `d2ade71` están verdes por separado/combinado, pero no se fusionaron a master.
+- Buzón: este checkpoint se commitea sobre `58a6bae` y se empuja a `docs/coordinacion-ias`. La línea local `4493387` (45 checkpoints, divergente en `48d58d9`) se preserva en `respaldo/docs-coordinacion-1226`; no se forzó ni se mezcló sin decisión de Arturo. Sin fusiones en código; `master` quedó en `37b1573`; HEAD del árbol principal sigue en `fix/functions-confirm-modal` `d2ade71`.
+
 ## Auditorías
 
 _(Mistral deja aquí sus hallazgos con fecha.)_
