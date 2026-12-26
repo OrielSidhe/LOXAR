@@ -76,3 +76,40 @@ test('los modos Ligaduras y Preview renderizan sin errores', async ({ page }) =>
     `Errores no capturados en runtime: ${pageErrors.join(' | ')}`,
   ).toEqual([]);
 });
+
+test('borrar un glifo pide confirmación explícita y no muta al cancelar', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (e) => pageErrors.push(e.message));
+
+  await disableGuidedTour(page);
+  await enterDashboard(page);
+  await createLexiconFromSelector(page, 'E2E Neografía Borrar', 'Español');
+  await openGlyphEditor(page);
+
+  await page.getByRole('button', { name: 'Nuevo Glifo' }).click();
+  await expect(page.getByText('glifo-1', { exact: true })).toBeVisible({ timeout: 10000 });
+
+  await page.getByRole('button', { name: 'grid_view Glifos', exact: true }).click();
+  await expect(page.getByText('glifo-1', { exact: true })).toBeVisible({ timeout: 10000 });
+
+  const trash = page.getByTitle('Eliminar').first();
+  await trash.click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('glifo-1');
+
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('glifo-1', { exact: true })).toBeVisible();
+
+  await page.getByTitle('Eliminar').first().click();
+  await dialog.getByRole('button', { name: 'Eliminar glifo' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('glifo-1', { exact: true })).toHaveCount(0);
+
+  expect(
+    pageErrors,
+    `Errores no capturados en runtime: ${pageErrors.join(' | ')}`,
+  ).toEqual([]);
+});
