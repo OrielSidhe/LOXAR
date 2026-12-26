@@ -6,6 +6,7 @@ import TrashIcon from './icons/TrashIcon';
 import EditIcon from './icons/EditIcon';
 import Tooltip from './Tooltip';
 import PlusIcon from './icons/PlusIcon';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 
 interface FunctionManagerModalProps {
     lexicon: LexiconEntry[];
@@ -26,7 +27,12 @@ const FunctionManagerModal = ({ lexicon, customFunctions, onManage, onAdd, onClo
     const [renamingFunction, setRenamingFunction] = useState<string | null>(null);
     const [renameInput, setRenameInput] = useState('');
     const [newFunctionInput, setNewFunctionInput] = useState('');
-    
+    const [pendingConfirm, setPendingConfirm] = useState<
+        | { kind: 'delete'; functionName: string }
+        | { kind: 'merge'; from: string[]; to: string }
+        | null
+    >(null);
+
     const functionList: FunctionInfo[] = useMemo(() => {
         const counts = new Map<string, number>();
         lexicon.forEach(entry => {
@@ -50,16 +56,8 @@ const FunctionManagerModal = ({ lexicon, customFunctions, onManage, onAdd, onClo
     };
 
     const handleMerge = () => {
-        if (selectedFunctions.size < 2 || !mergeTarget.trim()) {
-            alert("Selecciona al menos dos categoriaes y proporciona un nombre de destino para fusionar.");
-            return;
-        }
-        if (window.confirm(`¿Seguro que quieres fusionar ${selectedFunctions.size} categoriaes en "${mergeTarget.trim()}"?`)) {
-            const operation: FunctionOperation = { type: 'merge', from: Array.from(selectedFunctions), to: mergeTarget.trim() };
-            onManage([operation]);
-            setSelectedFunctions(new Set());
-            setMergeTarget('');
-        }
+        if (selectedFunctions.size < 2 || !mergeTarget.trim()) return;
+        setPendingConfirm({ kind: 'merge', from: Array.from(selectedFunctions), to: mergeTarget.trim() });
     };
 
     const handleStartRename = (functionName: string) => {
@@ -69,17 +67,26 @@ const FunctionManagerModal = ({ lexicon, customFunctions, onManage, onAdd, onClo
 
     const handleConfirmRename = () => {
         if (renamingFunction && renameInput.trim() && renamingFunction !== renameInput.trim()) {
-             const operation: FunctionOperation = { type: 'rename', from: renamingFunction, to: renameInput.trim() };
+            const operation: FunctionOperation = { type: 'rename', from: renamingFunction, to: renameInput.trim() };
             onManage([operation]);
         }
         setRenamingFunction(null);
     };
 
     const handleDelete = (functionName: string) => {
-        if (window.confirm(`¿Seguro que quieres eliminar la función "${functionName}"? Las entradas afectadas pasarán a ser "desconocida".`)) {
-             const operation: FunctionOperation = { type: 'delete', category: functionName };
-            onManage([operation]);
+        setPendingConfirm({ kind: 'delete', functionName });
+    };
+
+    const confirmPending = () => {
+        if (!pendingConfirm) return;
+        if (pendingConfirm.kind === 'merge') {
+            onManage([{ type: 'merge', from: pendingConfirm.from, to: pendingConfirm.to }]);
+            setSelectedFunctions(new Set());
+            setMergeTarget('');
+        } else {
+            onManage([{ type: 'delete', category: pendingConfirm.functionName }]);
         }
+        setPendingConfirm(null);
     };
 
     const handleAddNewFunction = () => {
@@ -147,7 +154,7 @@ const FunctionManagerModal = ({ lexicon, customFunctions, onManage, onAdd, onClo
                                     {selectedFunctions.size > 0 ? Array.from(selectedFunctions).join(', ') : <span className="text-text-secondary">Selecciona 2 o más de la lista...</span>}
                                 </div>
                             </div>
-                             <div>
+                            <div>
                                 <label htmlFor="mergeTarget" className="block text-sm font-medium text-text-secondary mb-1">Nombre de la nueva función:</label>
                                 <input type="text" id="mergeTarget" value={mergeTarget} onChange={e => setMergeTarget(e.target.value)} placeholder="Ej: sustantivo" disabled={selectedFunctions.size === 0} className="w-full bg-background border border-subtle rounded-md py-2 px-3 text-text-primary focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"/>
                             </div>
@@ -159,7 +166,23 @@ const FunctionManagerModal = ({ lexicon, customFunctions, onManage, onAdd, onClo
                     </div>
                 </main>
 
-                 <footer className="p-4 flex justify-end gap-4 border-t border-subtle flex-shrink-0">
+                {pendingConfirm && (
+                    <ConfirmDeleteModal
+                        open
+                        title={pendingConfirm.kind === 'merge' ? 'Fusionar funciones' : 'Eliminar función'}
+                        description={
+                            pendingConfirm.kind === 'merge'
+                                ? `¿Fusionar ${pendingConfirm.from.length} funciones en "${pendingConfirm.to}"? Las funciones seleccionadas se unirán a "${pendingConfirm.to}".`
+                                : `¿Seguro que quieres eliminar la función "${pendingConfirm.functionName}"? Las entradas afectadas pasarán a "desconocida".`
+                        }
+                        items={pendingConfirm.kind === 'merge' ? pendingConfirm.from : [pendingConfirm.functionName]}
+                        confirmLabel={pendingConfirm.kind === 'merge' ? 'Fusionar' : 'Eliminar función'}
+                        onConfirm={confirmPending}
+                        onCancel={() => setPendingConfirm(null)}
+                    />
+                )}
+
+                <footer className="p-4 flex justify-end gap-4 border-t border-subtle flex-shrink-0">
                     <button onClick={onClose} className="px-6 py-2 bg-subtle text-text-primary font-semibold rounded-md shadow-sm hover:bg-gray-600 transition-colors">
                         Cerrar
                     </button>
