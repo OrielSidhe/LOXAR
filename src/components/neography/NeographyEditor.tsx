@@ -15,6 +15,7 @@ import {
     pickLayerPaths,
 } from './neographyEditorModel';
 import type { DrawingLayer, GlyphLayerPaths } from './neographyEditorModel';
+import ConfirmDeleteModal from '../ConfirmDeleteModal';
 
 interface NeographyEditorProps {
     glyph: Glyph;
@@ -246,12 +247,25 @@ const NeographyEditor: FC<NeographyEditorProps> = ({ glyph, profile, onUpdateGly
         setCurrentStroke([]);
     };
 
-    const handleClearLayer = () => {
-        if (window.confirm("¿Limpiar capa activa?")) {
+    const [isClearLayerConfirmOpen, setIsClearLayerConfirmOpen] = useState(false);
+
+        const layerLabel: Record<DrawingLayer, string> = {
+            upper: 'Superior',
+            main: 'Principal',
+            lower: 'Inferior',
+        };
+
+        const requestClearLayer = () => {
+            const pathKey = getPathKeyForLayer(activeLayer);
+            if (!glyph[pathKey]) return;
+            setIsClearLayerConfirmOpen(true);
+        };
+
+        const confirmClearLayer = () => {
             const pathKey = getPathKeyForLayer(activeLayer);
             updateGlyphState(glyphPathUpdate(pathKey, ''), true);
-        }
-    };
+            setIsClearLayerConfirmOpen(false);
+        };
 
     const toggleShadows = () => setShowShadows(!showShadows);
     const addNewGuide = (type: 'vertical' | 'horizontal') => {
@@ -308,11 +322,17 @@ const NeographyEditor: FC<NeographyEditorProps> = ({ glyph, profile, onUpdateGly
                         </button>
                     </Tooltip>
                     <div className="h-px bg-subtle my-1"></div>
-                    <Tooltip text="Borrar Todo">
-                        <button onClick={handleClearLayer} className="p-2 rounded-md text-danger hover:bg-danger/20">
-                            <TrashIcon className="w-6 h-6" />
-                        </button>
-                    </Tooltip>
+                    <Tooltip text="Borrar capa activa">
+                                            <button
+                                                type="button"
+                                                aria-label="Borrar capa activa"
+                                                title="Borrar capa activa"
+                                                onClick={requestClearLayer}
+                                                className="p-2 rounded-md text-danger hover:bg-danger/20"
+                                            >
+                                                <TrashIcon className="w-6 h-6" />
+                                            </button>
+                                        </Tooltip>
 
                     <div className="h-px bg-subtle my-1"></div>
                     <Tooltip text="Vectorizar Imagen">
@@ -438,11 +458,20 @@ const NeographyEditor: FC<NeographyEditorProps> = ({ glyph, profile, onUpdateGly
             </div>
 
             <div className="flex-shrink-0 p-4 border-t border-subtle bg-surface-dark flex justify-between items-center z-10">
-                <button onClick={onBack} className="text-text-secondary hover:text-white transition-colors flex items-center gap-2"><span>&larr;</span> Volver a la Rejilla</button>
-                <div className="text-sm text-text-secondary">Editando: <span className="font-bold text-white tracking-wide">{glyph.name}</span></div>
-            </div>
-        </div>
-    );
-};
+                            <button onClick={onBack} className="text-text-secondary hover:text-white transition-colors flex items-center gap-2"><span>&larr;</span> Volver a la Rejilla</button>
+                            <div className="text-sm text-text-secondary">Editando: <span className="font-bold text-white tracking-wide">{glyph.name}</span></div>
+                        </div>
 
-export default memo(NeographyEditor);
+                        <ConfirmDeleteModal
+                            open={isClearLayerConfirmOpen}
+                            title="Limpiar capa activa"
+                            description={`Se borrarán los trazos de la capa ${layerLabel[activeLayer]} del glifo «${glyph.name}». Puedes deshacer la acción con «Deshacer».`}
+                            confirmLabel="Limpiar capa"
+                            onConfirm={confirmClearLayer}
+                            onCancel={() => setIsClearLayerConfirmOpen(false)}
+                        />
+                    </div>
+                );
+            };
+
+            export default memo(NeographyEditor);
