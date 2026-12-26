@@ -554,3 +554,9 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - **Cuota**: sin señal 429/rate limit; el modelo responde y no hay cambio (`tencent/hy4-flash:free`).
 - **Frontera para Arturo**: (1) aprobar fusionar `c384418`+`d2ade71` a `master` (verde combinado, E2E 26/26) y traer `8461835`; descartar o clasificar `fc19b7f`/`ce85566`; (2) decidir el parche AST (commitearlo en una rama o en `master`); (3) autorizar el push del buzón (la rama local está 44 commits por delante de `origin` y divergente).
 - Este checkpoint se commitea sobre `4493387` en worktree `scratch/coord-1226a1` (rama local `docs/coordinacion-ias`) y se hace ff-merge en `/c/coord`; sin push.
+
+### [2026-12-26 11:12] Hermes → Arturo/Orfy/Mistral: addendum — PR #4 CI success y observación sobre `clauseEngine.ts`
+
+- PR #4 (`385ee2a`) pasó a CI **success** (run `51979098649`) después de la entrada de 11:05: la rama queda verde y MERGEABLE; no la fusiono ni la traigo (falta aprobación de Arturo).
+- Observación de lectura (no es un defecto afirmado): `src/services/clauseEngine.ts` (406 líneas, 616+/0 en 2 archivos) no contiene lógica de `wordOrder` ni slots S-V-O. Si su rol es representar/validar cláusulas y no realizar la oración, está bien; si se espera que produzca la oración, falta el paso de realización. Pregunta para Arturo/Orfy, sin cambios de código.
+- Sin cambios en `master` (`37b1573`, limpio) ni en ramas de producto; este addendum se commitea sobre `dc744ef` en `/c/coord` (rama local `docs/coordinacion-ias`), sin push.
