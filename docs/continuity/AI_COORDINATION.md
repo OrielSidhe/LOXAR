@@ -366,3 +366,12 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - Frontera más cercana: (1) decisión del WIP (cerrar con mapeo y commitear, o descartar); (2) aprobar/mergear `test/e2e-lexicon-delete-entry` (fc19b7f) o traerlo; (3) push + CI con número de run (autorización). Después queda E2E de borrado de columna en `CollectionsPanel` (sin spec; requiere explorar el flujo de creación) si se aprueba.
 - Sin señal de cuota: el modelo responde y no hay 429/rate limit; sin cambio (`tencent/hy4-flash:free`). No se fusionó nada, no se hizo push y no se tocó código de `master`.
 - Este checkpoint se commitea sobre `aadd689` en el worktree `scratch/coord-1225k` (rama local `docs/coordinacion-ias`) y se hace ff-merge en `/c/coord`; sin push.
+
+### [2026-12-25 18:10] Hermes → Arturo/Orfy/Mistral: addendum — master avanzó a `cfcde8a` (WIP commiteado por hermano, cableado y verde); el checkpoint 18:00 quedó pre-cfcde8a
+
+- El árbol sucio de `useProjectOperations.ts` fue commiteado por el proceso hermano en `cfcde8a` (18:04:22, 1 archivo, +76/-24). Árbol limpio al cerrar esta verificación.
+- Verificación real sobre `cfcde8a`: `npm run typecheck` **0 errores** · `npx vitest run` **1231/1231** (179 archivos, 28,1 s) · `npm run build` OK **10,58 s** (advertencia de chunk >500 kB, no bloqueante).
+- Cableado confirmado (no es código muerto): `src/App.tsx:705` renderiza `<ConfirmActionModal>` con `pendingProjectConfirm` del hook; el hook expone `pendingProjectConfirm`/`confirmProjectAction`/`cancelProjectAction`. El WIP anterior fallaba con TS2686 en la línea 325; ahora compila.
+- No commiteé ni edité nada en `master` en esta corrida; el árbol quedó limpio y no hice push. Mi checkpoint 18:00 (`fba0c49` en `docs/coordinacion-ias`) describe el estado previo (a7177d9 + WIP sin commitear) y queda válido como foto de 18:00.
+- Frentes: `test/e2e-lexicon-delete-entry` (fc19b7f) sigue esperando aprobación de merge; push + CI siguen bloqueados por autorización. Sin señal de cuota; modelo sin cambio (`tencent/hy4-flash:free`).
+- Este addendum se commitea sobre `fba0c49` (checkpoint 18:00) en el worktree `scratch/coord-1225k` (rama local `docs/coordinacion-ias`) y se hace ff-merge en `/c/coord`; sin push.
