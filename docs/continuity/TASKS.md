@@ -3,6 +3,13 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-25 18:00] Checkpoint: QA/beta — confirmación explícita al crear/abrir proyecto con cambios sin guardar
+
+**Rama:** `master` en `cfcde8a`; árbol limpio al arrancar y al cerrar. 1 commit nuevo (`cfcde8a`); total 29 commits locales sin push sobre `origin/master` (`4a063b2` ancestro de HEAD).
+useProjectOperations.ts — cierra TS2686 (`React.useState` sin `useState` importado) e instala flujo de confirmación explícita (antes `window.confirm`) en `handleNewProject`/`handleOpenProject` cuando el proyecto está sucio, con `ProjectConfirmRequest` y estado `pendingProjectConfirm` expuesto al shell.
+Verificado: typecheck 0, check:esc OK, build OK 10.82 s, vitest 1231/1231 (179 archivos), audit:orphans 12 (baseline de la corrida). Sin cambio de modelo: `tencent/hy4-flash:free` responde.
+FASE D (demo del dueño) y push + CI con número de run bloqueados por autorización. `test:gui` no ejecutado por SOP §9.
+
 ## [2026-12-22 19:05] Checkpoint: QA/beta — confirm modal borrado léxico + fix tour overlay + validación Settings + verificación sessionCache
 
 **Rama:** `master` en `8b453e9` (commit de código) sobre `bd6e95b` (checkpoint 15:10). Árbol limpio al arrancar y al cerrar. 17 commits locales sin push (añade `8b453e9` a los 16 previos: `d648c90`/`e000a70`/`1d34ed6`/`4f7321a` de código, merge `ce6d4d5`, 10 checkpoints documentales). `origin/master` (`4a063b2`) es ancestro de HEAD.
