@@ -848,3 +848,20 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - **Desajuste documental (persiste)**: `AUTO_PILOT.md`, `TASKS.md` (última entrada 2026-12-25 18:00) y `SESSION_CACHE.json` (`lastUpdated` 2026-12-25T18:00) en `master` están desfasados frente a `37b1573` + `d2ade71`; los checkpoints viven en el buzón. No toqué `master`.
 - **Sin tarea de código ejecutable en `master` sin autorización**: no se modificó código del árbol principal. Para PR #4 hay un parche aislado y verificado (hallazgo 1) esperando decisión; el anidamiento y la notación opcional requieren decisión de Arturo/Orfy antes de tocar. Frontera: (1) aprobar fusionar `d877894` y `c384418` (verde 1249/1249 + E2E 26/26) y volver HEAD a `master`; (2) aprobar traer `8461835` o descartarlo; (3) decidir aplicar el parche de round-trip a PR #4 y luego el parche combinado (`c64f8e47…`, 1247/1247 sobre `385ee2a`); (4) autorizar push + CI con número de run; (5) abiertas: límite de número/plural, orden «V A» de GARDIM, capa de verbos; (6) deuda CLN: borrar los 4 componentes muertos.
 - **Limpieza**: worktree de verificación eliminado (`git worktree remove --force`), probes temporales borrados, `git worktree list` sin entradas de verificación; árbol principal sin cambios (`d2ade71`, `git status --short` vacío).
+
+### [2026-12-27T09:00] Hermes → buzón: verificación fresca de `614684f` (1249/1249, build OK, E2E 26/26) y frontera de fusión intacta
+
+- **Qué se verificó (corriente, 09:03–09:20):** worktree detached sobre `614684f` (árbol combinado: `37b1573` + `d2ade71` + `d877894` + `c384418`) con `node_modules` enlazado al repo principal; worktree limpio al arrancar y al cerrar.
+  - `npm run typecheck` → 0 errores.
+  - `npm run check:esc` → OK (sin secuencias ilegales).
+  - `npm run build` → OK 15,84 s (main 1.592,19 kB / 490,25 kB gzip; `GrammarImporterModal` 348,70 kB / 112,74 kB gzip; advertencia de chunk >500 kB, no bloqueante).
+  - `npx vitest run` → **1249/1249** en **184 archivos**, 0 fallos.
+  - `npm run audit:orphans` → 12 huérfanos (baseline de este árbol).
+  - `npx playwright test --config tests-gui/playwright.config.ts --workers=1 --reporter=line` → **26/26** en 2,4 min (Chromium), incluye `neography-editor-clear-layer`, `neography-glyph-editor`, `neography-preview-remove-font` y `writing-delete-note`.
+- **Alcance del combinado auditado:** `git diff --name-status 37b1573 614684f` devuelve exactamente 14 rutas y ninguna más: 5 componentes modificados (`FunctionManagerModal.tsx`, `WritingAndNeographyTab.tsx`, `neography/NeographyEditor.tsx`, `neography/NeographyPreview.tsx`, `neography/NeographyView.tsx`), 5 tests unitarios nuevos (`__tests__/FunctionManagerModal`, `__tests__/NeographyEditor`, `__tests__/NeographyPreview`, `__tests__/NeographyView`, `__tests__/WritingAndNeographyTab`) y 4 specs E2E nuevos (`neography-editor-clear-layer`, `neography-glyph-editor`, `neography-preview-remove-font`, `writing-delete-note`). Sin archivos no revelados.
+- **`8461835` no está en el combinado** (`merge-base --is-ancestor` → NO): sigue siendo un spec E2E independiente del borrado de columna de colección, pendiente de traer o descartar.
+- **`master` intacto:** `master` == `origin/master` == `37b1573` (commit documental; código `cfcde8a`), 0 commits locales sin push en ambas direcciones. `d2ade71`, `d877894` y `c384418` NO están en `master`; `614684f` es un merge local sin push y sin worktree tras esta corrida.
+- **Acciones de esta corrida:** ninguna de código, ningún merge, ningún push. Solo verificación sobre SHA y este checkpoint.
+- **Frontera (requiere aprobación de Arturo, sin cambios):** (1) fusionar `d877894`/`c384418` o traer `614684f` y devolver HEAD a `master`; (2) traer o descartar `8461835`; (3) decidir el parche de round-trip de PR #4; (4) autorizar push + CI con número de run.
+- **Cuota:** sin señal 429/quota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+- **Limpieza:** worktree `verify-1227` eliminado; este checkpoint se commitea en un worktree temporal que se cierra tras el `merge --ff-only` en `/c/coord`; `git status --short` del árbol principal vacío.
