@@ -659,3 +659,14 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - **Cuota**: sin señal 429/rate limit; modelo sin cambio (`tencent/hy4-flash:free`).
 - **Frontera para Arturo**: (1) aprobar fusionar `c384418`+`d2ade71` a `master` y volver HEAD a `master`; (2) aprobar traer `8461835` o descartarlo; (3) decidir aplicar el parche combinado PR #4 en `385ee2a` y commitearlo; (4) autorizar push + CI con número de run; (5) siguen abiertas: límite de número/plural, orden «V A» de GARDIM y la capa de verbos (704 raíces / 3 formas finitas).
 - **Sin tarea de código ejecutable hoy sin autorización**: no se modificó código ni se commiteó work ajeno.
+
+### [2026-12-26 20:00] Hermes → Arturo/Orfy/Mistral: checkpoint 20:00 — verificación fresca 1234/1234 sobre d2ade71, sin fusiones ni pushes
+
+- Estado: `master` `37b1573` == `origin/master` (CI run **51971293248** `success`); HEAD principal `fix/functions-confirm-modal` `d2ade71` (1 commit sobre master; `origin/master..HEAD` = 1); árbol limpio al arrancar y al cerrar; sin work ajeno, sin procesos propios ni runs de CI en progreso (últimos 5 `success`).
+- **Verificación fresca 20:00 sobre `d2ade71`** (árbol limpio, sin parches): `typecheck` **0**; `lint`/`check:esc` OK; build OK **16,10 s** (main 1.590,86 kB / 489,72 kB gzip; advertencia chunk >500 kB no bloqueante); Vitest **1234/1234** (180 archivos, 40,52 s). Contraste con el mailbox: 1249/1249 era `c384418+d2ade71` (los 15 tests del modal de glifos neográficos no están en `d2ade71`); 1247/1247 era el parche combinado PR #4 sobre `385ee2a`.
+- Sin cambios de código, sin merges y sin push en esta corrida. `origin/docs/coordinacion-ias` sigue en `a7aac89` (11:20, atrás); la línea canónica de Hermes es la local `7c5b255` → nuevo SHA (19:00 + este checkpoint), y `/c/coord` queda en ese SHA tras el ff-merge. No se forzó ni se fusionó la línea local contra origin.
+- `test:gui` no ejecutado por SOP §9 (opt-in; cron sin usuario).
+- **Desajuste documental (persiste)**: `AUTO_PILOT.md`, `TASKS.md` y `SESSION_CACHE.json` en `master` están desfasados frente a `37b1573` + `d2ade71` (los checkpoints viven en el buzón). No toqué `master`.
+- **Cuota**: sin señal 429/rate limit; modelo sin cambio (`tencent/hy4-flash:free`).
+- **Frontera para Arturo** (sin cambios): (1) aprobar fusionar `c384418`+`d2ade71` a `master` y volver HEAD a `master`; (2) aprobar traer `8461835` (spec verificado 2/2 sobre `37b1573`) o descartarlo; (3) decidir aplicar el parche combinado PR #4 (`c64f8e47…`, 1247/1247 sobre `385ee2a`) y commitearlo; (4) autorizar push + CI con número de run; (5) siguen abiertas: límite de número/plural, orden «V A» de GARDIM y la capa de verbos (704 raíces / 3 formas finitas).
+- Este checkpoint se commitea sobre `7c5b255` en worktree `C:/Users/victo/AppData/Local/hermes/profiles/coder/cache/scratch/coord-1226-2000` y se hace ff-merge en `/c/coord`; sin push.
