@@ -8,6 +8,7 @@ import NeographyPreview from './NeographyPreview';
 import { ensureUnicodeAssignments, getNextAvailablePUA } from './neographyUtils';
 import { migrateLegacyGlyph } from './neographyMigration';
 import { getErrorMessage } from '../../utils/entryEditorModel';
+import ConfirmDeleteModal from '../ConfirmDeleteModal';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeFile } from '@tauri-apps/plugin-fs';
 import { buildTtfFont } from '../../services/fontBuilderService';
@@ -26,6 +27,7 @@ const NeographyModal = ({ profile, onSave }: NeographyViewProps) => {
     const [localProfile, setLocalProfile] = useState<NeographyProfile>(profile);
     const [viewMode, setViewMode] = useState<'grid' | 'editor' | 'ligatures' | 'preview'>('grid');
     const [editingGlyphId, setEditingGlyphId] = useState<string | null>(null);
+    const [pendingDeleteGlyph, setPendingDeleteGlyph] = useState<Glyph | null>(null);
 
     // Initial Migration & PUA Assignment
     useEffect(() => {
@@ -58,13 +60,24 @@ const NeographyModal = ({ profile, onSave }: NeographyViewProps) => {
     }, [localProfile.glyphs]);
 
     const handleDeleteGlyph = useCallback((glyphToDelete: Glyph) => {
-        if (window.confirm(`¿Eliminar glifo "${glyphToDelete.name}"?`)) {
-            setLocalProfile((p: NeographyProfile) => ({
-                ...p,
-                glyphs: p.glyphs.filter((g: Glyph) => g.id !== glyphToDelete.id),
-                characterMap: Object.fromEntries(Object.entries(p.characterMap).filter(([, glyphId]) => glyphId !== glyphToDelete.id)),
-            }));
-        }
+        setPendingDeleteGlyph(glyphToDelete);
+    }, []);
+
+    const confirmDeleteGlyph = useCallback(() => {
+        if (!pendingDeleteGlyph) return;
+        const glyphId = pendingDeleteGlyph.id;
+        setLocalProfile((p: NeographyProfile) => ({
+            ...p,
+            glyphs: p.glyphs.filter((g: Glyph) => g.id !== glyphId),
+            characterMap: Object.fromEntries(
+                Object.entries(p.characterMap).filter(([, glyph]) => glyph !== glyphId),
+            ),
+        }));
+        setPendingDeleteGlyph(null);
+    }, [pendingDeleteGlyph]);
+
+    const cancelDeleteGlyph = useCallback(() => {
+        setPendingDeleteGlyph(null);
     }, []);
 
     const handleUpdateGlyph = useCallback((id: string, updates: Partial<Glyph>) => {
@@ -86,7 +99,7 @@ const NeographyModal = ({ profile, onSave }: NeographyViewProps) => {
             const exportProfile = ensureUnicodeAssignments(localProfile);
             const path = await save({
                 filters: [{ name: 'Fuente TrueType', extensions: ['ttf'] }],
-                defaultPath: `${(exportProfile.fontFamily || 'MyFont').replace(/\\s+/g, '_')}.ttf`
+                defaultPath: `${(exportProfile.fontFamily || 'MyFont').replace(/\s+/g, '_')}.ttf`
             });
 
             if (!path) return; // User cancelled
@@ -186,6 +199,19 @@ const NeographyModal = ({ profile, onSave }: NeographyViewProps) => {
                     />
                 )}
             </main>
+
+            <ConfirmDeleteModal
+                open={pendingDeleteGlyph !== null}
+                title="Eliminar glifo"
+                description={
+                    pendingDeleteGlyph
+                        ? `¿Segur que querés eliminar el glifo "${pendingDeleteGlyph.name}"? Se quitarán también las asignaciones de carácter que apunten a él. Esta acción no se puede deshacer.`
+                        : ''
+                }
+                confirmLabel="Eliminar glifo"
+                onConfirm={confirmDeleteGlyph}
+                onCancel={cancelDeleteGlyph}
+            />
         </div>
     );
 };

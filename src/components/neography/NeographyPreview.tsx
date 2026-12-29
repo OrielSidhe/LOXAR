@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, memo, ChangeEvent } from 'react';
 import { NeographyProfile } from '../../types';
 import UploadIcon from '../icons/UploadIcon';
 import TrashIcon from '../icons/TrashIcon';
+import ConfirmDeleteModal from '../ConfirmDeleteModal';
 
 interface NeographyPreviewProps {
     profile: NeographyProfile;
@@ -48,11 +49,16 @@ const NeographyPreview = ({ profile, onUpdateProfile }: NeographyPreviewProps) =
         reader.readAsDataURL(file);
     };
 
-    const handleRemoveFont = () => {
-        if (window.confirm("¿Eliminar la fuente de previa?")) {
+    const [isRemoveFontConfirmOpen, setIsRemoveFontConfirmOpen] = useState(false);
+
+        const handleRemoveFont = () => {
+            setIsRemoveFontConfirmOpen(true);
+        };
+
+        const confirmRemoveFont = () => {
             onUpdateProfile({ previewFont: undefined });
-        }
-    };
+            setIsRemoveFontConfirmOpen(false);
+        };
 
     const renderSvgText = () => {
         const chars = Array.from(inputText);
@@ -124,9 +130,15 @@ const NeographyPreview = ({ profile, onUpdateProfile }: NeographyPreviewProps) =
                                         <div className="w-8 h-8 rounded bg-primary/20 flex items-center justify-center text-primary font-bold">Aa</div>
                                         <span className="text-xs font-medium text-white italic">Font cargada y persistente</span>
                                     </div>
-                                    <button onClick={handleRemoveFont} className="p-2 text-text-muted hover:text-danger">
-                                        <TrashIcon className="w-4 h-4" />
-                                    </button>
+                                    <button
+                                                                            type="button"
+                                                                            aria-label="Eliminar fuente de previa"
+                                                                            title="Eliminar fuente de previa"
+                                                                            onClick={handleRemoveFont}
+                                                                            className="p-2 text-text-muted hover:text-danger"
+                                                                        >
+                                                                            <TrashIcon className="w-4 h-4" />
+                                                                        </button>
                                 </div>
                             )}
                             <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".ttf,.otf" className="hidden" />
@@ -161,11 +173,20 @@ const NeographyPreview = ({ profile, onUpdateProfile }: NeographyPreviewProps) =
             </div>
             
             <div className="mt-4 flex items-center gap-4 text-text-muted text-[11px] bg-primary/5 py-2 px-4 rounded-lg border border-primary/10">
-                <span className="material-symbols-outlined text-sm">info</span>
-                <span>El modo <strong>SVG</strong> usa los glifos dibujados en el editor. El modo <strong>Fuente</strong> requiere que exportes y vuelvas a cargar el archivo .ttf para probar ligaduras de OpenType.</span>
-            </div>
-        </div>
-    );
-};
+                            <span className="material-symbols-outlined text-sm">info</span>
+                            <span>El modo <strong>SVG</strong> usa los glifos dibujados en el editor. El modo <strong>Fuente</strong> requiere que exportes y vuelvas a cargar el archivo .ttf para probar ligaduras de OpenType.</span>
+                        </div>
+
+                        <ConfirmDeleteModal
+                            open={isRemoveFontConfirmOpen}
+                            title="Eliminar fuente de previa"
+                            description="Se eliminará la fuente de previa cargada. El modo «Fuente» volverá a pedir que cargues un archivo .ttf o .otf."
+                            confirmLabel="Eliminar fuente"
+                            onConfirm={confirmRemoveFont}
+                            onCancel={() => setIsRemoveFontConfirmOpen(false)}
+                        />
+                    </div>
+                );
+            };
 
 export default memo(NeographyPreview);

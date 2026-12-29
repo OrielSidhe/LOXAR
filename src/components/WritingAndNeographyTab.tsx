@@ -7,6 +7,7 @@ import BookOpenIcon from './icons/BookOpenIcon';
 import PenToolIcon from './icons/PenToolIcon';
 import NeographyView from './neography/NeographyView';
 import NeographyText from './NeographyText';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 
 interface WritingAndNeographyTabProps {
     corpus: CorpusEntry[];
@@ -34,6 +35,7 @@ const WritingAndNeographyTab = ({
     const [fontName, setFontName] = useState<string>('sans-serif');
     const [isDirty, setIsDirty] = useState(false);
     const [savedFonts, setSavedFonts] = useState<{ name: string; data: string; url: string }[]>([]);
+    const [pendingNoteDelete, setPendingNoteDelete] = useState<CorpusEntry | null>(null);
 
     const activeEntry = useMemo(() => corpus.find(c => c.id === selectedId), [corpus, selectedId]);
 
@@ -84,11 +86,18 @@ const WritingAndNeographyTab = ({
 
     const handleDelete = (id: string, e: React.MouseEvent) => {
         e.stopPropagation();
-        if (window.confirm("¿Borrar esta nota?")) {
-            const updated = corpus.filter(c => c.id !== id);
-            onUpdateCorpus(updated);
-            if (selectedId === id) setSelectedId(null);
-        }
+        // Sin window.confirm: no es un diálogo fiable en el webview de Tauri
+        // (no bloquea ni devuelve resultado). Se pide confirmación explícita
+        // nombrando la nota; Cancelar no muta.
+        const target = corpus.find(c => c.id === id);
+        if (target) setPendingNoteDelete(target);
+    };
+
+    const confirmNoteDelete = () => {
+        if (!pendingNoteDelete) return;
+        onUpdateCorpus(corpus.filter(c => c.id !== pendingNoteDelete.id));
+        setSelectedId(prev => (prev === pendingNoteDelete.id ? null : prev));
+        setPendingNoteDelete(null);
     };
 
     const handleFontUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -326,6 +335,19 @@ const WritingAndNeographyTab = ({
                     />
                 </div>
             )}
+
+            <ConfirmDeleteModal
+                open={pendingNoteDelete !== null}
+                title="Borrar nota"
+                description={
+                    pendingNoteDelete
+                        ? `Se borrará la nota "${pendingNoteDelete.title || 'Sin título'}" del corpus. Esta acción no se puede deshacer.`
+                        : ''
+                }
+                confirmLabel="Borrar nota"
+                onConfirm={confirmNoteDelete}
+                onCancel={() => setPendingNoteDelete(null)}
+            />
         </div>
     );
 };
