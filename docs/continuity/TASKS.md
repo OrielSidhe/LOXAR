@@ -3,6 +3,14 @@
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
 
+## [2026-12-29 16:40] Checkpoint: QA/beta — merge de fix branches (confirmación explícita) + E2E specs
+
+**Rama:** `master` en `84c6bdc`; árbol limpio al arrancar y al cerrar. 13 commits locales sin push sobre `origin/master` (`37b1573` ancestro de HEAD).
+Se fusionaron 3 ramas de fix (reemplazo de `window.confirm` por modales explícitos en FunctionManagerModal, NeographyEditor/Preview/View, WritingTab) y 3 specs E2E (borrado de columna de colección, grupo de flexión, entrada de léxico).
+Verificado: typecheck 0 · check:esc OK · build OK 7.45 s · vitest 1249/1249 (184 archivos) · audit:orphans 12 (baseline).
+Sin defecto beta accionable; FASE D (demo del dueño) y push + CI con número de run bloqueados por autorización. `test:gui` no ejecutado por SOP §9.
+Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
+
 ## [2026-12-25 18:00] Checkpoint: QA/beta — confirmación explícita al crear/abrir proyecto con cambios sin guardar
 
 **Rama:** `master` en `cfcde8a`; árbol limpio al arrancar y al cerrar. 1 commit nuevo (`cfcde8a`); total 29 commits locales sin push sobre `origin/master` (`4a063b2` ancestro de HEAD).
