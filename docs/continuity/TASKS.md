@@ -1,7 +1,14 @@
 # Loxar Task Board – Estado Actual del Proyecto
-**Última actualización:** 2026-12-22
+**Última actualización:** 2026-12-29 18:00
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
+
+## [2026-12-29 18:00] Checkpoint: QA/beta — limpieza de componentes huerfanos (InflectionModal/InflectionView/RenderTemplate)
+
+**Rama:** `master` en `cb91c26`; árbol limpio al arrancar y al cerrar. 15 commits locales sin push sobre `origin/master` (`37b1573` ancestro de HEAD).
+Cambio: se eliminan `src/components/InflectionModal.tsx`, `src/components/InflectionView.tsx` (documentados como reemplazados por `InflectionModule`, nunca montados y copias casi idénticas) y `src/components/RenderTemplate.tsx`, cuyo único consumidor eran las líneas 210/180 de esos dos. Sin consumidor por nombre en `src`/`tests-gui`.
+Verificado: typecheck 0 · check:esc OK · lint OK · build OK 8.22 s · vitest 1249/1249 (184 archivos) · audit:orphans 10 (12 → 10) · `npm run test:gui -- --workers=1` 30/30 (2.2 min).
+Sin fusión, sin push; commit local `cb91c26`. Resto de huérfanos del audit (`Button`, `TabButton`, `CategoryManagerModal`, `WritingWorkshop`, `CompletionDashboard`, `GrammarGuidedTour`, `AiStatusIndicator`, `strategyBridge`, `jsonWorker`, `typologyProfile`) fuera de alcance sin decisión del dueño; varios pueden ser consumidos por caminos no estáticos o quedarse para una limpieza mayor. Sin defecto beta accionable; FASE D y push + CI con número de run siguen bloqueados por autorización. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
 
 ## [2026-12-29 16:40] Checkpoint: QA/beta — merge de fix branches (confirmación explícita) + E2E specs
 
