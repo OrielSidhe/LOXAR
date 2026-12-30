@@ -208,3 +208,85 @@ describe('ida y vuelta Markdown del perfil', () => {
         expect(exportarPerfilMd(importarPerfilMd(md))).toBe(md);
     });
 });
+
+// Regresiones de la auditoría con datos reales del 2026-12-26: los tests
+// sintéticos no veían estos tres fallos porque sus glosas no traían
+// paréntesis, su nominativo decía «sin sufijo» y ningún sufijo usaba [v].
+// Nombres, glosas y sufijos siguen la estructura real de los archivos de
+// Arturo (KWZVAZGOR, GARDIM y QUAVANOL), sin copiar el léxico.
+describe('regresiones de la auditoría con datos reales (2026-12-26)', () => {
+    const casosKwz = [
+        caso('Nominativo', 'Sujeto', '-∅'),
+        caso('Acusativo', 'Objeto directo', '-[a]r'),
+        caso('Genitivo', "Posesión, relación ('de')", '-[a]g'),
+        caso('Dativo', "Objeto indirecto ('a', 'para')", '-[a]k'),
+        caso('Ablativo', "Origen, separación ('desde', 'de')", '-[a]p'),
+        caso('Locativo', "Lugar ('en', 'sobre')", '-[a]l'),
+        caso('Instrumental', "Medio, compañía ('con', 'mediante')", '-[a]nt'),
+        caso('Autoría', "Agente en voz pasiva ('por')", '-[a]pwr'),
+        caso('Herramienta', 'Caso especial de herramienta', '-[u]pawr'),
+    ];
+
+    it('KWZVAZGOR: la ida y vuelta Markdown conserva los 9 enchufes con glosas con paréntesis (era 9→3)', () => {
+        const perfil = perfilDesdeDocumento('KWZVAZGOR', 'A V P C', docConCasos(casosKwz));
+        const reimportado = importarPerfilMd(exportarPerfilMd(perfil));
+        expect(Object.keys(reimportado.enchufes)).toHaveLength(9);
+        expect(reimportado).toEqual(perfil);
+        expect(reimportado.enchufes['Genitivo'].glosa).toBe("Posesión, relación ('de')");
+    });
+
+    it('GARDIM: la ida y vuelta Markdown conserva los 7 enchufes con glosas con paréntesis (era 7→2)', () => {
+        const casosGardim = [
+            caso('Nominativo', 'Sujeto', '-'),
+            caso('Acusativo', 'Objeto directo', '-'),
+            caso('Dativo', 'Objeto indirecto (a/para)', 'ag'),
+            caso('Genitivo', 'Posesión (de)', 'ó / gó'),
+            caso('Alativo', 'Dirección (hacia/donde)', 'é'),
+            caso('Locativo', 'Ubicación (en/donde)', 'ar'),
+            caso('Ablativo', 'Origen (desde)', 'obh'),
+        ];
+        const perfil = perfilDesdeDocumento('GARDIM', 'A V P C', docConCasos(casosGardim), {
+            particulaDe: (c) => (c.singular === '-' ? undefined : c.singular),
+        });
+        const reimportado = importarPerfilMd(exportarPerfilMd(perfil));
+        expect(Object.keys(reimportado.enchufes)).toHaveLength(7);
+        expect(reimportado).toEqual(perfil);
+        expect(reimportado.enchufes['Dativo'].glosa).toBe('Objeto indirecto (a/para)');
+    });
+
+    it('KWZVAZGOR: «-∅» es marca cero; el nominativo no sale con ∅ pegado (era «fo∅»)', () => {
+        const perfil = perfilDesdeDocumento('KWZVAZGOR', 'A V P C', docConCasos(casosKwz), {
+            rolDe: (c) => (c.nombre === 'Nominativo' ? 'actor' : 'circunstancia'),
+        });
+        expect(perfil.enchufes['Nominativo'].marcado).toBe('cero');
+        expect(perfil.enchufes['Nominativo'].sufijo).toBeUndefined();
+        const r = realizarClausula(
+            { accion: 'ver', piezas: [{ id: 'a', enchufe: 'Nominativo', lex: 'yo' }] },
+            perfil,
+            [entrada('fo', 'yo'), entrada('kaz', 'ver')],
+        );
+        expect(r.texto).toBe('fo.');
+        expect(r.texto).not.toContain('∅');
+    });
+
+    it('QUAVANOL: [v] es la vocal armónica de la raíz, no una v literal', () => {
+        // Ejemplo del archivo de Arturo: alor + -[v]vai → alorovai.
+        expect(declinarPorRegla('alor', '-[v]vai')).toBe('alorovai');
+        // La vocal copiada es la última de la raíz, no siempre la misma.
+        expect(declinarPorRegla('alor', '-[v]sni')).toBe('alorosni');
+        expect(declinarPorRegla('esel', '-[v]sni')).toBe('eselesni');
+        expect(declinarPorRegla('alor', '-[v]lyo')).toBe('alorolyo');
+    });
+
+    it('QUAVANOL: el PROLATIVO -[v]vai declina por regla dentro de la cláusula', () => {
+        const perfil = perfilDesdeDocumento('QUAVANOL', 'A V P C', docConCasos([
+            caso('PROLATIVO', 'a través de', '-[v]vai'),
+        ]));
+        const r = realizarClausula(
+            { accion: 'ver', piezas: [{ id: 'c', enchufe: 'PROLATIVO', lex: 'bosque' }] },
+            perfil,
+            [entrada('alor', 'bosque'), entrada('ev-', 'ver')],
+        );
+        expect(r.texto).toBe('alorovai.');
+    });
+});

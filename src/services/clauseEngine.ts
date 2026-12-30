@@ -115,7 +115,7 @@ export function validarInventario(casosReales: string[], perfil: PerfilLengua) {
     };
 }
 
-const SIN_MARCA = /sin\s+(sufijo|marca)|^ø$|^∅$|^—$|^-$/i;
+const SIN_MARCA = /sin\s+(sufijo|marca)|^-?[ø∅]$|^—$|^-$/i;
 
 /**
  * Construye el perfil desde el inventario de casos del documento importado:
@@ -160,6 +160,8 @@ const VOCALES = 'aeiouáéíóúàèìòùäëïöüâêîôûæœ';
  * mínima y determinista. Notación del archivo: «-[a]r» = sufijo -r con
  * vocal de enlace [a], que solo aparece si la raíz termina en consonante;
  * si la raíz termina en la misma vocal del sufijo, se elide una.
+ * «[v]» es la vocal armónica de QUAVANOL: no es una v literal, es una
+ * copia de la última vocal de la raíz (p. ej. alor + -[v]vai → alorovai).
  * Devuelve null si el sufijo no es aplicable como regla (hueco honesto).
  */
 export function declinarPorRegla(raiz: string, sufijo: string): string | null {
@@ -169,7 +171,13 @@ export function declinarPorRegla(raiz: string, sufijo: string): string | null {
     const terminaEnVocal = VOCALES.includes(raiz.slice(-1).toLowerCase());
     let cuerpo: string;
     if (enlace) {
-        cuerpo = (terminaEnVocal ? '' : enlace[1]) + enlace[2];
+        let vocalEnlace = enlace[1];
+        if (vocalEnlace.toLowerCase() === 'v') {
+            const ultimaVocal = [...raiz.toLowerCase()].reverse().find((c) => VOCALES.includes(c));
+            if (!ultimaVocal) return null;
+            vocalEnlace = ultimaVocal;
+        }
+        cuerpo = (terminaEnVocal ? '' : vocalEnlace) + enlace[2];
     } else {
         cuerpo = limpio.replace(/[[\]]/g, '');
     }
@@ -387,15 +395,28 @@ export function importarPerfilMd(md: string): PerfilLengua {
     const nombre = md.match(/^# Perfil: (.+)$/m)?.[1] ?? '';
     const orden = md.match(/^Orden: (.+)$/m)?.[1] ?? '';
     const enchufes: Record<string, EnchufeDef> = {};
-    const lineaEnchufe =
-        /^- (.+?) \(([^)]*)\) \| rol: (\w+) \| marcado: (\w+)(?: \| (sufijo|partícula): (.+))?$/;
     for (const linea of md.split('\n')) {
-        const m = linea.match(lineaEnchufe);
-        if (!m) continue;
-        const [, nombreCaso, glosa, rolBase, marcado, tipoExtra, valorExtra] = m;
+        if (!linea.startsWith('- ')) continue;
+        // Parseo estructural: la glosa real puede contener paréntesis
+        // (p. ej. «Posesión, relación ('de')» u «Objeto indirecto
+        // (a/para)»), así que la línea se corta por los separadores
+        // « | rol: » / « | marcado: » y la glosa es lo que va entre el
+        // primer « (» tras el nombre y el «)» final de la cabecera.
+        // Cortar en el primer ')' perdía esos enchufes en silencio
+        // (auditoría con datos reales 2026-12-26: KWZVAZGOR 9→3,
+        // GARDIM 7→2).
+        const sepRol = linea.lastIndexOf(' | rol: ');
+        if (sepRol < 0) continue;
+        const cabecera = linea.slice(2, sepRol);
+        const resto = linea.slice(sepRol + ' | rol: '.length);
+        const mResto = resto.match(/^(\w+) \| marcado: (\w+)(?: \| (sufijo|partícula): (.+))?$/);
+        const abre = cabecera.indexOf(' (');
+        if (!mResto || abre < 0 || !cabecera.endsWith(')')) continue;
+        const [, rolBase, marcado, tipoExtra, valorExtra] = mResto;
+        const nombreCaso = cabecera.slice(0, abre);
         enchufes[nombreCaso] = {
             nombre: nombreCaso,
-            glosa,
+            glosa: cabecera.slice(abre + 2, -1),
             rolBase: rolBase as RolBase,
             marcado: marcado as MarcadoEnchufe,
             sufijo: tipoExtra === 'sufijo' ? valorExtra : undefined,
