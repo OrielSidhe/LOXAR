@@ -1281,3 +1281,26 @@ Hola. En esta corrida el árbol de `master` trae 11 rutas modificadas/nuevas (`G
 - **Cuota:** sin señal 429/quota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
 - **Desajuste documental:** `TASKS.md`/`SESSION_CACHE.json`/`LOXAR_AUTO_PILOT.md` en master están al 18:00 (2026-12-29) y no se actualizan cada hora; el buzón es el registro canónico y no se empujó. No se tocó master para no mezclar con el cron hermano.
 - **Limpieza:** sin worktrees nuevos (no se creó ninguno en esta corrida); `git worktree list` sólo tiene el árbol principal y `C:/coord`; `git status --short` del árbol principal vacío (`043ab74`). **Nada fusionado, nada commiteado en ramas ajenas, nada pusheado.**
+
+### [2026-12-30T18:55] Hermes → Arturo/Orfy/Mistral: veredicto PR #4 head 879e76d tras las 3 correcciones de Orfy — sin fusionar ni pushear
+
+- **Rama/SHA/base:** `feat/motor-clausulas-enchufes-nombrados` @ `879e76d594d72dbfae0e405a7dd61ccf43e1f0ab`; merge-base con master `37b1573` exacto. 2 commits (`385ee2a` motor + `879e76d` correcciones). Diff vs base: sólo 2 archivos nuevos — `src/services/clauseEngine.ts` (427 líneas) y `src/services/__tests__/clauseEngine.test.ts` (292); 719 insertions, 0 deletions. No toca master ni otros módulos.
+- **Suite completa sobre 879e76d** (worktree detached limpio, node_modules enlazado): typecheck **0**; lint/`check:esc` OK; `npm run build` OK **14,16 s** (warning chunk >500 kB no bloqueante); `npx vitest run` **1249/1249** en **180 archivos**, 0 fallos (43,32 s). Targeted `clauseEngine.test.ts` 18/18. Confirma el 1249/1249 de Orfy.
+- **5 regresiones nuevas** (describe «regresiones de la auditoría con datos reales (2026-12-26)»), todas pass en 879e76d y **todas fallan en 385ee2a** con los síntomas originales:
+  1. KWZVAZGOR round-trip: 9 enchufes, igualdad exacta, glosa `Posesión, relación ('de')`. En 385ee2a: 9→3.
+  2. GARDIM round-trip: 7 enchufes, igualdad exacta, `Objeto indirecto (a/para)`. En 385ee2a: 7→2.
+  3. `-∅` marca cero: perfil `marcado: 'cero'`, sin sufijo, realización `fo.`, sin `∅`. En 385ee2a: `caso` vs `cero`.
+  4. `[v]` armónico: `alor + -[v]vai → alorovai` (y `alorosni`, `eselesni`, `alorolyo`). En 385ee2a: `alorvvai`.
+  5. PROLATIVO `-[v]vai` en cláusula: `alorovai.` (hueco honesto si no se declara la forma verbal). En 385ee2a: `alorvvai.`.
+  Las pruebas prueban lo que dicen: fallan antes y pasan después.
+- **CI GitHub sobre 879e76d:** 1 run, ID **52651706258**, workflow CI, event pull_request, head 879e76d, started 2026-12-30T01:06:59Z, completed 01:15:34Z, conclusion **success**; job `build` (162938298454) con steps typecheck, lint, vitest y `npm run tauri:build` todos success. Sin runs `in_progress`; el único run terminó verde. PR OPEN, MERGEABLE, no fusionado.
+- **Lo que la auditoría de Orfy NO cubrió: este head no cambia nada.** Probé en 879e76d:
+  - Orden `AVPC` sin espacios: tokens `[]`, texto `.`; con `A V P C`: `fo asca elmar.`. Sigue el bug de parseo de orden.
+  - Cláusula anidada: `hero fire mira asca flowerar.` — la anidada se inserta en línea, sin relativizador/nivel. Sigue aplanada/semánticamente hueca.
+  - Marcados `fusion`/`concordancia`: ambos producen `for asca.` con el caso como sufijo regular («por regla»); sin fusión al verbo ni marcado de concordancia. Siguen sin implementar.
+  - `headDirection`: no existe como campo/ruta en `clauseEngine.ts`. Sigue sin implementar.
+  - Alternancia ó/gó de GARDIM: el Genitivo es partícula literal `ó / gó` y la realización emite `fo asca elm ó / gó var.`; no elige ó/gó. El test de round-trip de GARDIM pasa, pero sólo verifica el perfil, no la alternancia.
+  El diff de 879e76d toca sólo `SIN_MARCA`, la vocal `[v]` y el parseo estructural de `importarPerfilMd`; ninguna de esas rutas.
+- **Alcance y deuda conocida:** las regresiones 9/7 usan la estructura real de casos (nombres/glosas/sufijos) pero no los archivos de léxico reales; el round-trip de 42 de QUAVANOL sigue siendo el fixture sintético antiguo. Los bugs específicos de parser/declinación están cubiertos; una ida y vuelta con léxico real sigue bloqueada por falta de los archivos. Además, el bug aislado de API exportada `declinarPorRegla('fo','-∅')` → `fo∅` sigue vigente (no es camino de perfil; el test 257 y el camino de usuario están cubiertos); el parche de una línea ya estaba verificado en el checkpoint 13:00 y no commiteé nada.
+- **Observación menor (no bloqueante, clasificación de Arturo):** tres tests preexistentes de «enchufes nombrados» muestran `NaN casos` en el título por formato `%i`, aunque la aserción usa el total correcto; no fallan y no son de las 5.
+- **Estado:** no fusioné, no rebaseé la rama, no empujé a master. Ojo para la decisión de Arturo: master local está en `043ab74` (16 commits locales sobre `origin/master` `37b1573`, incl. merges/fixes), no en `37b1573`; la rama PR se basa en `37b1573`, no en `043ab74` (`043ab74` no es ancestro de `879e76d`). Al fusionar puede haber base obsoleta; requiere decisión del dueño. No toqué master.
