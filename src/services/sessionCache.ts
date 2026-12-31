@@ -78,6 +78,21 @@ const directoryOf = (filePath: string): string => {
 const sameCache = (left: SessionCache, right: SessionCache): boolean =>
   JSON.stringify(left) === JSON.stringify(right);
 
+/**
+ * «La carpeta ya existe» no es un fallo al asegurar el directorio de datos:
+ * es exactamente el estado que se quería alcanzar. Windows lo reporta como
+ * ERROR_ALREADY_EXISTS (os error 183) y el mensaje llega localizado, así que
+ * se reconocen las tres formas en que puede venir.
+ */
+const isAlreadyExistsError = (e: unknown): boolean => {
+  const message = getErrorMessage(e).toLowerCase();
+  return (
+    message.includes('os error 183') ||
+    message.includes('already exists') ||
+    message.includes('ya existe')
+  );
+};
+
 export async function saveSessionCache(state: SessionCache): Promise<void> {
   // Fusión superficial con el cache previo: varios llamadores pasaban objetos
   // parciales y pisan campos no mencionados (projectPath, activeTab, exportFormats).
@@ -103,8 +118,25 @@ export async function saveSessionCache(state: SessionCache): Promise<void> {
     // El directorio de datos de la app puede no existir en el primer arranque;
     // sin mkdir el write falla con un error genérico que el usuario no puede
     // interpretar. Lo creamos (recursivo) antes de escribir.
+    //
+    // El comando `mkdir` del plugin fs espera las opciones ANIDADAS bajo la
+    // clave `options` (es el contrato de @tauri-apps/plugin-fs). Antes se
+    // pasaba `recursive` como argumento suelto y Tauri lo descartaba en
+    // silencio: el plugin recibía `options: None`, creaba SIN recursión y
+    // cada guardado posterior al primero reventaba con ERROR_ALREADY_EXISTS
+    // (os error 183) porque la carpeta ya existía desde el primer arranque.
     const dir = directoryOf(path);
-    if (dir) await invoke('plugin:fs|mkdir', { path: dir, recursive: true });
+    if (dir) {
+      try {
+        await invoke('plugin:fs|mkdir', { path: dir, options: { recursive: true } });
+      } catch (mkdirError) {
+        // Red de seguridad: si aun así el sistema responde «ya existe»
+        // (p. ej. una carrera con otro guardado simultáneo), el directorio
+        // deseado ya está y el guardado continúa. Cualquier otro error de
+        // mkdir es un fallo real y se propaga.
+        if (!isAlreadyExistsError(mkdirError)) throw mkdirError;
+      }
+    }
 
     const serialized = JSON.stringify(merged, null, 2);
     await invoke('plugin:fs|write_file', { path, contents: serialized });
