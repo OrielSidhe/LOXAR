@@ -1,7 +1,13 @@
 # Loxar Task Board – Estado Actual del Proyecto
-**Última actualización:** 2026-12-29 18:00
+**Última actualización:** 2026-12-30 19:00
 **Formato:** `- [ ] Pendiente` / `- [x] Hecho` / `- [~] En curso`  
 **Los checkpoints** (## [fecha hora] Checkpoint: <descripción>) sirven como puntos de recuperación.
+
+## [2026-12-30 19:00] Checkpoint: QA/beta — re-verificación completa del pipeline (cron 2026-12-30 19:00)
+
+**Rama:** `master` en `043ab74`; árbol limpio al arrancar y al cerrar. 16 commits locales sin push sobre `origin/master` (`37b1573` ancestro de HEAD).
+**Verificación real de esta corrida:** typecheck 0 · check:esc OK · build OK 13.13 s (main 1.59 MB / 490 kB gzip) · vitest 1249/1249 (184 archivos) · audit:orphans 10 (baseline) · `npm run test:gui -- --workers=1` 30/30 (3.0 min).
+Sin defecto beta accionable; FASE D (demo del dueño) y push + CI con número de run siguen bloqueados por autorización. Sin señal de cuota; `tencent/hy4-flash:free` responde, sin cambio de modelo.
 
 ## [2026-12-29 18:00] Checkpoint: QA/beta — limpieza de componentes huerfanos (InflectionModal/InflectionView/RenderTemplate)
 
