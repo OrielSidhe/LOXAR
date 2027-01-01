@@ -16,6 +16,7 @@ import GrammarMorphologyPanel from './GrammarMorphologyPanel';
 import GrammarPragmaticPanel from './GrammarPragmaticPanel';
 import GrammarRolesPanel from './GrammarRolesPanel';
 import GrammarSyntaxPanel from './GrammarSyntaxPanel';
+import ClauseEditorPanel from './ClauseEditorPanel';
 import GrammarModuleSidebar from './GrammarModuleSidebar';
 import GrammarTabHeader from './GrammarTabHeader';
 import GrammarTabModals from './GrammarTabModals';
@@ -218,6 +219,17 @@ const GrammarTab = ({ manifest, onSave, lexicon = [], conlangName, onAddLexicalE
         />
     );
 
+    // Editor de cláusulas v1: vista nueva que COEXISTE con Sintaxis; arma
+    // cláusulas por enchufes nombrados sobre clauseEngine, sin tocar el
+    // manifiesto de gramática ni el módulo actual.
+    const renderClauses = () => (
+        <ClauseEditorPanel
+            lexicon={lexicon}
+            conlangName={conlangName}
+            showNotification={showNotification}
+        />
+    );
+
     const renderTypology = () => (
         <GrammarTypologyPanel
             manifest={editedManifest}
@@ -303,6 +315,7 @@ const GrammarTab = ({ manifest, onSave, lexicon = [], conlangName, onAddLexicalE
             case 'typology': return renderTypology();
             case 'morphology': return renderMorphology();
             case 'syntax': return renderSyntax();
+            case 'clauses': return renderClauses();
             case 'semantics': return renderSemantics();
             case 'roles': return renderRoles();
             case 'strategies': return renderStrategies();
