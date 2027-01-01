@@ -2,9 +2,10 @@ import React from 'react';
 import SaveIcon from './icons/SaveIcon';
 import SparkleIcon from './icons/SparkleIcon';
 import DownloadIcon from './icons/DownloadIcon';
+import type { GrammarModule } from '../utils/grammarTabModel';
 
 export interface GrammarTabHeaderProps {
-  activeModule: 'overview' | 'phonology' | 'typology' | 'morphology' | 'syntax' | 'semantics' | 'roles' | 'strategies' | 'pragmatic' | 'notes';
+  activeModule: GrammarModule;
   onOpenWizard: () => void;
   onOpenImporter: () => void;
   onSave: () => void;
@@ -26,6 +27,7 @@ const GrammarTabHeader = ({
     typology: 'Tipología',
     morphology: 'Morfología',
     syntax: 'Sintaxis',
+    profiles: 'Perfiles de cláusulas',
     semantics: 'Semántica',
     roles: 'Roles Sintácticos',
     strategies: 'Estrategias Morfosintácticas',

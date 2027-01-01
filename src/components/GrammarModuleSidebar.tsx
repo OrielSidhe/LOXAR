@@ -1,13 +1,15 @@
 import React from 'react';
+import type { GrammarModule } from '../utils/grammarTabModel';
 
 export interface GrammarModuleSidebarProps {
-  activeModule: 'overview' | 'phonology' | 'typology' | 'morphology' | 'syntax' | 'semantics' | 'roles' | 'strategies' | 'pragmatic' | 'notes';
-  onSelectModule: (module: 'overview' | 'phonology' | 'typology' | 'morphology' | 'syntax' | 'semantics' | 'roles' | 'strategies' | 'pragmatic' | 'notes') => void;
+  activeModule: GrammarModule;
+  onSelectModule: (module: GrammarModule) => void;
 }
 
 const GrammarModuleSidebar = ({ activeModule, onSelectModule }: GrammarModuleSidebarProps) => {
     const modules = [
         { id: 'syntax' as const, label: 'Sintaxis', icon: '🔗' },
+        { id: 'profiles' as const, label: 'Perfiles de cláusulas', icon: '🧱' },
         { id: 'overview' as const, label: 'Resumen', icon: '📊' },
         { id: 'phonology' as const, label: 'Fonología', icon: '🔊' },
         { id: 'typology' as const, label: 'Tipología', icon: '🏛️' },

@@ -15,6 +15,7 @@ import GrammarStrategiesPanel from './GrammarStrategiesPanel';
 import GrammarMorphologyPanel from './GrammarMorphologyPanel';
 import GrammarPragmaticPanel from './GrammarPragmaticPanel';
 import GrammarRolesPanel from './GrammarRolesPanel';
+import ClauseProfilesPanel from './ClauseProfilesPanel';
 import GrammarSyntaxPanel from './GrammarSyntaxPanel';
 import GrammarModuleSidebar from './GrammarModuleSidebar';
 import GrammarTabHeader from './GrammarTabHeader';
@@ -275,6 +276,13 @@ const GrammarTab = ({ manifest, onSave, lexicon = [], conlangName, onAddLexicalE
         />
     );
 
+    const renderProfiles = () => (
+        <ClauseProfilesPanel
+            manifest={editedManifest}
+            onChange={(updates) => updateManifest(updates)}
+        />
+    );
+
     const renderSemantics = () => (
         <GrammarNotesPanel
             manifest={editedManifest}
@@ -303,6 +311,7 @@ const GrammarTab = ({ manifest, onSave, lexicon = [], conlangName, onAddLexicalE
             case 'typology': return renderTypology();
             case 'morphology': return renderMorphology();
             case 'syntax': return renderSyntax();
+            case 'profiles': return renderProfiles();
             case 'semantics': return renderSemantics();
             case 'roles': return renderRoles();
             case 'strategies': return renderStrategies();
