@@ -4,6 +4,7 @@ import DownloadIcon from '../icons/DownloadIcon';
 import NeographyGrid from './NeographyGrid';
 import NeographyEditor from './NeographyEditor';
 import NeographyLigatureEditor from './NeographyLigatureEditor';
+import NeographyCharacterMapEditor from './NeographyCharacterMapEditor';
 import NeographyPreview from './NeographyPreview';
 import { ensureUnicodeAssignments, getNextAvailablePUA } from './neographyUtils';
 import { migrateLegacyGlyph } from './neographyMigration';
@@ -25,7 +26,7 @@ const CANVAS_HEIGHT = 250;
 
 const NeographyModal = ({ profile, onSave }: NeographyViewProps) => {
     const [localProfile, setLocalProfile] = useState<NeographyProfile>(profile);
-    const [viewMode, setViewMode] = useState<'grid' | 'editor' | 'ligatures' | 'preview'>('grid');
+    const [viewMode, setViewMode] = useState<'grid' | 'editor' | 'ligatures' | 'characters' | 'preview'>('grid');
     const [editingGlyphId, setEditingGlyphId] = useState<string | null>(null);
     const [pendingDeleteGlyph, setPendingDeleteGlyph] = useState<Glyph | null>(null);
 
@@ -140,6 +141,12 @@ const NeographyModal = ({ profile, onSave }: NeographyViewProps) => {
                             <span className="flex items-center gap-2"><span className="material-symbols-outlined text-lg">join</span> Ligaduras</span>
                         </button>
                         <button
+                            onClick={() => setViewMode('characters')}
+                            className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${viewMode === 'characters' ? 'bg-accent text-white shadow-md' : 'text-text-secondary hover:text-text-primary hover:bg-white/5'}`}
+                        >
+                            <span className="flex items-center gap-2"><span className="material-symbols-outlined text-lg">keyboard</span> Caracteres</span>
+                        </button>
+                        <button
                             onClick={() => setViewMode('preview')}
                             className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${viewMode === 'preview' ? 'bg-accent text-white shadow-md' : 'text-text-secondary hover:text-text-primary hover:bg-white/5'}`}
                         >
@@ -188,6 +195,12 @@ const NeographyModal = ({ profile, onSave }: NeographyViewProps) => {
 
                 {viewMode === 'ligatures' && (
                     <NeographyLigatureEditor
+                        profile={localProfile}
+                        onUpdateProfile={(updates: Partial<NeographyProfile>) => setLocalProfile((prev: NeographyProfile) => ({ ...prev, ...updates }))}
+                    />
+                )}
+                {viewMode === 'characters' && (
+                    <NeographyCharacterMapEditor
                         profile={localProfile}
                         onUpdateProfile={(updates: Partial<NeographyProfile>) => setLocalProfile((prev: NeographyProfile) => ({ ...prev, ...updates }))}
                     />
