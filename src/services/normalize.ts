@@ -69,6 +69,22 @@ export const getDefaultGrammarManifest = (): GrammarManifest => ({
 
 // ── Zod schemas (nested defaults; never throw on legacy data) ────────────────
 // Exported so the future grammar module (P3) can reuse them for validation.
+/** EnchufeDef / PerfilLengua de `services/clauseEngine`, en forma Zod. */
+export const EnchufeDefSchema = z.object({
+  nombre: z.string(),
+  glosa: z.string().default(''),
+  rolBase: z.enum(['actor', 'paciente', 'calificador', 'circunstancia']),
+  marcado: z.enum(['caso', 'particula', 'orden', 'fusion', 'concordancia', 'cero']),
+  sufijo: z.string().optional(),
+  particula: z.string().optional(),
+});
+
+export const ClauseProfileSchema = z.object({
+  nombre: z.string(),
+  orden: z.string().default('A V P'),
+  enchufes: z.record(z.string(), EnchufeDefSchema).default({}),
+});
+
 export const GrammarManifestSchema = z.object({
   meta: z.object({
     author: z.string().default('Unknown'),
@@ -102,6 +118,13 @@ export const GrammarManifestSchema = z.object({
   mutationRules: z.array(z.any()).default([]),
   exceptions: z.array(z.any()).default([]),
   affixInventory: z.array(z.any()).default([]),
+  /**
+   * Perfiles de cláusulas del motor de enchufes (PerfilLengua): sin esta
+   * entrada, el `z.object` los despojaría al cargar y la gramática creada
+   * por la persona se perdería en silencio. Opcional a propósito: un
+   * manifiesto sin perfiles queda sin la clave, como antes.
+   */
+  clauseProfiles: z.array(ClauseProfileSchema).optional(),
 });
 
 export const GenerativeProfileSchema = z.object({

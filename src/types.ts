@@ -325,6 +325,7 @@ export interface PhonologyConfig {
 
 // ── AST Types (from the grammar engine) ───────────────────────────────────────
 import type { EditableClauseAST } from './services/grammar/engineTypes';
+import type { PerfilLengua } from './services/clauseEngine';
 
 // ── Syntax Canvas Types ──────────────────────────────────────────────────────
 
@@ -399,6 +400,14 @@ export interface GrammarManifest {
     affixInventory?: GrammarAffix[];
     exceptions: GrammarException[];
     clauseTree?: EditableClauseAST;
+    /**
+     * Perfiles de cláusulas creados por la persona (motor de enchufes
+     * nombrados): gramáticas inventadas desde cero en la pestaña Gramática,
+     * sin pasar por Markdown. El tipo ES `PerfilLengua` del motor
+     * (`services/clauseEngine`), sin modelo paralelo. Opcional: los
+     * proyectos que nunca crearon un perfil cargan igual que antes.
+     */
+    clauseProfiles?: PerfilLengua[];
     syntaxCanvas?: SyntaxCanvas;
     preview?: GrammarPreviewConfig;
     notes: string[];

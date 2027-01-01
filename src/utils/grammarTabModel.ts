@@ -19,6 +19,7 @@ export type GrammarModule =
   | 'typology'
   | 'morphology'
   | 'syntax'
+  | 'profiles'
   | 'semantics'
   | 'roles'
   | 'strategies'
@@ -41,6 +42,7 @@ export const GRAMMAR_MODULES: readonly GrammarModule[] = [
   'typology',
   'morphology',
   'syntax',
+  'profiles',
   'semantics',
   'roles',
   'strategies',
