@@ -24,6 +24,7 @@
  * ----------------------------------------------------------------------------
  */
 import { z } from 'zod';
+import { normalizeConlangDocData } from './conlangDocStore';
 import type {
   LexiconData,
   GrammarManifest,
@@ -228,6 +229,10 @@ export const normalizeLexiconData = (
     wordsAddedSinceSave: base.wordsAddedSinceSave,
     customFunctions: Array.from(existingFunctions).sort(),
     schemaVersion: CURRENT_SCHEMA_VERSION,
+    // Fase 2: los datos editables del documento importado sobreviven a la
+    // carga solo si traen la forma esperada; un campo corrupto se descarta
+    // sin tumbar el resto del proyecto.
+    conlangDoc: normalizeConlangDocData((data as Record<string, unknown> | null)?.conlangDoc),
   };
 
   return applyMigrations(result);

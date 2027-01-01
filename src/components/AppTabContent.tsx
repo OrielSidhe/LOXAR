@@ -44,6 +44,7 @@ import type { GrammarModule } from '../utils/grammarTabModel';
 import type { DashboardStats } from '../utils/dashboardStats';
 import type { PragmaticEngineState } from '../types/pragmaticTypes';
 import type { SoundChangeBatchResult } from '../services/soundChanger';
+import type { ConlangDocData } from '../services/conlangDocStore';
 import DashboardTab from './DashboardTab';
 import LexiconTable from './LexiconTable';
 import WorkbenchTab from './WorkbenchTab';
@@ -171,6 +172,8 @@ export interface AppTabContentProps {
   onAddCustomFunction: (category: string) => void;
   onAddCustomCategory: (category: string) => void;
   onUpdateCorpus: (corpus: CorpusEntry[]) => void;
+  /** Fase 2 del importador: guarda los datos editables del documento. */
+  onUpdateConlangDoc?: (data: ConlangDocData) => void;
   onUpdateNeographyProfile: (profile: NeographyProfile) => void;
   onUpdateGenerativeProfile: (profile: GenerativeProfile) => void;
   onSaveGrammar: (manifest: GrammarManifest) => void;
@@ -289,6 +292,7 @@ const AppTabContent: React.FC<AppTabContentProps> = ({
   onAddCustomFunction,
   onAddCustomCategory,
   onUpdateCorpus,
+  onUpdateConlangDoc,
   onUpdateNeographyProfile,
   onUpdateGenerativeProfile,
   onSaveGrammar,
@@ -466,6 +470,8 @@ const AppTabContent: React.FC<AppTabContentProps> = ({
           onBack={onOpenDashboard}
           onOpenAiSettings={onOpenAiSettings}
           showNotification={showNotification}
+          conlangDoc={lexiconData?.conlangDoc}
+          onConlangDocChange={onUpdateConlangDoc}
         />
       )}
       {activeTab === 'translator' && (

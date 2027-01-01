@@ -13,6 +13,8 @@ import GrammarTypologyPanel from './GrammarTypologyPanel';
 import GrammarNotesPanel from './GrammarNotesPanel';
 import GrammarStrategiesPanel from './GrammarStrategiesPanel';
 import GrammarMorphologyPanel from './GrammarMorphologyPanel';
+import ImportedMorphologyPanel from './ImportedMorphologyPanel';
+import type { ConlangDocData } from '../services/conlangDocStore';
 import GrammarPragmaticPanel from './GrammarPragmaticPanel';
 import GrammarRolesPanel from './GrammarRolesPanel';
 import GrammarSyntaxPanel from './GrammarSyntaxPanel';
@@ -40,6 +42,10 @@ interface GrammarTabProps {
     onOpenAiSettings?: () => void;
     /** Notificaciones reales para el importador (antes llegaban como no-op). */
     showNotification: (message: string, type?: 'success' | 'error') => void;
+    /** Fase 2 del importador: datos editables del documento de conlang
+     *  (casos/pronombres/inconsistencias) del léxico activo. */
+    conlangDoc?: ConlangDocData;
+    onConlangDocChange?: (data: ConlangDocData) => void;
 }
 
 // FASE FLU (gauntlet v3.14): el asistente de gramática ya NO se autoabre con un
@@ -48,7 +54,7 @@ interface GrammarTabProps {
 // asistente de perfil es una acción explícita del usuario (header del tab o el
 // banner del overview), nunca un modal que exige definirlas antes de tener datos.
 
-const GrammarTab = ({ manifest, onSave, lexicon = [], conlangName, onAddLexicalException, onExportGrammar, activeModule: activeModuleProp, onModuleChange, onBack, onOpenAiSettings, showNotification }: GrammarTabProps) => {
+const GrammarTab = ({ manifest, onSave, lexicon = [], conlangName, onAddLexicalException, onExportGrammar, activeModule: activeModuleProp, onModuleChange, onBack, onOpenAiSettings, showNotification, conlangDoc, onConlangDocChange }: GrammarTabProps) => {
     const [internalModule, setInternalModule] = useState<GrammarModule>(DEFAULT_GRAMMAR_MODULE);
     const activeModule = activeModuleProp ?? internalModule;
     const setActiveModule = onModuleChange ?? setInternalModule;
@@ -263,16 +269,21 @@ const GrammarTab = ({ manifest, onSave, lexicon = [], conlangName, onAddLexicalE
     );
 
     const renderMorphology = () => (
-        <GrammarMorphologyPanel
-            manifest={editedManifest}
-            lexicon={lexicon}
-            lexiconAffixes={lexiconAffixes}
-            onAddAffix={addAffix}
-            onRemoveAffix={removeAffix}
-            onUpdateAffix={updateAffix}
-            onUpdatePreview={updatePreview}
-            onChange={(updates) => updateManifest(updates)}
-        />
+        <div className="space-y-4">
+            <GrammarMorphologyPanel
+                manifest={editedManifest}
+                lexicon={lexicon}
+                lexiconAffixes={lexiconAffixes}
+                onAddAffix={addAffix}
+                onRemoveAffix={removeAffix}
+                onUpdateAffix={updateAffix}
+                onUpdatePreview={updatePreview}
+                onChange={(updates) => updateManifest(updates)}
+            />
+            {onConlangDocChange && (
+                <ImportedMorphologyPanel data={conlangDoc} onChange={onConlangDocChange} />
+            )}
+        </div>
     );
 
     const renderSemantics = () => (

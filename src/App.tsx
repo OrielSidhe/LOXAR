@@ -609,6 +609,7 @@ const App = () => {
             onAddCustomFunction={lexiconHook.addCustomFunction}
             onAddCustomCategory={lexiconHook.addCustomFunction}
             onUpdateCorpus={lexiconHook.updateCorpus}
+            onUpdateConlangDoc={lexiconHook.updateConlangDoc}
             onUpdateNeographyProfile={lexiconHook.updateNeographyProfile}
             onUpdateGenerativeProfile={lexiconHook.updateGenerativeProfile}
             onSaveGrammar={manifest => lexiconHook.updateGrammarManifest(manifest)}

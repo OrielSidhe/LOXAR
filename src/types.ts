@@ -47,6 +47,10 @@ export interface LexiconData {
   grammar: GrammarManifest;
   corpus: CorpusEntry[];
   metadata: LexiconMetadata;
+  /** Casos, pronombres e inconsistencias guardados como datos editables
+   *  al importar un documento de conlang (Fase 2). Ausente en proyectos
+   *  que nunca importaron un documento. */
+  conlangDoc?: ConlangDocData;
   wordsAddedSinceSave: number;
   customFunctions: string[];
   schemaVersion: number;
@@ -325,6 +329,7 @@ export interface PhonologyConfig {
 
 // ── AST Types (from the grammar engine) ───────────────────────────────────────
 import type { EditableClauseAST } from './services/grammar/engineTypes';
+import type { ConlangDocData } from './services/conlangDocStore';
 
 // ── Syntax Canvas Types ──────────────────────────────────────────────────────
 

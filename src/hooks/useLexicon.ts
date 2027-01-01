@@ -2,6 +2,9 @@ import { useState, useCallback, useEffect } from 'react';
 import { LexiconEntry, NewLexiconEntry, GenerativeProfile, MissingWord, CategoryOperation, HyphenOperation, NeographyProfile, InflectionProfile, LexiconData, GrammarManifest, CorpusEntry } from '../types';
 import { batchDetermineCategory, generateBatchWords } from '../services/geminiService';
 import { parseFileContent, processMappedData, inferRootFromLexeme } from '../services/parser';
+import type { ConlangDocument } from '../services/conlangDocImporter';
+import { conlangDocDataFromDocument, reconcileConlangDocData } from '../services/conlangDocStore';
+import type { ConlangDocData } from '../services/conlangDocStore';
 import type { LexiconRow } from '../services/parser';
 import { getErrorMessage } from '../utils/entryEditorModel';
 import { planLexiconRename } from '../utils/lexiconRenameModel';
@@ -45,6 +48,9 @@ export interface ImportState {
     errorContent?: string | null;
     parseError?: string | null;
     rawContent?: string; // Original file content for character repair
+    /** Documento de conlang completo (Fase 2): viaja con el flujo para
+     *  persistir casos/pronombres/inconsistencias al completar. */
+    conlangDoc?: ConlangDocument;
 }
 
 /** Resultado observable de `startImportProcess` para quien restaura un backup. */
@@ -412,6 +418,21 @@ export const useLexicon = (
     const updateNeographyProfile = useCallback((newProfile: NeographyProfile) => updateActiveLexicon({ neography: newProfile }), [updateActiveLexicon]);
     const updateInflectionProfile = useCallback((newProfile: InflectionProfile) => updateActiveLexicon({ inflection: newProfile }), [updateActiveLexicon]);
     const updateCorpus = useCallback((newCorpus: CorpusEntry[]) => updateActiveLexicon({ corpus: newCorpus }), [updateActiveLexicon]);
+    const updateConlangDoc = useCallback((newData: ConlangDocData) => updateActiveLexicon({ conlangDoc: newData }), [updateActiveLexicon]);
+
+    /**
+     * Fase 2: persiste los casos/pronombres/inconsistencias del documento
+     * importado como datos editables del léxico activo, reconciliando contra
+     * lo ya guardado (reimportar no duplica ni pisa ediciones). Se invoca en
+     * los puntos donde la importación de léxico se completa o se reconcilia.
+     */
+    const persistImportedConlangDoc = useCallback((doc: ConlangDocument | undefined) => {
+        if (!doc || (doc.cases.length === 0 && doc.pronouns.length === 0 && doc.inconsistencies.length === 0)) return;
+        if (!state.activeLexiconName) return;
+        const current = state.lexicons[state.activeLexiconName]?.conlangDoc;
+        const { data } = reconcileConlangDocData(current, conlangDocDataFromDocument(doc));
+        updateActiveLexicon({ conlangDoc: data });
+    }, [state.activeLexiconName, state.lexicons, updateActiveLexicon]);
 
     const cancelImport = useCallback(() => setImportState({ step: 'idle' }), []);
 
@@ -427,7 +448,7 @@ export const useLexicon = (
             }
 
             const parseResult = await parseFileContent(fileContent);
-            const { successfulData, errorContent, error, headers, warnings, isLexiconBackup, backupData } = parseResult;
+            const { successfulData, errorContent, error, headers, warnings, isLexiconBackup, backupData, conlangDoc } = parseResult;
 
             // Un backup se persiste por completo antes de anunciar éxito. La
             // lista y el puntero activo se restauran si alguna escritura falla:
@@ -474,9 +495,9 @@ export const useLexicon = (
             }
 
             if (errorContent) {
-                setImportState({ step: 'sanitize_file', rawData: successfulData, errorContent, parseError: error, headers, warnings, rawContent: fileContent });
+                setImportState({ step: 'sanitize_file', rawData: successfulData, errorContent, parseError: error, headers, warnings, rawContent: fileContent, conlangDoc });
             } else {
-                setImportState({ step: 'map_headers', rawData: successfulData, headers, warnings, mapping: {}, conflicts: [], processedData: [], rawContent: fileContent });
+                setImportState({ step: 'map_headers', rawData: successfulData, headers, warnings, mapping: {}, conflicts: [], processedData: [], rawContent: fileContent, conlangDoc });
             }
             return { completed: false };
         } catch (e) {
@@ -497,12 +518,12 @@ export const useLexicon = (
     const resanitizeAndContinue = useCallback(async (updatedErrorContent: string): Promise<{ success: boolean; error?: string }> => {
         if (importState.step !== 'sanitize_file') return { success: false, error: 'Invalid state' };
         try {
-            const { successfulData, errorContent, error } = await parseFileContent(updatedErrorContent);
+            const { successfulData, errorContent, error, conlangDoc } = await parseFileContent(updatedErrorContent);
             if (errorContent) {
                 setImportState(prev => ({ ...prev, errorContent, parseError: error }));
                 return { success: false, error: error || 'El contenido todavía tiene errores.' };
             }
-            setImportState(prev => ({ ...prev, step: 'map_headers', rawData: [...(prev.rawData || []), ...successfulData], errorContent: null, parseError: null }));
+            setImportState(prev => ({ ...prev, step: 'map_headers', rawData: [...(prev.rawData || []), ...successfulData], errorContent: null, parseError: null, conlangDoc: conlangDoc ?? prev.conlangDoc }));
             return { success: true };
         } catch (e) {
             const message = getErrorMessage(e);
@@ -530,14 +551,18 @@ export const useLexicon = (
             // Reimportar un archivo ya presente no incorpora nada: anunciar
             // «0 entradas importadas.» como éxito engañaba al usuario y, además,
             // addBatchWords([]) marcaba el léxico como sucio sin ningún cambio.
+            // Fase 2: aunque el léxico no agregue entradas, los casos y
+            // pronombres sí se reconcilian contra lo guardado.
+            persistImportedConlangDoc(importState.conlangDoc);
             showNotification('No se importaron entradas: las filas ya existen en el léxico o no son válidas.', 'error');
             setImportState({ step: 'idle' });
         } else {
             addBatchWords(nonConflicts);
+            persistImportedConlangDoc(importState.conlangDoc);
             showNotification(`${nonConflicts.length} entradas importadas.`, 'success');
             setImportState({ step: 'idle' });
         }
-    }, [importState.rawData, activeLexicon, addBatchWords, showNotification]);
+    }, [importState.rawData, importState.conlangDoc, activeLexicon, addBatchWords, showNotification, persistImportedConlangDoc]);
 
     const resolveConflict = useCallback((resolution: 'keep' | 'replace') => {
         if (!importState.conflicts || importState.conflicts.length === 0) return;
@@ -551,6 +576,9 @@ export const useLexicon = (
         if (remainingConflicts.length > 0) {
             setImportState(prev => ({ ...prev, processedData: newProcessed, conflicts: remainingConflicts }));
         } else {
+            // Fase 2: al cerrar la resolución de conflictos también se
+            // persisten los datos del documento (casos/pronombres/preguntas).
+            persistImportedConlangDoc(importState.conlangDoc);
             // «Conservar» en todos los conflictos sin entradas nuevas previas
             // deja el léxico intacto: eso no es un éxito de importación.
             if (newProcessed.length === 0) {
@@ -561,7 +589,7 @@ export const useLexicon = (
             }
             setImportState({ step: 'idle' });
         }
-    }, [importState.conflicts, importState.processedData, addBatchWords, deleteWord, showNotification]);
+    }, [importState.conflicts, importState.processedData, importState.conlangDoc, addBatchWords, deleteWord, showNotification, persistImportedConlangDoc]);
 
     const applyCharacterRepair = useCallback(async (repairedData: string, replacements: Map<string, string>) => {
         // Log repairs for user feedback
@@ -572,11 +600,11 @@ export const useLexicon = (
 
         // Continue with normal import flow using repaired data
         try {
-            const { successfulData, errorContent, error, headers, warnings } = await parseFileContent(repairedData);
+            const { successfulData, errorContent, error, headers, warnings, conlangDoc } = await parseFileContent(repairedData);
             if (errorContent) {
-                setImportState({ step: 'sanitize_file', rawData: successfulData, errorContent, parseError: error, headers, warnings, rawContent: repairedData });
+                setImportState({ step: 'sanitize_file', rawData: successfulData, errorContent, parseError: error, headers, warnings, rawContent: repairedData, conlangDoc });
             } else {
-                setImportState({ step: 'map_headers', rawData: successfulData, headers, warnings, mapping: {}, conflicts: [], processedData: [], rawContent: repairedData });
+                setImportState({ step: 'map_headers', rawData: successfulData, headers, warnings, mapping: {}, conflicts: [], processedData: [], rawContent: repairedData, conlangDoc });
             }
         } catch (e) {
             setImportState({ step: 'error', error: getErrorMessage(e) || 'Error al procesar el archivo reparado.' });
@@ -821,7 +849,7 @@ export const useLexicon = (
 
         setActiveLexicon, pendingLexiconSwitch, confirmDiscardLexiconSwitch, cancelDiscardLexiconSwitch, createNewLexicon, renameLexicon, deleteLexicon, addWord, addWordAndSave, addBatchWords, editWord,
         deleteWord, deleteBatchWords, batchUpdateFunction, getLexiconSample, getLexiconEntries, updateActiveLexicon,
-        updateActiveLexiconEntries, updateGenerativeProfile, updateNeographyProfile, updateInflectionProfile, updateCorpus, updateGrammarManifest, saveChanges, undoChange,
+        updateActiveLexiconEntries, updateGenerativeProfile, updateNeographyProfile, updateInflectionProfile, updateCorpus, updateConlangDoc, updateGrammarManifest, saveChanges, undoChange,
         startImportProcess, cancelImport, setImportMapping, resolveConflict, proceedWithValidEntries,
         resanitizeAndContinue, applyCharacterRepair, aiCompleteFunctions, aiFillMissingFields, manageFunctions, addCustomFunction, manageHyphens,
         upsertLexiconData,

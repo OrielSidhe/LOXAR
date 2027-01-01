@@ -2,7 +2,7 @@ import Papa from 'papaparse';
 import { NewLexiconEntry } from '../types';
 import type { LexiconData } from '../types';
 import { cleanseJson } from './geminiService';
-import { isConlangDocument, parseConlangDocument } from './conlangDocImporter';
+import { isConlangDocument, parseConlangDocument, type ConlangDocument } from './conlangDocImporter';
 
 /**
  * Fila parseada de un archivo (JSON o CSV): las claves son los headers y los
@@ -31,6 +31,9 @@ export interface ParseResult {
     warnings: string[];
     isLexiconBackup?: boolean;
     backupData?: Partial<LexiconData>;
+    /** Documento de conlang parseado completo (Fase 2): el flujo de
+     *  importación lo persiste como datos editables del proyecto. */
+    conlangDoc?: ConlangDocument;
 }
 
 export async function parseFileContent(fileContent: string): Promise<ParseResult> {
@@ -87,9 +90,10 @@ export async function parseFileContent(fileContent: string): Promise<ParseResult
                 error: 'Se detectó un documento de conlang pero no se encontraron entradas de léxico. Verificá que exista una sección de léxico (LÉXICO/VOCABULARIO) y que las líneas usen «forma (categoría): significado» o «significado → forma».',
                 headers,
                 warnings,
+                conlangDoc: doc,
             };
         }
-        return { successfulData, errorContent: null, error: null, headers, warnings };
+        return { successfulData, errorContent: null, error: null, headers, warnings, conlangDoc: doc };
     }
 
     const isLikelyJson = trimmed.startsWith('{') || trimmed.startsWith('[');
