@@ -28,6 +28,27 @@ export type GrammarModule =
 /** Sub-pestañas del módulo de sintaxis. */
 export type SyntaxSubTab = 'canvas' | 'ast' | 'preview';
 
+/**
+ * Clave de sincronización estable de un manifiesto: serialización canónica
+ * (claves ordenadas, `undefined` omitidos) para comparar por CONTENIDO.
+ *
+ * FIX uso real (fonología): GrammarTab decidía si debía resetear sus ediciones
+ * locales por la identidad del objeto `manifest`, pero el padre entrega copias
+ * re-normalizadas del mismo contenido (objetos nuevos, incluso con otro orden
+ * de claves) en renders ordinarios, y cada reseteo borraba lo editado — así
+ * «Extraer del léxico» parecía no hacer nada. Con esta clave, dos manifiestos
+ * con el mismo contenido producen la misma clave vengan del literal por
+ * defecto o de un `parse` de Zod.
+ */
+export const stableManifestKey = (value: unknown): string => {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(stableManifestKey).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableManifestKey(v)}`).join(',')}}`;
+};
+
 /** Módulo inicial del tab de gramática. */
 export const DEFAULT_GRAMMAR_MODULE: GrammarModule = 'syntax';
 

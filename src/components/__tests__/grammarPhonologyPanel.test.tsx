@@ -101,6 +101,24 @@ describe('GrammarPhonologyPanel — FASE FX', () => {
     expect(container.textContent).toContain('El léxico está vacío');
   });
 
+  it('con entradas pero 0 formas utilizables: aviso visible y explicativo, sin emitir cambios', async () => {
+    const formless: LexiconEntry[] = [
+      { ID: '1', Raíz: '', Léxema: [], Categoría: 'sustantivo', Significado: ['perro'], extraData: {} },
+      { ID: '2', Raíz: '', Léxema: ['---'], Categoría: 'verbo', Significado: ['correr'], extraData: {} },
+    ];
+    const { container, onChange } = await renderPanel(getDefaultGrammarManifest(), { lexicon: formless });
+
+    await clickExtract(container);
+
+    expect(onChange).not.toHaveBeenCalled();
+    const notice = container.querySelector('[data-testid="phonology-extraction-notice"]');
+    expect(notice).not.toBeNull();
+    expect(notice?.textContent).toContain('no encontré formas para analizar');
+    expect(notice?.textContent).toContain('Léxema');
+    expect(notice?.textContent).toContain('Raíz');
+    expect(container.querySelector('[data-testid="phonology-extraction-summary"]')).toBeNull();
+  });
+
   it('reintentar no duplica: el harness fusiona dos extracciones', async () => {
     const Harness = () => {
       const [manifest, setManifest] = useState<GrammarManifest>(getDefaultGrammarManifest());

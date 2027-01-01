@@ -36,6 +36,7 @@ import ReactFlow, {
   Node,
   Edge,
   Connection,
+  NodeChange,
   NodeTypes,
   NodeProps,
   Position,
@@ -62,15 +63,16 @@ import {
   GRAMMAR_EDGES,
   LEXICON_NODES,
   LEXICON_EDGES,
-  DYNAMIC_NODE_PORTS,
   STATUS_COLORS,
   STATUS_DOT,
-  MODULE_LABELS,
-  grammarNodeType,
   toRfNodes,
   toRfEdges,
   withStats,
   safeShortId,
+  buildDynNode,
+  serializeDynNodes,
+  readStoredDynNodes,
+  writeStoredDynNodes,
   type LevelId,
   type GraphNode,
   type ModuleNodeType,
@@ -97,6 +99,13 @@ export {
   toRfEdges,
   withStats,
   safeShortId,
+  buildDynNode,
+  serializeDynNodes,
+  parseStoredDynNodes,
+  readStoredDynNodes,
+  writeStoredDynNodes,
+  dynModuleTypeOf,
+  dynNodesStorageKey,
 } from '../utils/graphCanvasModel';
 export type {
   LevelId,
@@ -106,6 +115,7 @@ export type {
   GraphEdge,
   PragmaticEngineState,
   NodeCallbacks,
+  StoredDynNode,
 } from '../utils/graphCanvasModel';
 
 type GraphCanvasProps = {
@@ -444,6 +454,9 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
   const [level, setLevel] = useState<LevelId>('root');
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const [draggingPalette, setDraggingPalette] = useState<ModuleNodeType | null>(null);
+  // FIX uso real (paleta): feedback visible cuando un drop no puede aplicarse
+  // (antes handleDrop retornaba en silencio fuera del nivel raíz).
+  const [dropNotice, setDropNotice] = useState<string | null>(null);
   const [zoomValue, setZoomValue] = useState(100);
   const reactFlowInstanceRef = useRef<ReactFlowInstance | null>(null);
   // D4: edges seleccionados para eliminación con Supr
@@ -460,9 +473,28 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
   ];
   const initialEdges: Edge[] = [];
 
+  // ── D5: refs para preservar nodos Y conexiones dinámicas al navegar ──
+  const rootDynNodesRef = useRef<Node[]>([]);
+  const rootDynEdgesRef = useRef<Edge[]>([]);
+
   // ── React Flow state ──
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+  const [nodes, setNodes, onNodesChangeBase] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+
+  // FIX uso real (paleta): si un nodo dinámico se elimina del canvas, también
+  // sale del ref de preservación y del almacenamiento del proyecto — si no,
+  // resucitaba en el siguiente refresco de nivel.
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
+    onNodesChangeBase(changes);
+    const removedDynIds = changes
+      .filter((c) => c.type === 'remove')
+      .map((c) => (c as { id: string }).id)
+      .filter((id) => id.startsWith('dyn_'));
+    if (removedDynIds.length > 0) {
+      rootDynNodesRef.current = rootDynNodesRef.current.filter((n) => !removedDynIds.includes(n.id));
+      writeStoredDynNodes(conlangName, serializeDynNodes(rootDynNodesRef.current));
+    }
+  }, [onNodesChangeBase, conlangName]);
 
   // ── onConnect — conexiones dinámicas son tipo 'deletable' y no estáticas (D4/D5) ──
   const onConnect = useCallback(
@@ -485,10 +517,6 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
   const handleNavigate = useCallback((tab: string) => {
     onNavigate?.(tab === 'lexicon' ? 'table' : tab);
   }, [onNavigate]);
-
-  // ── D5: refs para preservar nodos Y conexiones dinámicas al navegar ──
-  const rootDynNodesRef = useRef<Node[]>([]);
-  const rootDynEdgesRef = useRef<Edge[]>([]);
 
   // ── Node callbacks bundle ──
   const nodeCallbacks: NodeCallbacks = useMemo(() => ({
@@ -538,6 +566,19 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
       wordtypes: [{ label: 'Tipos', value: stats.lexicon?.categories ?? 0 }],
     });
   }, [stats]);
+
+  // ── FIX uso real (paleta): hidratar los nodos dinámicos persistidos del
+  // proyecto al montar y al cambiar de conlang. Se declara ANTES del efecto de
+  // nivel para que, en el mismo commit, el ref ya esté poblado cuando el
+  // efecto de nivel construye los nodos del nivel raíz.
+  useEffect(() => {
+    rootDynNodesRef.current = readStoredDynNodes(conlangName).map((stored) =>
+      buildDynNode(stored.id, stored.type, { x: stored.x, y: stored.y }, { ...nodeCallbacks, level: 'root' }),
+    );
+    // Solo depende del conlang: los callbacks se capturan al hidratar, igual
+    // que en la restauración D5 al volver de otro nivel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conlangName]);
 
   // ── D5: Update nodes/edges when level changes (preserve dinámicos) ──
   useEffect(() => {
@@ -624,7 +665,14 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     const type = e.dataTransfer.getData('application/loxar-module') as ModuleNodeType;
-    if (!type || level !== 'root') return;
+    if (!type) return;
+    // FIX uso real (paleta): fuera del nivel raíz antes se retornaba en
+    // silencio; ahora el usuario ve por qué no se agregó el módulo.
+    if (level !== 'root') {
+      setDropNotice('Los módulos de la paleta solo se pueden agregar en el nivel raíz (el árbol principal). Volvé al árbol principal y soltalo ahí.');
+      setDraggingPalette(null);
+      return;
+    }
 
     const rect = e.currentTarget.getBoundingClientRect();
     const position = reactFlowInstanceRef.current?.project({
@@ -633,38 +681,41 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
     }) ?? { x: 0, y: 0 };
 
     const id = `dyn_${type}_${Date.now()}`;
-    const info = MODULE_LABELS[type];
-
     // D6: un solo data shape { node, ...callbacks } para grammar y el resto.
-    const newNode: Node = {
-      id,
-      type: grammarNodeType(id) ? 'grammarNode' : 'moduleNode',
-      data: {
-        node: {
-          id,
-          label: info.label,
-          icon: info.icon,
-          x: 0,
-          y: 0,
-          w: 260,
-          h: 140,
-          level: 'root',
-          status: 'empty' as const,
-          description: info.description,
-          ports: DYNAMIC_NODE_PORTS,
-        },
-        ...nodeCallbacks,
-      },
-      position,
-      sourcePosition: Position.Right,
-      targetPosition: Position.Left,
-      draggable: true,
-      selectable: true,
-    };
+    const newNode = buildDynNode(id, type, position, { ...nodeCallbacks, level: 'root' });
+
+    // FIX uso real (paleta): registrar el nodo en el ref de preservación y
+    // persistirlo como dato del proyecto en el propio drop. Antes solo entraba
+    // al ref al cambiar de nivel, así que un refresco de estadísticas (que
+    // reconstruye el nivel raíz desde el ref) lo borraba, y al cambiar de
+    // pestaña o reabrir la app desaparecía.
+    rootDynNodesRef.current = [...rootDynNodesRef.current, newNode];
+    writeStoredDynNodes(conlangName, serializeDynNodes(rootDynNodesRef.current));
 
     setNodes(nds => nds.concat(newNode));
     setDraggingPalette(null);
-  }, [level, nodeCallbacks, setNodes]);
+  }, [level, nodeCallbacks, setNodes, conlangName]);
+
+  // ── FIX uso real (paleta): al terminar de arrastrar un nodo dinámico, su
+  // posición nueva queda en el ref y en el almacenamiento del proyecto ──
+  const handleNodeDragStop = useCallback((_event: React.MouseEvent, node: Node) => {
+    if (!node.id.startsWith('dyn_')) return;
+    const idx = rootDynNodesRef.current.findIndex((n) => n.id === node.id);
+    if (idx >= 0) rootDynNodesRef.current[idx] = node;
+    else rootDynNodesRef.current = [...rootDynNodesRef.current, node];
+    writeStoredDynNodes(conlangName, serializeDynNodes(rootDynNodesRef.current));
+  }, [conlangName]);
+
+  // ── El aviso de drop se descarta solo y al cambiar de nivel ──
+  useEffect(() => {
+    if (!dropNotice) return;
+    const timer = setTimeout(() => setDropNotice(null), 5000);
+    return () => clearTimeout(timer);
+  }, [dropNotice]);
+
+  useEffect(() => {
+    setDropNotice(null);
+  }, [level]);
 
   // ── Prevent connections from a node to itself ──
   const isValidConnection = useCallback((connection: Connection) => {
@@ -754,6 +805,17 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
         />
       )}
 
+      {/* ── FIX uso real (paleta): aviso visible de drop no aplicado ── */}
+      {dropNotice && (
+        <div
+          role="status"
+          data-testid="canvas-drop-notice"
+          className="absolute top-16 left-1/2 -translate-x-1/2 z-30 max-w-md rounded-lg border border-amber-400/50 bg-amber-500/15 backdrop-blur-xl px-4 py-2.5 text-xs text-amber-200 shadow-xl text-center"
+        >
+          {dropNotice}
+        </div>
+      )}
+
       {/* ── Canvas Viewport ── */}
       <div className="absolute inset-0">
         {level === 'syntax' ? (
@@ -774,6 +836,7 @@ const GraphCanvas: React.FC<GraphCanvasProps> = ({
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onNodeClick={handleNodeClick}
+            onNodeDragStop={handleNodeDragStop}
             onNodeMouseEnter={(_e, n) => setHoveredNode(n.id)}
             onNodeMouseLeave={() => setHoveredNode(null)}
             onPaneClick={() => setHoveredNode(null)}

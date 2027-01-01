@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import { GrammarManifest, SyntacticRole, MorphosyntacticStrategy, LexiconEntry, GrammarAffix } from '../types';
 const GrammarImporterModal = lazy(() => import('./GrammarImporterModal'));
 import { FlexibleGrammar } from '../types/grammar-flexible';
@@ -19,7 +19,7 @@ import GrammarSyntaxPanel from './GrammarSyntaxPanel';
 import GrammarModuleSidebar from './GrammarModuleSidebar';
 import GrammarTabHeader from './GrammarTabHeader';
 import GrammarTabModals from './GrammarTabModals';
-import { buildClauseParticipants, buildClausePreview, buildLexiconAffixes, calculateGrammarProgress, createAffix, createStrategy, createSyntacticRole, DEFAULT_GRAMMAR_MODULE, DEFAULT_SYNTAX_SUB_TAB, isFirstRunManifest, mergeFlexibleGrammar, mergePreviewConfig, withLastUpdated, withLexiconAffixes } from '../utils/grammarTabModel';
+import { buildClauseParticipants, buildClausePreview, buildLexiconAffixes, calculateGrammarProgress, createAffix, createStrategy, createSyntacticRole, DEFAULT_GRAMMAR_MODULE, DEFAULT_SYNTAX_SUB_TAB, isFirstRunManifest, mergeFlexibleGrammar, mergePreviewConfig, stableManifestKey, withLastUpdated, withLexiconAffixes } from '../utils/grammarTabModel';
 import type { GrammarModule, SyntaxSubTab } from '../utils/grammarTabModel';
 
 // Re-exported for consumers/tests that imported these symbols from the component.
@@ -66,7 +66,17 @@ const GrammarTab = ({ manifest, onSave, lexicon = [], conlangName, onAddLexicalE
         isAiAvailable().then(setAiAvailable);
     }, []);
 
+    // FIX uso real (fonología): el reseteo se guía por el CONTENIDO del
+    // manifiesto, no por la identidad del objeto. El padre puede entregar una
+    // copia re-normalizada del mismo manifiesto (objeto nuevo, mismo contenido)
+    // en cualquier render; resetear ahí borraba las ediciones locales sin
+    // guardar — así «Extraer del léxico» parecía no hacer nada. Solo se resetea
+    // cuando el contenido cambia de verdad (guardado, importación, otro léxico).
+    const syncedManifestKeyRef = useRef<string>(stableManifestKey(manifest));
     useEffect(() => {
+        const key = stableManifestKey(manifest);
+        if (key === syncedManifestKeyRef.current) return;
+        syncedManifestKeyRef.current = key;
         setEditedManifest(JSON.parse(JSON.stringify(manifest)));
         setIsDirty(false);
     }, [manifest]);
