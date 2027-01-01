@@ -8,6 +8,7 @@ import {
     realizarClausula,
     resumenInventarios,
     validarInventario,
+    type Clausula,
     type PerfilLengua,
 } from '../clauseEngine';
 import type { ConlangCase, ConlangDocument, ConlangLexiconEntry } from '../conlangDocImporter';
@@ -206,6 +207,73 @@ describe('ida y vuelta Markdown del perfil', () => {
         const md = exportarPerfilMd(perfil);
         expect(importarPerfilMd(md)).toEqual(perfil);
         expect(exportarPerfilMd(importarPerfilMd(md))).toBe(md);
+    });
+});
+
+// Endurecimiento genérico (2026-12-31): dos defectos de la app para
+// cualquier lengua, sin relación con un archivo concreto. Fixtures
+// sintéticos: TESTIA es una lengua de juguete inventada para estos tests.
+describe('endurecimiento genérico del motor', () => {
+    it('marca cero en la API exportada: declinarPorRegla no pega el símbolo', () => {
+        expect(declinarPorRegla('lum', '-∅')).toBe('lum');
+        expect(declinarPorRegla('lum', '∅')).toBe('lum');
+        expect(declinarPorRegla('lum', '-ø')).toBe('lum');
+        expect(declinarPorRegla('lum', 'sin sufijo')).toBe('lum');
+        expect(declinarPorRegla('lum', '—')).toBe('lum');
+        expect(declinarPorRegla('lum', '-')).toBe('lum');
+    });
+
+    it('el criterio de marca cero es el mismo en el perfil y en la API', () => {
+        const perfil = perfilDesdeDocumento('TESTIA', 'A V', docConCasos([caso('NOM', 'sujeto', '-∅')]), {
+            rolDe: () => 'actor',
+        });
+        expect(perfil.enchufes['NOM'].marcado).toBe('cero');
+        // La ruta pública y la del perfil coinciden: raíz tal cual.
+        expect(declinarPorRegla('lum', '-∅')).toBe('lum');
+        const r = realizarClausula(
+            { accion: 'brillar', piezas: [{ id: 'a', enchufe: 'NOM', lex: 'sol' }] },
+            perfil,
+            [entrada('lum', 'sol'), entrada('bri-', 'brillar')],
+        );
+        expect(r.texto).toBe('lum.');
+        expect(r.texto).not.toContain('∅');
+    });
+
+    const perfilTestia = (orden: string): PerfilLengua => ({
+        nombre: 'TESTIA',
+        orden,
+        enchufes: {
+            NOM: { nombre: 'NOM', glosa: 'sujeto', rolBase: 'actor', marcado: 'cero' },
+            ACU: { nombre: 'ACU', glosa: 'objeto', rolBase: 'paciente', marcado: 'caso', sufijo: '-[a]r' },
+            LOC: { nombre: 'LOC', glosa: 'en', rolBase: 'circunstancia', marcado: 'particula', particula: 'ta' },
+        },
+    });
+    const clausulaTestia: Clausula = {
+        accion: 'mirar',
+        formaVerbal: 'mira',
+        piezas: [
+            { id: 'a', enchufe: 'NOM', lex: 'sol' },
+            { id: 'p', enchufe: 'ACU', lex: 'luna' },
+            { id: 'c', enchufe: 'LOC', lex: 'mar' },
+        ],
+    };
+    const lexicoTestia = [entrada('sol', 'sol'), entrada('mir-', 'mirar'), entrada('luna', 'luna'), entrada('mar', 'mar')];
+
+    it('orden compacto «AVPC» realiza igual que «A V P C», con espacios', () => {
+        const espaciado = realizarClausula(clausulaTestia, perfilTestia('A V P C'), lexicoTestia);
+        expect(espaciado.texto).toBe('sol mira lunar ta mar.');
+        const compacto = realizarClausula(clausulaTestia, perfilTestia('AVPC'), lexicoTestia);
+        expect(compacto.tokens).toEqual(espaciado.tokens);
+        expect(compacto.texto).toBe('sol mira lunar ta mar.');
+    });
+
+    it('el orden compacto sobrevive a la ida y vuelta Markdown sin cambiar', () => {
+        const perfil = perfilTestia('AVPC');
+        const md = exportarPerfilMd(perfil);
+        const reimportado = importarPerfilMd(md);
+        expect(reimportado.orden).toBe('AVPC');
+        expect(exportarPerfilMd(reimportado)).toBe(md);
+        expect(realizarClausula(clausulaTestia, reimportado, lexicoTestia).texto).toBe('sol mira lunar ta mar.');
     });
 });
 

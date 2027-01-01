@@ -163,8 +163,13 @@ const VOCALES = 'aeiouáéíóúàèìòùäëïöüâêîôûæœ';
  * «[v]» es la vocal armónica de QUAVANOL: no es una v literal, es una
  * copia de la última vocal de la raíz (p. ej. alor + -[v]vai → alorovai).
  * Devuelve null si el sufijo no es aplicable como regla (hueco honesto).
+ * La marca cero se reconoce con el mismo criterio SIN_MARCA que usa
+ * perfilDesdeDocumento: «-∅», «sin sufijo», «—» o «-» no pegan nada y la
+ * forma es la raíz tal cual. Antes esta ruta pública no lo reconocía y
+ * declinarPorRegla('fo', '-∅') devolvía «fo∅» (gauntlet de Hermes).
  */
 export function declinarPorRegla(raiz: string, sufijo: string): string | null {
+    if (SIN_MARCA.test(sufijo.trim())) return raiz;
     const limpio = sufijo.trim().replace(/^-/, '');
     if (!limpio || /\s/.test(limpio)) return null;
     const enlace = limpio.match(/^\[([^\]]+)\](.*)$/);
@@ -334,7 +339,11 @@ export function realizarClausula(
         }
     };
 
-    for (const letra of perfil.orden.trim().split(/\s+/)) {
+    // La plantilla puede venir compacta («AVPC») o espaciada («A V P C»):
+    // se recorre letra a letra para que la realización una los tokens con
+    // espacios en ambos casos. El perfil guarda el orden tal cual se
+    // declaró; su ida y vuelta Markdown no cambia.
+    for (const letra of perfil.orden.replace(/\s+/g, '')) {
         if (letra === 'V') {
             if (formaVerbal && verbo) emitir(formaVerbal, `${verbo.significado} (acción)`);
             continue;
