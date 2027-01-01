@@ -232,6 +232,127 @@ export const toRfEdges = (src: GraphEdge[], isStatic = true): Edge[] =>
     style: { stroke: e.color === 'purple' ? '#a855f7' : '#00f0ff' },
   }));
 
+// ── Nodos dinámicos de la paleta: construcción y persistencia ─────────────
+/**
+ * FIX uso real (paleta): los nodos soltados desde la paleta vivían solo en el
+ * estado de React Flow — no se registraban en `rootDynNodesRef` al soltarlos
+ * (un refresco de estadísticas los borraba) ni se persistían (al cambiar de
+ * pestaña o reabrir la app desaparecían). Ahora se guardan como dato del
+ * proyecto, por conlang, con el mismo mecanismo vigente que las colecciones:
+ * `localStorage` con clave versionada por nombre y guardas de runtime al leer.
+ */
+export interface StoredDynNode {
+  id: string;
+  type: ModuleNodeType;
+  x: number;
+  y: number;
+}
+
+export const DYN_NODES_STORAGE_PREFIX = 'conlang_canvas_dyn_nodes_';
+
+export const dynNodesStorageKey = (conlangName: string): string =>
+  `${DYN_NODES_STORAGE_PREFIX}${conlangName}`;
+
+const MODULE_NODE_TYPES: readonly ModuleNodeType[] = [
+  'grammar', 'syntax', 'lexicon', 'phonology', 'morphology', 'semantics', 'neography', 'translator',
+];
+
+/** Tipo de módulo de un nodo dinámico a partir de su id (`dyn_<tipo>_<ts>`); null si no es dinámico válido. */
+export const dynModuleTypeOf = (id: string): ModuleNodeType | null => {
+  if (!id.startsWith('dyn_')) return null;
+  const segment = id.split('_')[1];
+  return (MODULE_NODE_TYPES as readonly string[]).includes(segment)
+    ? (segment as ModuleNodeType)
+    : null;
+};
+
+/** Construye el nodo de React Flow de un módulo soltado desde la paleta (única vía de construcción: drop y restauración). */
+export const buildDynNode = (
+  id: string,
+  type: ModuleNodeType,
+  position: { x: number; y: number },
+  callbacks: NodeCallbacks,
+): Node => {
+  const info = MODULE_LABELS[type];
+  return {
+    id,
+    type: grammarNodeType(id) ? 'grammarNode' : 'moduleNode',
+    data: {
+      node: {
+        id,
+        label: info.label,
+        icon: info.icon,
+        x: 0,
+        y: 0,
+        w: 260,
+        h: 140,
+        level: 'root',
+        status: 'empty' as const,
+        description: info.description,
+        ports: DYNAMIC_NODE_PORTS,
+      },
+      ...callbacks,
+    },
+    position,
+    sourcePosition: Position.Right,
+    targetPosition: Position.Left,
+    draggable: true,
+    selectable: true,
+  };
+};
+
+/** Extrae la forma persistible de los nodos dinámicos presentes en el canvas (omite raíz y módulos estáticos). */
+export const serializeDynNodes = (nodes: Node[]): StoredDynNode[] => {
+  const stored: StoredDynNode[] = [];
+  for (const node of nodes) {
+    const type = dynModuleTypeOf(node.id);
+    if (!type) continue;
+    stored.push({ id: node.id, type, x: node.position.x, y: node.position.y });
+  }
+  return stored;
+};
+
+/** Runtime guard so malformed localStorage payloads cannot reach the canvas as dynamic nodes. */
+export function isStoredDynNodeLike(value: unknown): value is StoredDynNode {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.id === 'string' &&
+    dynModuleTypeOf(candidate.id) !== null &&
+    typeof candidate.type === 'string' &&
+    (MODULE_NODE_TYPES as readonly string[]).includes(candidate.type) &&
+    typeof candidate.x === 'number' &&
+    Number.isFinite(candidate.x) &&
+    typeof candidate.y === 'number' &&
+    Number.isFinite(candidate.y)
+  );
+}
+
+export function parseStoredDynNodes(raw: string | null): StoredDynNode[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isStoredDynNodeLike);
+  } catch (e) {
+    console.error('Failed to parse stored dynamic canvas nodes', e);
+    return [];
+  }
+}
+
+export function readStoredDynNodes(conlangName: string | null | undefined): StoredDynNode[] {
+  if (!conlangName) return [];
+  return parseStoredDynNodes(localStorage.getItem(dynNodesStorageKey(conlangName)));
+}
+
+export function writeStoredDynNodes(
+  conlangName: string | null | undefined,
+  nodes: StoredDynNode[],
+): void {
+  if (!conlangName) return;
+  localStorage.setItem(dynNodesStorageKey(conlangName), JSON.stringify(nodes));
+}
+
 // ── Utility ────────────────────────────────────────────
 export const safeShortId = (id: string): string => {
   const m = id.match(/^(\w{0,3})\w*/);

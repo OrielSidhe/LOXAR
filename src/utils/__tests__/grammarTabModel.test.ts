@@ -12,6 +12,7 @@ import {
   isFirstRunManifest,
   mergeFlexibleGrammar,
   mergePreviewConfig,
+  stableManifestKey,
   withLastUpdated,
   withLexiconAffixes,
 } from '../grammarTabModel';
@@ -246,6 +247,40 @@ describe('mergePreviewConfig', () => {
       useLexiconAffixes: true,
       subjectEntryId: '1',
     });
+  });
+});
+
+describe('stableManifestKey (FIX uso real — reseteo de GrammarTab por contenido)', () => {
+  it('produce la misma clave para el mismo contenido con distinto orden de claves', () => {
+    const manifest = manifestWithFixedDate();
+    const reordered = Object.fromEntries(Object.entries(manifest).reverse()) as GrammarManifest;
+
+    expect(stableManifestKey(reordered)).toBe(stableManifestKey(manifest));
+  });
+
+  it('produce la misma clave para un manifiesto y su copia re-normalizada (parse de Zod)', async () => {
+    const { normalizeGrammarManifest } = await import('../../services/normalize');
+    const manifest = manifestWithFixedDate();
+
+    expect(stableManifestKey(normalizeGrammarManifest(manifest))).toBe(stableManifestKey(manifest));
+  });
+
+  it('produce claves distintas cuando el contenido cambia de verdad', () => {
+    const manifest = manifestWithFixedDate();
+    const changed = { ...manifest, notes: ['otra nota'] };
+
+    expect(stableManifestKey(changed)).not.toBe(stableManifestKey(manifest));
+  });
+
+  it('trata una clave con valor undefined como ausente', () => {
+    const manifest = manifestWithFixedDate();
+    const withUndefined = { ...manifest, preview: undefined };
+    const withoutPreview = Object.fromEntries(
+      Object.entries(manifest).filter(([k]) => k !== 'preview'),
+    );
+
+    expect(stableManifestKey(withUndefined)).toBe(stableManifestKey(withoutPreview));
+    expect(stableManifestKey(withUndefined)).not.toBe(stableManifestKey(manifest));
   });
 });
 

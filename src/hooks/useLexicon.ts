@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { LexiconEntry, NewLexiconEntry, GenerativeProfile, MissingWord, CategoryOperation, HyphenOperation, NeographyProfile, InflectionProfile, LexiconData, GrammarManifest, CorpusEntry } from '../types';
 import { batchDetermineCategory, generateBatchWords } from '../services/geminiService';
 import { parseFileContent, processMappedData, inferRootFromLexeme } from '../services/parser';
@@ -139,7 +139,18 @@ export const useLexicon = (
     const activeProfile = state.activeLexiconName ? state.lexicons[state.activeLexiconName]?.profile || getDefaultProfile() : getDefaultProfile();
     const activeNeographyProfile = state.activeLexiconName ? state.lexicons[state.activeLexiconName]?.neography || getDefaultNeographyProfile() : getDefaultNeographyProfile();
     const activeInflectionProfile = state.activeLexiconName ? state.lexicons[state.activeLexiconName]?.inflection || getDefaultInflectionProfile() : getDefaultInflectionProfile();
-    const activeGrammar = state.activeLexiconName ? normalizeGrammarManifest(state.lexicons[state.activeLexiconName]?.grammar) : getDefaultGrammarManifest();
+    // FIX uso real (fonología): `activeGrammar` DEBE ser referencialmente estable
+    // entre renders. Antes se recalculaba con `normalizeGrammarManifest(...)`
+    // (Zod `parse` → objeto nuevo) en CADA render, así que la prop `manifest` de
+    // GrammarTab cambiaba de identidad siempre y su efecto de reseteo borraba las
+    // ediciones locales (p. ej. la extracción fonológica) antes de poder guardar.
+    // Se memoiza sobre la referencia guardada: solo cambia cuando cambia la
+    // gramática persistida o el léxico activo.
+    const storedGrammar = state.activeLexiconName ? state.lexicons[state.activeLexiconName]?.grammar : undefined;
+    const activeGrammar = useMemo(
+        () => (state.activeLexiconName ? normalizeGrammarManifest(storedGrammar) : getDefaultGrammarManifest()),
+        [state.activeLexiconName, storedGrammar],
+    );
     const activeCorpus = state.activeLexiconName ? (state.lexicons[state.activeLexiconName]?.corpus || []) : [];
     const activeMetadata = state.activeLexiconName ? state.lexicons[state.activeLexiconName]?.metadata : null;
     const activeCustomFunctions = state.activeLexiconName ? state.lexicons[state.activeLexiconName]?.customFunctions || [] : [];

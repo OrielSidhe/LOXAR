@@ -56,6 +56,19 @@ const GrammarPhonologyPanel = ({ manifest, onChange, lexicon = [] }: GrammarPhon
       return;
     }
     const result = extractPhonologyFromLexicon(lexicon, manifest.phonology);
+    // FIX uso real: con 0 formas no hay nada que fusionar; emitir onChange
+    // marcaba la gramática como modificada sin cambio real y el único feedback
+    // era el resumen en gris («Extraído de 0 formas…»), que no explica nada.
+    // Ahora no se emite cambio y el aviso dice qué se buscó y dónde.
+    if (result.evidence.wordCount === 0) {
+      setExtraction(null);
+      setNotice(
+        `El léxico tiene ${lexicon.length} ${lexicon.length === 1 ? 'entrada' : 'entradas'}, pero no encontré formas para analizar: ` +
+        'busqué en el campo «Léxema» de cada entrada y, cuando estaba vacío, en su «Raíz», y ninguna tenía letras utilizables. ' +
+        'Completá esos campos y volvé a intentar.',
+      );
+      return;
+    }
     onChange({ phonology: result.phonology });
     setExtraction(result);
     setNotice(null);
@@ -84,9 +97,13 @@ const GrammarPhonologyPanel = ({ manifest, onChange, lexicon = [] }: GrammarPhon
         </div>
 
         {notice && (
-          <p className="text-xs text-amber-400" role="status">
+          <div
+            className="rounded-lg border border-amber-400/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-300"
+            role="alert"
+            data-testid="phonology-extraction-notice"
+          >
             {notice}
-          </p>
+          </div>
         )}
         {extraction && (
           <p className="text-xs text-text-secondary" data-testid="phonology-extraction-summary">
