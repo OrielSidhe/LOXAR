@@ -71,11 +71,20 @@ export async function parseFileContent(fileContent: string): Promise<ParseResult
             `${doc.lexicon.length} entradas de léxico, ${doc.cases.length} casos y ` +
             `${doc.pronouns.length} pronombres.`,
         );
-        for (const inc of doc.inconsistencies.slice(0, 20)) {
+        // Canales separados (R2): lengua y documento se presentan como
+        // avisos para la persona; los artefactos del propio importador se
+        // listan aparte y rotulados como lo que son, nunca como preguntas
+        // sobre su lengua.
+        const authorFacing = doc.inconsistencies.filter(i => i.channel !== 'importador');
+        const artefacts = doc.inconsistencies.filter(i => i.channel === 'importador');
+        for (const inc of authorFacing.slice(0, 20)) {
             warnings.push(inc.detail);
         }
-        if (doc.inconsistencies.length > 20) {
-            warnings.push(`…y ${doc.inconsistencies.length - 20} inconsistencias más por revisar.`);
+        if (authorFacing.length > 20) {
+            warnings.push(`…y ${authorFacing.length - 20} inconsistencias más por revisar.`);
+        }
+        for (const inc of artefacts.slice(0, 5)) {
+            warnings.push(`Nota del importador (no es un dato de tu lengua): ${inc.detail}`);
         }
         if (successfulData.length === 0) {
             if (doc.sections.length === 0) {

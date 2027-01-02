@@ -8,7 +8,13 @@
  *
  * Reglas duras del importador:
  * - Nunca corrige ni descarta en silencio: lo que no cuadra se reporta
- *   como inconsistencia para que la persona confirme, edite o anule.
+ *   para que la persona confirme, edite o anule.
+ * - Los hallazgos se reportan en tres canales nunca mezclados (R2):
+ *   datos de la lengua, formato del documento y artefactos del propio
+ *   importador. Un artefacto del importador jamás se presenta como
+ *   pregunta sobre la lengua de la persona.
+ * - Una forma repetida solo es duplicado si coincide en forma, categoría
+ *   y significado (R1); si no, es homonimia/polisemia y se dice así.
  * - La ida y vuelta es criterio de aceptación: el léxico regenerado desde
  *   los datos debe ser idéntico a las líneas originales del documento.
  */
@@ -49,12 +55,28 @@ export interface ConlangPronoun {
 
 export type ConlangInconsistencyKind =
     | 'lexico-duplicado'
+    | 'forma-varios-significados'
     | 'colision-pronominal'
     | 'linea-sin-parsear'
-    | 'seccion-repetida';
+    | 'seccion-repetida'
+    | 'seccion-numeracion'
+    | 'artefacto-importador';
+
+/**
+ * Canal de reporte (R2): de dónde sale el hallazgo, nunca mezclados.
+ * - 'lengua': datos de la lengua misma (homonimia, polisemia, sincretismo).
+ *   Se registran como preguntas para la persona; no son errores.
+ * - 'documento': formato del documento (líneas fuera de patrón, numeración
+ *   de secciones). Notas sobre el papel, no sobre la lengua.
+ * - 'importador': artefactos del propio importador (p. ej. un sub-bloque
+ *   que el segmentador contó como sección). Jamás se presentan a la
+ *   persona como preguntas sobre su lengua.
+ */
+export type ConlangReportChannel = 'lengua' | 'documento' | 'importador';
 
 export interface ConlangInconsistency {
     kind: ConlangInconsistencyKind;
+    channel: ConlangReportChannel;
     /** Explicación en lenguaje plano, lista para mostrar como tarjeta. */
     detail: string;
     /** Líneas del documento involucradas. */
@@ -115,16 +137,48 @@ export function isConlangDocument(text: string): boolean {
     return hasLexiconSection && lexiconLines >= 3;
 }
 
-function parseSections(lines: string[]): ConlangSection[] {
-    const sections: ConlangSection[] = [];
-    lines.forEach((raw, idx) => {
-        const line = raw.trim();
+function romanValue(numeral: string): number {
+    const values: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+    let total = 0;
+    for (let i = 0; i < numeral.length; i += 1) {
+        const cur = values[numeral[i]] ?? 0;
+        const next = values[numeral[i + 1]] ?? 0;
+        total += cur < next ? -cur : cur;
+    }
+    return total;
+}
+
+function parseSections(lines: string[]): { sections: ConlangSection[]; artefacts: ConlangInconsistency[] } {
+    const raw: ConlangSection[] = [];
+    lines.forEach((lineRaw, idx) => {
+        const line = lineRaw.trim();
         const m = SECTION_HEADING.exec(line);
         if (m && line.length <= 80) {
-            sections.push({ numeral: m[1], title: m[2].trim(), line: idx + 1 });
+            raw.push({ numeral: m[1], title: m[2].trim(), line: idx + 1 });
         }
     });
-    return sections;
+    // R10 (jerarquía de encabezados): un encabezado con el mismo numeral que
+    // la sección inmediatamente anterior y cuyo título extiende el de ella
+    // («V PRONOMBRES» → «V PRONOMBRES POR CASO») es un sub-bloque de esa
+    // sección, no una sección repetida. Contarlo dos veces era un artefacto
+    // del importador: se colapsa y se reporta por el canal 'importador',
+    // nunca como pregunta sobre la lengua.
+    const sections: ConlangSection[] = [];
+    const artefacts: ConlangInconsistency[] = [];
+    for (const s of raw) {
+        const prev = sections[sections.length - 1];
+        if (prev && s.numeral === prev.numeral && s.title.startsWith(prev.title)) {
+            artefacts.push({
+                kind: 'artefacto-importador',
+                channel: 'importador',
+                detail: `«${s.numeral} ${s.title}» (línea ${s.line}) es un sub-bloque de la sección ${prev.numeral} «${prev.title}»; el importador lo cuenta dentro de ella, no como sección aparte.`,
+                lines: [prev.line, s.line],
+            });
+            continue;
+        }
+        sections.push(s);
+    }
+    return { sections, artefacts };
 }
 
 function findLexiconRange(lines: string[], sections: ConlangSection[]): { start: number; end: number } | null {
@@ -346,16 +400,44 @@ function buildInconsistencies(
 ): ConlangInconsistency[] {
     const out: ConlangInconsistency[] = [];
 
+    // R1 + R5 + R9: la identidad de una entrada es forma + categoría +
+    // significado, con las etiquetas comparadas sin distinción de
+    // mayúsculas. Solo la repetición de la identidad completa es un
+    // duplicado; la misma forma con otro significado u otra categoría es
+    // homonimia/polisemia o conversión, y se reporta como lo que es.
+    const identityOf = (e: ConlangLexiconEntry) =>
+        `${e.forma.trim().toLowerCase()}|${e.categoria.trim().toLowerCase()}|${e.significado.trim().toLowerCase()}`;
     const byForm = new Map<string, ConlangLexiconEntry[]>();
     for (const e of lexicon) {
-        const key = e.forma.toLowerCase();
+        const key = e.forma.trim().toLowerCase();
         byForm.set(key, [...(byForm.get(key) ?? []), e]);
     }
-    for (const [forma, group] of byForm) {
-        if (group.length > 1) {
+    for (const group of byForm.values()) {
+        if (group.length < 2) continue;
+        const byIdentity = new Map<string, ConlangLexiconEntry[]>();
+        for (const e of group) {
+            byIdentity.set(identityOf(e), [...(byIdentity.get(identityOf(e)) ?? []), e]);
+        }
+        for (const same of byIdentity.values()) {
+            if (same.length > 1) {
+                const e0 = same[0];
+                out.push({
+                    kind: 'lexico-duplicado',
+                    channel: 'lengua',
+                    detail: `La entrada «${e0.forma} (${e0.categoria}): ${e0.significado}» se repite ${same.length} veces idéntica en el léxico. ¿Duplicado a limpiar o repetición intencional?`,
+                    lines: same.map(e => e.line),
+                });
+            }
+        }
+        if (byIdentity.size > 1) {
+            const first = group[0];
+            const senses = group
+                .map(e => `«${e.significado}» (${e.categoria}, línea ${e.line})`)
+                .join('; ');
             out.push({
-                kind: 'lexico-duplicado',
-                detail: `La forma «${forma}» aparece ${group.length} veces en el léxico. ¿Son homónimos legítimos o un duplicado?`,
+                kind: 'forma-varios-significados',
+                channel: 'lengua',
+                detail: `La forma «${first.forma}» tiene varios significados o funciones: ${senses}. Se registran todas sus apariciones; puede ser homonimia o polisemia de la lengua, no un error.`,
                 lines: group.map(e => e.line),
             });
         }
@@ -371,7 +453,8 @@ function buildInconsistencies(
             const uses = group.map(p => `${p.caso} ${p.persona}`).join(', ');
             out.push({
                 kind: 'colision-pronominal',
-                detail: `El pronombre «${forma}» vale para más de un caso: ${uses}. ¿Homofonía intencional o error de tabla?`,
+                channel: 'lengua',
+                detail: `La forma pronominal «${forma}» aparece en más de una celda de la tabla: ${uses}. Puede ser sincretismo sistemático de la lengua; se registran todas las celdas, sin tocar ninguna.`,
                 lines: group.map(p => p.line),
             });
         }
@@ -380,7 +463,8 @@ function buildInconsistencies(
     for (const line of unparsedLines) {
         out.push({
             kind: 'linea-sin-parsear',
-            detail: `La línea ${line} está en la sección de léxico pero no sigue el patrón «forma (categoría): significado». Queda listada, no descartada.`,
+            channel: 'documento',
+            detail: `La línea ${line} está en la sección de léxico pero no sigue el patrón «forma (categoría): significado». Es un tema de formato del documento; la línea queda listada, no descartada.`,
             lines: [line],
         });
     }
@@ -393,8 +477,24 @@ function buildInconsistencies(
         if (group.length > 1) {
             out.push({
                 kind: 'seccion-repetida',
-                detail: `El numeral de sección ${numeral} se repite (${group.map(s => s.title).join(' / ')}). Se conserva el orden original.`,
+                channel: 'documento',
+                detail: `El numeral de sección ${numeral} se repite (${group.map(s => s.title).join(' / ')}). Es una nota sobre el documento; se conserva el orden original.`,
                 lines: group.map(s => s.line),
+            });
+        }
+    }
+
+    // R10 (secuencia): si la numeración retrocede (VIII → XIX → X), es una
+    // nota sobre el documento, no una inconsistencia de la lengua.
+    for (let i = 1; i < sections.length; i += 1) {
+        const prev = sections[i - 1];
+        const cur = sections[i];
+        if (romanValue(cur.numeral) < romanValue(prev.numeral)) {
+            out.push({
+                kind: 'seccion-numeracion',
+                channel: 'documento',
+                detail: `La numeración de secciones retrocede de ${prev.numeral} «${prev.title}» a ${cur.numeral} «${cur.title}». Nota sobre el documento; el orden original se conserva.`,
+                lines: [prev.line, cur.line],
             });
         }
     }
@@ -405,7 +505,7 @@ function buildInconsistencies(
 /** Parsea un documento de conlang completo (txt/md) a datos estructurados. */
 export function parseConlangDocument(text: string): ConlangDocument {
     const lines = text.split(/\r?\n/);
-    const sections = parseSections(lines);
+    const { sections, artefacts } = parseSections(lines);
     const range = findLexiconRange(lines, sections);
     const { entries, unparsed } = parseLexicon(lines, range);
     const cases = parseCases(lines);
@@ -415,7 +515,7 @@ export function parseConlangDocument(text: string): ConlangDocument {
         lexicon: entries,
         cases,
         pronouns,
-        inconsistencies: buildInconsistencies(sections, entries, pronouns, unparsed),
+        inconsistencies: [...buildInconsistencies(sections, entries, pronouns, unparsed), ...artefacts],
     };
 }
 

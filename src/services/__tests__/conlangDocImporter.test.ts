@@ -153,3 +153,128 @@ describe('conlangDocImporter', () => {
             expect(result.warnings.join('\n')).toMatch(/no contiene una sección de léxico/i);
         });
         });
+
+describe('reglas genéricas del importador (R1, R2, R5, R9, R10)', () => {
+    // Lengua de juguete inventada para estas pruebas: ninguna forma viene
+    // de un archivo real.
+    const DOC_JUGUETE = [
+        'I FONETICA',
+        '',
+        'X LEXICO',
+        '',
+        'talan (sustantivo): casa',
+        'talan (sustantivo): capitán',
+        'mir (sustantivo): luz',
+        'mir (verbo): mirar',
+        'sol (Sustantivo): estrella',
+        'sol (sustantivo): estrella',
+    ].join('\n');
+
+    it('R1/R5: misma forma con otra glosa u otra categoría NO es duplicado, es varios significados', () => {
+        const doc = parseConlangDocument(DOC_JUGUETE);
+        expect(doc.lexicon).toHaveLength(6);
+        const varios = doc.inconsistencies.filter(i => i.kind === 'forma-varios-significados');
+        expect(varios.map(i => i.detail)).toEqual([
+            expect.stringContaining('«talan»'),
+            expect.stringContaining('«mir»'),
+        ]);
+        expect(varios.every(i => i.channel === 'lengua')).toBe(true);
+        expect(varios[0].detail).toMatch(/homonimia o polisemia/);
+        // El único duplicado es la identidad completa repetida (sol).
+        const duplicados = doc.inconsistencies.filter(i => i.kind === 'lexico-duplicado');
+        expect(duplicados).toHaveLength(1);
+        expect(duplicados[0].detail).toContain('estrella');
+        expect(duplicados[0].detail).toContain('se repite 2 veces');
+        expect(duplicados[0].lines).toHaveLength(2);
+    });
+
+    it('R9: la categoría se compara sin distinción de mayúsculas al juzgar identidad', () => {
+        const doc = parseConlangDocument(DOC_JUGUETE);
+        const duplicado = doc.inconsistencies.find(i => i.kind === 'lexico-duplicado');
+        // «Sustantivo» y «sustantivo» son la misma etiqueta: por eso sol
+        // cuenta como duplicado exacto y no como «varios significados».
+        expect(duplicado).toBeDefined();
+        const variosSol = doc.inconsistencies.some(
+            i => i.kind === 'forma-varios-significados' && i.detail.includes('«sol»'),
+        );
+        expect(variosSol).toBe(false);
+    });
+
+    const DOC_JERARQUIA = [
+        'IV CASOS',
+        '',
+        'V PRONOMBRES',
+        '',
+        'V PRONOMBRES POR CASO',
+        '',
+        'X LEXICO',
+        '',
+        'una (sustantivo): uno',
+        'dua (sustantivo): dos',
+        'tra (sustantivo): tres',
+    ].join('\n');
+
+    it('R10: encabezado + sub-bloque con el mismo numeral es UNA sección, y el colapso va al canal del importador', () => {
+        const doc = parseConlangDocument(DOC_JERARQUIA);
+        expect(doc.sections.map(s => s.numeral)).toEqual(['IV', 'V', 'X']);
+        expect(doc.inconsistencies.some(i => i.kind === 'seccion-repetida')).toBe(false);
+        const artefacto = doc.inconsistencies.find(i => i.kind === 'artefacto-importador');
+        expect(artefacto).toBeDefined();
+        expect(artefacto?.channel).toBe('importador');
+        expect(artefacto?.detail).toContain('PRONOMBRES POR CASO');
+    });
+
+    it('R2: el artefacto del importador se presenta rotulado aparte en los avisos, nunca como pregunta sobre la lengua', async () => {
+        const result = await parseFileContent(DOC_JERARQUIA);
+        expect(result.error).toBeNull();
+        const nota = result.warnings.find(w => w.includes('Nota del importador'));
+        expect(nota).toBeDefined();
+        expect(nota).toMatch(/no es un dato de tu lengua/);
+        expect(result.warnings.join('\n')).not.toMatch(/numeral de sección V se repite/);
+    });
+
+    it('una sección repetida de verdad (títulos distintos) sí se reporta, por el canal del documento', () => {
+        const docText = [
+            'III FONETICA',
+            '',
+            'III MORFOLOGIA',
+            '',
+            'X LEXICO',
+            '',
+            'una (sustantivo): uno',
+        ].join('\n');
+        const doc = parseConlangDocument(docText);
+        expect(doc.sections.map(s => s.numeral)).toEqual(['III', 'III', 'X']);
+        const repetida = doc.inconsistencies.find(i => i.kind === 'seccion-repetida');
+        expect(repetida).toBeDefined();
+        expect(repetida?.channel).toBe('documento');
+    });
+
+    it('R10: si la numeración retrocede, es nota del documento, no inconsistencia de la lengua', () => {
+        const docText = [
+            'VIII VERBOS',
+            '',
+            'XIX NOMBRAMIENTOS',
+            '',
+            'X SINTAXIS',
+        ].join('\n');
+        const doc = parseConlangDocument(docText);
+        const nota = doc.inconsistencies.find(i => i.kind === 'seccion-numeracion');
+        expect(nota).toBeDefined();
+        expect(nota?.channel).toBe('documento');
+        expect(nota?.detail).toContain('XIX');
+        expect(nota?.detail).toContain('X «SINTAXIS»');
+    });
+
+    it('R2: todo hallazgo lleva uno de los tres canales, sin mezclar', () => {
+        for (const text of [DOC_JUGUETE, DOC_JERARQUIA, MINI_QUAVANOL]) {
+            const doc = parseConlangDocument(text);
+            for (const inc of doc.inconsistencies) {
+                expect(['lengua', 'documento', 'importador']).toContain(inc.channel);
+            }
+        }
+        const doc = parseConlangDocument(DOC_JUGUETE);
+        const canales = new Set(doc.inconsistencies.map(i => i.channel));
+        expect(canales.has('lengua')).toBe(true);
+    });
+});
